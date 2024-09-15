@@ -1,0 +1,45 @@
+:host {
+    display: flex;
+
+    > .container {
+        > ion-input {
+            --padding: 16px;
+            --padding-top: var(--padding);
+            --padding-end: var(--padding);
+            --padding-bottom: var(--padding);
+            --padding-start: var(--padding);
+            
+            --border-radius: 12px;
+
+            &:nth-child(1) {
+                margin-bottom: 8px;
+            }
+        }
+
+        > .wrapper-forgot-pwd {
+            width: 100%;
+
+            margin-top: 4px;
+            margin-bottom: 24px;
+
+            font-size: 0.8em;
+            text-align: end;
+
+            > a {
+                color: black;
+            }
+        }
+    }
+
+    > .footer {
+        margin-top: auto;
+        margin-bottom: 16px;
+        
+        text-align: center;
+        font-size: 0.8em;
+
+        > a {
+            color: black;
+        }
+    }
+}
