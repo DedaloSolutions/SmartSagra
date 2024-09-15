@@ -6,7 +6,17 @@ import { HomePage } from './home.page';
 const routes: Routes = [
   {
     path: '',
-    component: HomePage
+    component: HomePage,
+    children: [
+      {
+        path: '',
+        loadChildren: () => import('./main/main.module').then( m => m.MainPageModule)
+      },
+      {
+        path: 'main',
+        loadChildren: () => import('./main/main.module').then( m => m.MainPageModule)
+      }
+    ]
   }
 ];
 
