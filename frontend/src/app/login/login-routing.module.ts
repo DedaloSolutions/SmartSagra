@@ -15,9 +15,13 @@ const routes: Routes = [
       {
         path: 'forgot-password',
         loadChildren: () => import('./forgot-password/forgot-password.module').then( m => m.ForgotPasswordPageModule)
+      },
+      {
+        path: 'recovery-email-sent',
+        loadChildren: () => import('./recovery-email-sent/recovery-email-sent.module').then( m => m.RecoveryEmailSentPageModule)
       }
     ]
-  }
+  },
 ];
 
 @NgModule({

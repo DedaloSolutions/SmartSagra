@@ -38,8 +38,14 @@
         text-align: center;
         font-size: 0.8em;
 
-        > a {
-            color: black;
+        > ion-button {
+            margin-bottom: 12px;
+        }
+
+        > span {
+            a {
+                color: black;
+            } 
         }
     }
 }
