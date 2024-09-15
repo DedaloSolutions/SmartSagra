@@ -1,2 +1,74 @@
 // For information on how to create your own theme, please see:
 // http://ionicframework.com/docs/theming/
+
+:root {
+    --ion-font-family: 'Roboto Slab';
+
+    --ion-color-primary: #ECB267;
+    --ion-color-primary-rgb: 236,178,103;
+    --ion-color-primary-contrast: #000000;
+    --ion-color-primary-contrast-rgb: 0,0,0;
+    --ion-color-primary-shade: #d09d5b;
+    --ion-color-primary-tint: #eeba76;
+
+    --ion-color-secondary: #971928;
+    --ion-color-secondary-rgb: 151,25,40;
+    --ion-color-secondary-contrast: #ffffff;
+    --ion-color-secondary-contrast-rgb: 255,255,255;
+    --ion-color-secondary-shade: #851623;
+    --ion-color-secondary-tint: #a1303e;
+}
+
+@font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-Thin.ttf');
+    font-weight: 100;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-ExtraLight.ttf');
+    font-weight: 200;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-Light.ttf');
+    font-weight: 300;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-Regular.ttf');
+    font-weight: 400;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-Medium.ttf');
+    font-weight: 500;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-SemiBold.ttf');
+    font-weight: 600;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-Bold.ttf');
+    font-weight: 700;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-ExtraBold.ttf');
+    font-weight: 800;
+  }
+  
+  @font-face {
+    font-family: 'Roboto Slab';
+    src: url('../assets/fonts/RobotoSlab/RobotoSlab-Black.ttf');
+    font-weight: 900;
+  }
