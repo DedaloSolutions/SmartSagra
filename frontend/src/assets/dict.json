@@ -1,0 +1,14 @@
+{
+    "it": { 
+        "Edit profile picture": "Modifica immagine profilo",
+        "Upload a new picture": "Carica",
+        "Remove the picture": "Elimina",
+
+        "Are you sure to exit without saving?": "Sei sicuro di voler uscire senza salvare?",
+        "Exit": "Esci",
+        "Stay": "Rimani",
+        "Saved successfully": "Modifiche salvate con successo",
+        
+        "Unknown error, retry again later": "Errore sconosciuto, riprova più tardi"
+    }
+}
