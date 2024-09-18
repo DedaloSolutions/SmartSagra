@@ -11,7 +11,7 @@
                 <!-- Info -->
                 <div class="info">
                     <h3>Elia Ravera</h3>
-                    <span>Modifica profilo</span>
+                    <span routerLink="profile">Modifica profilo</span>
                 </div>
             </div>
 
@@ -20,6 +20,16 @@
                 <div class="option" *ngFor="let i of [0, 1, 2, 3]">
                     <ion-icon name="star-outline"></ion-icon>
                     <span>Opzione</span>
+                </div>
+
+                <div class="option last">
+                    <ion-icon name="key-outline"></ion-icon>
+                    <span>Cambia password</span>
+                </div>
+
+                <div class="option" routerLink="/login">
+                    <ion-icon name="log-out-outline"></ion-icon>
+                    <span>Esci</span>
                 </div>
             </div>
         </div>

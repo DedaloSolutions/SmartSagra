@@ -1,13 +1,60 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>profile</ion-title>
-  </ion-toolbar>
-</ion-header>
+<div id="wrapper">
+  <div id="header">
+    <!-- Tasto indietro -->
+    <ion-button color="dark" fill="clear" routerLink="..">
+      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+    </ion-button>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">profile</ion-title>
-    </ion-toolbar>
-  </ion-header>
-</ion-content>
+    <!-- Intestazione -->
+    <h3>Profilo</h3>
+  </div>
+
+  <!-- Info -->
+  <div id="info">
+    <dedalo-user-avatar [profileId]="null"/>
+    <h3>Elia Ravera</h3>
+  </div>
+
+  <!-- Form -->
+  <div id="form">
+    <!-- Intestazione -->
+    <div class="header">
+      <h3>Dati personali</h3>
+
+      <!-- Tasto modifica -->
+      <ion-buttons slot="end">
+        <ion-button fill="clear" (click)="edit = !edit">
+          <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    </div>
+
+    <!-- Input -->
+    <div class="content">
+      <!-- Nome -->
+      <ion-input
+        type="text"
+        label="Nome"
+        labelPlacement="stacked"
+        fill="outline"
+        [readonly]="!edit"
+      />
+
+      <!-- Cognome -->
+      <ion-input
+        type="text"
+        label="Cognome"
+        labelPlacement="stacked"
+        fill="outline"
+        [readonly]="!edit"
+      />
+    </div>
+
+    <!-- Footer -->
+    <div class="footer" *ngIf="edit">
+      <ion-button color="primary" fill="solid" expand="block" (click)="edit = false">
+        Salva
+      </ion-button>
+    </div>
+  </div>
+</div>

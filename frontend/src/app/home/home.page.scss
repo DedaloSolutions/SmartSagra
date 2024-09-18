@@ -85,6 +85,10 @@ ion-menu {
                     background-color: var(--ion-color-primary-tint);
                 }
 
+                &.last {
+                    margin-top: auto;
+                }
+
                 > ion-icon {
                     margin-right: 8px;
                     font-size: 1.4em;
