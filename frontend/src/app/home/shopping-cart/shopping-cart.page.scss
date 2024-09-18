@@ -1,0 +1,161 @@
+:host {
+    > #wrapper {
+        display: flex;
+        align-items: stretch;
+        justify-content: stretch;
+        flex-direction: column;
+        
+        width: 100%;
+        height: 100%;
+
+        background-color: var(--ion-color-primary);
+        color: var(--ion-color-primary-contrast);
+        font-family: 'Roboto Slab';
+
+        > #header {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+
+            width: calc(100% - (2 * 12px));
+            height: 56px;
+
+            margin: 0 12px;
+
+            border-bottom: thin solid var(--ion-color-medium);
+
+            > ion-button {
+                --color: var(--ion-color-primary-contrast);
+                font-size: 1.2em;
+            }
+
+            > h3 {
+                margin: 0;
+            }
+        }
+
+        > #content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 100%;
+            height: auto;
+            max-height: calc(100vh - (56px + 56px));
+            flex-grow: 1;
+
+            padding: 16px;
+
+            > .options {
+                position: relative;
+
+                width: 100%;
+                max-width: 550px;
+                height: 90%;
+                
+                background-color: var(--ion-color-light);
+                color: var(--ion-color-light-contrast);
+
+                padding-bottom: 32px;
+                border-radius: 32px;
+
+                overflow-y: auto;
+
+                > .option {
+                    display: flex;
+                    align-items: stretch;
+                    justify-content: stretch;
+
+                    width: calc(100% - (2 * 12px));
+                    height: auto;
+
+                    margin: 12px;
+                    padding-bottom: 12px;
+
+                    border-bottom: thin solid var(--ion-color-light-contrast);
+
+                    > .image {
+                        width: 120px;
+                        aspect-ratio: 1;
+
+                        margin-right: 12px;
+
+                        border-radius: 50%;
+                        overflow: hidden;
+
+                        > img {
+                            width: 100%;
+                            height: 100%;
+                        }
+                    }
+
+                    > .info {
+                        flex-grow: 1;
+
+                        > h3, p {
+                            margin: 0;
+                        }
+                    }
+                    
+                    > .counter {
+                        display: flex;
+                        align-items: center;
+                        justify-content: flex-end;
+                        flex-grow: 1;
+
+                        > input {
+                            width: 30px;
+                            margin: 4px;
+                            text-align: center;
+
+                            appearance: textfield;
+                            -moz-appearance: textfield;
+
+                            &::-webkit-inner-spin-button {
+                                -webkit-appearance: none;
+                                margin: 0;
+                            }
+                        }
+                    }
+                }
+
+                > .footer {
+                    position: absolute;
+                    bottom: 0;
+                    left: 0;
+
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-end;
+
+                    width: 100%;
+                    height: 32px;
+
+                    padding: 0 24px;
+
+                    background-color: var(--ion-color-primary-shade);
+                    color: var(--ion-color-primary-contrast);
+
+                    font-size: 1.1em;
+                    font-weight: bold;
+                }
+            }
+        }
+
+        > #footer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 100%;
+            height: 56px;
+
+            padding: 0 16px;
+
+            > ion-button {
+                width: 100%;
+                max-width: 550px;
+            }
+        }
+    }
+}

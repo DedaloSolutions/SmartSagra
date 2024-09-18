@@ -12,8 +12,8 @@ const routes: Routes = [
     loadChildren: () => import('./loading/loading.module').then( m => m.LoadingPageModule)
   },
   {
-    path: 'login',
-    loadChildren: () => import('./login/login.module').then( m => m.LoginPageModule)
+    path: '',
+    loadChildren: () => import('./main/main.module').then( m => m.MainPageModule)
   },
   {
     path: 'home',

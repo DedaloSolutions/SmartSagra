@@ -1,0 +1,51 @@
+<div id="wrapper">
+  <div id="header">
+    <!-- Tasto indietro -->
+    <ion-button color="dark" fill="clear" routerLink="..">
+      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+    </ion-button>
+  
+    <!-- Intestazione -->
+    <h3>Carrello</h3>
+  </div>
+  
+  <div id="content">
+    <div class="options">
+      <!-- Piatti selezionati -->
+      <div class="option" *ngFor="let plate of plates; let i = index">
+        <!-- Immagine -->
+        <div class="image">
+          <img [src]="plate.image">
+        </div>
+
+        <!-- Info -->
+        <div class="info">
+          <h3>{{ plate.name }}</h3>
+          <p>{{ plate.price * amounts[i] }} €</p>
+        </div>
+
+        <!-- Quantità -->
+        <div class="counter">
+          <ion-button color="primary" (click)="(amounts[i] <= 0) ? undefined : (amounts[i] = amounts[i] - 1);" fill="solid" shape="round" size="small">
+              <ion-icon slot="icon-only" name="remove"></ion-icon>
+          </ion-button>
+
+          <input type="number" [(value)]="amounts[i]" [min]="0" [max]="99" [readonly]="true"/>
+
+          <ion-button color="primary" (click)="(amounts[i] >= 99) ? undefined : (amounts[i] = amounts[i] + 1);" fill="solid" shape="round" size="small">
+              <ion-icon slot="icon-only" name="add"></ion-icon>
+          </ion-button>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        Totale: {{ total }} €
+      </div>
+    </div>
+  </div>
+
+  <div id="footer">
+    <ion-button color="light" fill="solid" shape="round">Procedi al pagamento</ion-button>
+  </div>
+</div>
