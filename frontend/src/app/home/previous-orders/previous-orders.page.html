@@ -1,0 +1,30 @@
+<div id="wrapper">
+  <div id="header">
+    <!-- Tasto indietro -->
+    <ion-button color="dark" fill="clear" routerLink="..">
+      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+    </ion-button>
+  
+    <!-- Intestazione -->
+    <h3>Ordini precedenti</h3>
+  </div>
+  
+  <div id="content">
+    <div class="orders">
+      <ng-container *ngFor="let order of orders">
+        <div class="order" routerLink="../shopping-cart">
+          <h3>Ordine del {{ order.createdAt }}</h3>
+  
+          <div class="plates">
+            <div class="plate" *ngFor="let plate of order.plates">
+              <img [src]="plate.image">
+              <div class="badge">{{ plate.amount }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+      </ng-container>
+    </div>
+  </div>
+</div>

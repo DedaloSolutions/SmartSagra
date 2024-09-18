@@ -17,16 +17,26 @@
 
             <!-- Opzioni -->
             <div class="options">
-                <div class="option" *ngFor="let i of [0, 1, 2, 3]">
-                    <ion-icon name="star-outline"></ion-icon>
-                    <span>Opzione</span>
+                <!-- Ordina -->
+                <div class="option" routerLink="/home">
+                    <ion-icon name="fast-food-outline"></ion-icon>
+                    <span>Ordina</span>
                 </div>
 
+                <!-- Ordini precedenti -->
+                <div class="option" routerLink="/home/previous-orders">
+                    <ion-icon name="refresh-outline"></ion-icon>
+                    <span>Ordini precedenti</span>
+                </div>
+
+
+                <!-- Cambia password -->
                 <div class="option last">
                     <ion-icon name="key-outline"></ion-icon>
                     <span>Cambia password</span>
                 </div>
 
+                <!-- Logout -->
                 <div class="option" routerLink="/login">
                     <ion-icon name="log-out-outline"></ion-icon>
                     <span>Esci</span>

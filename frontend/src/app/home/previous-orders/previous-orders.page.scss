@@ -1,0 +1,139 @@
+:host {
+    > #wrapper {
+        display: flex;
+        align-items: stretch;
+        justify-content: stretch;
+        flex-direction: column;
+        
+        width: 100%;
+        height: 100%;
+
+        background-color: var(--ion-color-primary);
+        color: var(--ion-color-primary-contrast);
+        font-family: 'Roboto Slab';
+
+        > #header {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+
+            width: calc(100% - (2 * 12px));
+            height: 56px;
+
+            margin: 0 12px;
+
+            border-bottom: thin solid var(--ion-color-medium);
+
+            > ion-button {
+                --color: var(--ion-color-primary-contrast);
+                font-size: 1.2em;
+            }
+
+            > h3 {
+                margin: 0;
+            }
+        }
+
+        > #content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 100%;
+            height: auto;
+            max-height: calc(100vh - 56px);
+            flex-grow: 1;
+
+            padding: 16px;
+
+            > .orders {
+                position: relative;
+
+                width: 100%;
+                max-width: 550px;
+                height: 90%;
+                
+                background-color: var(--ion-color-light);
+                color: var(--ion-color-light-contrast);
+
+                padding: 32px 32px 0 32px;
+                border-radius: 32px;
+
+                overflow-y: auto;
+
+                > .order {
+                    padding: 8px 8px 0 8px;
+                    border-radius: 16px;
+                    cursor: pointer;
+
+                    &:hover {
+                        background-color: var(--ion-color-light-shade);
+                    }
+
+                    > h3 {
+                        width: 100%;
+                        margin: 0;
+                    }
+
+                    > .plates {
+                        display: flex;
+                        align-items: center;
+                        justify-content: flex-start;
+
+                        width: 100%;
+                        height: calc(64px + (2 * 12px));
+
+                        padding-top: 12px;
+
+                        overflow-x: auto;
+
+                        > .plate {
+                            position: relative;
+
+                            width: 64px;
+                            height: 64px;
+
+                            border-radius: 50%;
+
+                            > img {
+                                width: 100%;
+                                height: 100%;
+
+                                border-radius: 50%;
+                            }
+
+                            > .badge {
+                                position: absolute;
+                                bottom: 0;
+                                right: 0;
+                                
+                                width: 20px;
+                                height: 20px;
+                                
+                                background-color: var(--ion-color-primary);
+                                color: var(--ion-color-light-primary);
+
+                                text-align: center;
+                                font-size: 0.8em;
+
+                                border: thin solid var(--ion-color-light);
+                                border-radius: 50%;
+
+                                overflow: hidden;
+                            }
+                        }
+                    }
+                }
+
+                > .divider {
+                    width: 100%;
+                    height: thin;
+
+                    margin: 8px 0;
+
+                    border-bottom: thin solid var(--ion-color-medium);
+                }
+            }
+        }
+    }
+}

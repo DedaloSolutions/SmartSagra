@@ -1,4 +1,5 @@
 import LocalUser from "./localuser.model";
+import Order from "./order.model";
 import Plate from "./plate.model";
 import Profile from "./profile.model";
 import User from "./user.model";
@@ -8,5 +9,6 @@ export {
     User,
     Profile,
 
-    Plate
+    Plate,
+    Order
 }
