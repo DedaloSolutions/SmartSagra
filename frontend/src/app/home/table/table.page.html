@@ -1,0 +1,37 @@
+<dedalo-bottom-slider>
+  <div part="content">
+    <!-- Posti a sinistra -->
+    <div class="seats">
+      <ng-container *ngFor="let i of (seats | toCollection)">
+        <div [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'" class="seat" *ngIf="i % 2 === 0"></div>
+      </ng-container>
+    </div>
+
+    <!-- Tavolo -->
+    <div class="table"></div>
+
+    <!-- Posti a destra -->
+    <div class="seats">
+      <ng-container *ngFor="let i of (seats | toCollection)">
+        <div [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'" class="seat" *ngIf="i % 2 !== 0"></div>
+      </ng-container>
+    </div>
+  </div>
+
+  <div part="slider-header">
+    <h3>Gruppi</h3>
+    
+    <!--
+    <ion-button fill="clear" shape="round" (click)="edit = !edit;" (mouseup)="$event.stopPropagation();" (mousedown)="$event.stopPropagation();">
+      <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+    </ion-button>
+    -->
+  </div>
+
+  <div part="slider-content">
+    <div class="group" *ngFor="let group of groups">
+      <div class="color-box" (click)="openColorPicker(group)" [style]="'background-color: ' + group.color + ';'"></div>
+      <input type="text" [(value)]="group.name">
+    </div>
+  </div>
+</dedalo-bottom-slider>
