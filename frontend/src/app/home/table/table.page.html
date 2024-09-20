@@ -1,37 +1,82 @@
 <dedalo-bottom-slider>
   <div part="content">
-    <!-- Posti a sinistra -->
-    <div class="seats">
-      <ng-container *ngFor="let i of (seats | toCollection)">
-        <div [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'" class="seat" *ngIf="i % 2 === 0"></div>
-      </ng-container>
+    <!-- Intestazione -->
+    <div id="header">
+      <!-- Tasto indietro -->
+      <ion-button fill="clear" routerLink="..">
+        <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+      </ion-button>
+  
+      <!-- Intestazione -->
+      <h3>Tavolo 32</h3>
+
+      <!-- Tasto ordinazioni -->
+      <ion-button fill="clear" (click)="showOrders = !showOrders">
+        <ion-icon slot="icon-only" name="fast-food-outline"></ion-icon>
+      </ion-button>
     </div>
 
-    <!-- Tavolo -->
-    <div class="table"></div>
+    <div id="slots" [class.show-slot]="showOrders">
+      <!-- Tavolo -->
+      <div class="main">
+        <!-- Posti a sinistra -->
+        <div class="seats">
+          <ng-container *ngFor="let i of (seats | toCollection)">
+            <div
+              *ngIf="i % 2 === 0"
+              (click)="selectSeat(i)"
+              
+              class="seat"
+              [class.clickable]="edit"
 
-    <!-- Posti a destra -->
-    <div class="seats">
-      <ng-container *ngFor="let i of (seats | toCollection)">
-        <div [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'" class="seat" *ngIf="i % 2 !== 0"></div>
-      </ng-container>
+              [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'"
+              [style.backgroundColor]="getSeatColor(i)"
+              [style.borderColor]="getSeatColor(i)"
+            ></div>
+          </ng-container>
+        </div>
+
+        <!-- Tavolo -->
+        <div class="table"></div>
+
+        <!-- Posti a destra -->
+        <div class="seats">
+          <ng-container *ngFor="let i of (seats | toCollection)">
+            <div
+              *ngIf="i % 2 !== 0"
+              (click)="selectSeat(i)"
+
+              class="seat"
+              [class.clickable]="edit"
+
+              [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'"
+              [style.backgroundColor]="getSeatColor(i)"
+              [style.borderColor]="getSeatColor(i)"
+            ></div>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- Ordini -->
+      <div class="slotted">
+
+      </div>
     </div>
   </div>
 
+
   <div part="slider-header">
-    <h3>Gruppi</h3>
+    <h3>{{ selectedGroup == undefined ? 'Gruppi' : selectedGroup.name }}</h3>
     
-    <!--
     <ion-button fill="clear" shape="round" (click)="edit = !edit;" (mouseup)="$event.stopPropagation();" (mousedown)="$event.stopPropagation();">
       <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
     </ion-button>
-    -->
   </div>
 
   <div part="slider-content">
-    <div class="group" *ngFor="let group of groups">
-      <div class="color-box" (click)="openColorPicker(group)" [style]="'background-color: ' + group.color + ';'"></div>
-      <input type="text" [(value)]="group.name">
+    <div class="group" [class.selected]="group.id === selectedGroup?.id" (click)="selectGroup(group)" [class.clickable]="!edit" *ngFor="let group of groups">
+      <div class="color-box" [class.clickable]="edit" (click)="openColorPicker(group)" [style]="'background-color: ' + group.color + ';'"></div>
+      <input type="text" [(value)]="group.name" [readonly]="!edit">
     </div>
   </div>
 </dedalo-bottom-slider>

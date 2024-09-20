@@ -9,6 +9,7 @@ import { TablePageRoutingModule } from './table-routing.module';
 import { TablePage } from './table.page';
 import { BottomSliderComponent } from './bottom-slider/bottom-slider.component';
 import { ColorPickerComponent } from './color-picker/color-picker.component';
+
 import { ToCollectionPipe } from './to-collection/to-collection.pipe';
 
 @NgModule({
@@ -22,7 +23,7 @@ import { ToCollectionPipe } from './to-collection/to-collection.pipe';
     TablePage,
     BottomSliderComponent,
     ColorPickerComponent,
-    
+
     ToCollectionPipe
   ]
 })

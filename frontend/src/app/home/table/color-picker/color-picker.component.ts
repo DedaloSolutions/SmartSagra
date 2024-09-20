@@ -1,18 +1,15 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
-import { PopoverController } from '@ionic/angular';
-import { Subscription } from 'rxjs';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild } from '@angular/core';
 
 @Component({
   selector: 'dedalo-color-picker',
   templateUrl: './color-picker.component.html',
   styleUrls: ['./color-picker.component.scss'],
 })
-export class ColorPickerComponent implements OnInit, AfterViewInit, OnDestroy {
-  @Input() hue: string = 'rgba(255, 255, 255, 1)';
-
-  colorSubscription?: Subscription;
-  colorCallback?: (color: string) => void;
-  @Output() color: EventEmitter<string> = new EventEmitter();
+export class ColorPickerComponent implements AfterViewInit {
+  @Output() colorChange: EventEmitter<string> = new EventEmitter();
+  colorCallback?: (color: string | undefined) => void;
+  _color?: string;
+  _hue: string = 'rgba(255, 255, 255, 1)';
 
   @ViewChild('palette') paletteCanvas?: ElementRef;
   private paletteCtx: CanvasRenderingContext2D | null = null;
@@ -25,31 +22,18 @@ export class ColorPickerComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private mousedown?: 'palette' | 'slider';
 
-  
-  constructor(private popoverCtrl: PopoverController) { }
-
-  
-  ngOnInit() {
-    // Se il componente è aperto come popover
-    if(this.colorCallback != undefined)
-      // Aggiungo la sottoscrizione al colore
-      this.colorSubscription = this.color.subscribe(
-        (color: string) => {
-          this.colorCallback!(color);
-        }
-      )
-  }
 
   ngAfterViewInit() {
+    // Aggiorno i canvas
     this.drawPalette();
     this.drawSlider();
+
+    // Se un colore è già presente
+    if(this._color != undefined)
+      // Aggiorno il colore selezionato e quindi i canvas
+      this.color = this._color;
   }
 
-  ngOnDestroy() {
-    // Se è presente una sottoscrizione per il colore, la rimuovo
-    if(this.colorSubscription != undefined)
-      this.colorSubscription.unsubscribe();
-  }
 
 
   drawPalette() {
@@ -70,7 +54,7 @@ export class ColorPickerComponent implements OnInit, AfterViewInit, OnDestroy {
     const height = this.paletteCanvas.nativeElement.height;
 
     // Riempio il rettangolo del colore selezionato
-    this.paletteCtx.fillStyle = this.hue;
+    this.paletteCtx.fillStyle = this._hue;
     this.paletteCtx.fillRect(0, 0, width, height);
 
     // Inserisco il gradiente bianco
@@ -160,29 +144,44 @@ export class ColorPickerComponent implements OnInit, AfterViewInit, OnDestroy {
         // Aggiorno il canvas
         this.drawPalette();
         
+        // Aggiorno la variabile
+        this._color = this.getColorAtPosition('palette');
+          
         // Aggiorno il colore selezionato
-        this.color.emit(this.getColorAtPosition('palette'));
+        this.colorChange.emit(this.color);
+
+        // Se è presente, richiamo il callback
+        if(this.colorCallback != undefined)
+          this.colorCallback(this.color);
 
         //
         break;
 
       case 'slider':
         // Aggiorno la posizione selezionata
-        this.sliderPosition = { x: event.offsetX, y: event.offsetY };
+        this.sliderPosition = { x: 6, y: event.offsetY }; // x è 6 perché i primi 5 pixel sono occupati dal puntatore
 
         // Aggiorno lo slider
         this.drawSlider();
 
         // Aggiorno l'hue
-        this.hue = this.getColorAtPosition('slider');
+        this._hue = this.getColorAtPosition('slider');
 
         // Aggiorno la palette
         this.drawPalette();
 
         // Se una posizione è selezionata
-        if(this.palettePosition != undefined)
+        if(this.palettePosition != undefined) {
+          // Aggiorno la variabile
+          this._color = this.getColorAtPosition('palette');
+          
           // Aggiorno il colore selezionato
-          this.color.emit(this.getColorAtPosition('palette'));
+          this.colorChange.emit(this.color);
+
+          // Se è presente, richiamo il callback
+          if(this.colorCallback != undefined)
+            this.colorCallback(this.color);
+        }
 
         //
         break;
@@ -238,5 +237,108 @@ export class ColorPickerComponent implements OnInit, AfterViewInit, OnDestroy {
         return 'rgba(' + imageData[0] + ',' + imageData[1] + ',' + imageData[2] + ',1)';
       }
     }
+  }
+
+
+  @Input()
+  get color(): string | undefined {
+    return this._color;
+  }
+
+  set color(value: string) {
+    // Imposto il nuovo colore
+    this._color = value;
+
+
+    // Verifico che i canvas siano presenti
+    if(this.paletteCanvas == undefined)
+      return;
+
+    if(this.sliderCanvas == undefined)
+      return;
+
+    // Inizializzo i contesti, se non sono presenti
+    if(this.paletteCtx == undefined) 
+      this.paletteCtx = this.paletteCanvas.nativeElement.getContext('2d');
+    
+    if(this.sliderCtx == undefined)
+      this.sliderCtx = this.sliderCanvas.nativeElement.getContext('2d');
+
+    // Verifico che i contesti siano presenti
+    if(this.paletteCtx === null)
+      return;
+
+    if(this.sliderCtx === null)
+      return;
+
+
+    // Estraggo i valori RGBA dal colore ricevuto
+    const rgba = value.replace(/^rgba?\(|\s+|\)$/g, '').split(',').map(Number);
+    const [r, g, b, a] = rgba;
+
+    // Ottengo le dimensioni dei canvas
+    const sliderWidth = this.sliderCanvas.nativeElement.width;
+    const sliderHeight = this.sliderCanvas.nativeElement.height;
+    const paletteWidth = this.paletteCanvas.nativeElement.width;
+    const paletteHeight = this.paletteCanvas.nativeElement.height;
+
+    // Disegno lo slider
+    this.drawSlider();
+
+    // Estrapolo l'intero slider
+    const sliderPixels = this.sliderCtx.getImageData(0, 0, 1, sliderHeight).data;
+    
+    // Per tutta l'altezza dello slider
+    for(let sliderY=0; sliderY<sliderHeight; sliderY++) {
+      // Aggiorno la posizione
+      this.sliderPosition = { x: Math.floor(sliderWidth / 2), y: sliderY };
+
+      // Aggiorno l'hue
+      const skip = (sliderY * 4);
+      this._hue = 'rgba(' + sliderPixels[skip] + ',' + sliderPixels[skip + 1] + ',' + sliderPixels[skip + 2] + ',1)';
+
+      // Disegno la palette
+      this.drawPalette();
+
+      // Estrapolo l'intero slider
+      const palettePixels = this.paletteCtx.getImageData(0, 0, paletteWidth, paletteHeight).data;
+
+
+      // Dichiaro il flag per verificare se il colore è stato trovato
+      let found: boolean = false;
+
+      // Trova il colore nella palette
+      for(let x=0; x<paletteWidth; x++) {
+        for(let y=0; y<paletteHeight; y++) {
+          // Ottengo l'indice da cui partire
+          const skip = (y * paletteWidth + x) * 4;
+
+          // Ottengo il colore nel pixel
+          const [ _r, _g, _b ]  = [ palettePixels[skip], palettePixels[skip + 1], palettePixels[skip + 2] ];
+          
+          // Se il colore corrisponde
+          if(_r === r && _g === g && _b === b) {
+            // Imposto la posizione
+            this.palettePosition = { x, y };
+
+            // Aggiorno la flag ed esco dal ciclo
+            found = true;
+            break;
+          }
+        }
+
+        // Se il colore è stato trovato, esco dal ciclo
+        if(found)
+          break;
+      }
+
+      // Se il colore è stato trovato, esco dal ciclo
+      if(found)
+        break;
+    }
+
+    // Disegno palette e slider per disegnare il puntatore
+    this.drawSlider();
+    this.drawPalette();
   }
 }
