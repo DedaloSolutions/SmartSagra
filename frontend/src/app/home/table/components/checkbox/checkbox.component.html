@@ -1,0 +1,12 @@
+<div class="round">
+  <input
+    id="checkbox"
+    type="checkbox"
+    
+    [(ngModel)]="value"
+    (click)="value = !value; valueChange.emit(value);"
+
+    [disabled]="readonly"
+  />
+  <label for="checkbox"></label>
+</div>

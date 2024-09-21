@@ -59,7 +59,52 @@
 
       <!-- Ordini -->
       <div class="slotted">
+        <div class="box">
+          <div class="header">
+            <h3>Ordine</h3>
+          </div>
 
+          <div class="content">
+            <div class="row" *ngFor="let plate of plates">
+              <div class="info">
+                <h4>{{ plate.name }}</h4>
+
+                <ion-button
+                  *ngIf="plate.status === 'New order'"
+                  (click)="plate.status = 'Sent to kitchen'"
+                  [disabled]="!edit"
+
+                  color="light"
+                  size="small"
+                  shape="round"
+                >Invia alla cucina</ion-button>
+
+                <ion-button
+                  *ngIf="plate.status === 'Sent to kitchen'"
+                  (click)="plate.status = 'Delivered to table'"
+                  [disabled]="!edit"
+
+                  color="light"
+                  size="small"
+                  shape="round"
+                >Consegnato</ion-button>
+              </div>
+
+              <span>{{ plate.status === 'New order' ? 'Nuovo ordine' : (plate.status == 'Sent to kitchen' ? 'Inviato alla cucina' : 'Consegnato al tavolo') }}</span>
+
+              <textarea
+                [(ngModel)]="plate.notes"
+                [autogrow]="edit"
+                [hide]="!edit"
+
+                [rows]="1"
+                [readonly]="!edit"
+                [placeholder]="'Inserisci le note qui...'"
+                [style.cursor]="edit ? 'default' : 'unset'"
+              ></textarea>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

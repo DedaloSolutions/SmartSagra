@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { PopoverController } from '@ionic/angular';
-import { Group } from 'src/models';
-import { ColorPickerComponent } from './color-picker/color-picker.component';
+import { Group, Plate } from 'src/models';
+import { ColorPickerComponent } from './components/color-picker/color-picker.component';
 
 @Component({
   selector: 'app-table',
@@ -16,6 +16,10 @@ export class TablePage {
     { id: 2, name: 'Gruppo 2', color: 'rgba(255, 214, 165, 1)', seats: [] },
   ]
   selectedGroup?: Group;
+
+  plates: Array<{ id: number, name: string, status: 'New order' | 'Sent to kitchen' | 'Delivered to table', notes: string }> = [
+    { id: 1, name: 'Coperto', status: 'New order', notes: '' }
+  ]
 
   showOrders: boolean = false;
   edit: boolean = false;
@@ -96,5 +100,13 @@ export class TablePage {
     })
 
     await popover.present();
+  }
+
+
+  value: boolean = false;
+
+  test(event: boolean) {
+    console.log(event);
+    this.value = event;
   }
 }

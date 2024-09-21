@@ -1,0 +1,59 @@
+:host {
+    --border-color: #ccc;
+    --unchecked-background-color: #fff;
+    --tick-color: #fff;
+    --checked-background-color: #66bb6a;
+
+    > .round {
+        position: relative;
+
+        > label {
+            display: block;
+        
+            width: 28px;
+            height: 28px;
+        
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+        
+            background-color: var(--unchecked-background-color);
+
+            &:after {
+                position: absolute;
+                top: 9px;
+                left: 8px;
+            
+                width: 12px;
+                height: 6px;
+            
+                border: 2px solid var(--tick-color);
+                border-top: none;
+                border-right: none;
+            
+                content: "";
+                opacity: 0;
+            
+                transform: rotate(-45deg);
+            }
+        }
+
+        > input[type="checkbox"] {
+            display: none;
+            visibility: hidden;
+            opacity: 0;
+
+            &:not(:disabled) + label {
+                cursor: pointer;
+            }
+            
+            &:checked + label {
+                background-color: var(--checked-background-color);
+                border-color: var(--checked-background-color);
+            }
+            
+            &:checked + label:after {
+                opacity: 1;
+            }
+        }
+    }
+}
