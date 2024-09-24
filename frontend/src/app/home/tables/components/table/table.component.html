@@ -1,0 +1,35 @@
+<div id="label" #label>{{ name }}</div>
+
+<div id="content" [class.rotated]="rotated">
+    <!-- Posti a sinistra -->
+    <div class="seats" [style.height]="size.table.height + 'px'">
+        <div
+            *ngFor="let index of getSeats('odd'); let i = index"
+
+            class="seat"
+            [style.width]="size.seat.width + 'px'"
+            [style.height]="size.seat.height + 'px'"
+            [style.margin]="(i === 0 ? (margin / 2) + 'px' : '0') + ' 0 ' + margin + 'px 0'"
+        ></div>
+    </div>
+
+    <!-- Tavolo -->
+    <div
+        class="table"
+        [style.width]="size.table.width + 'px'"
+        [style.height]="size.table.height + 'px'"
+        [style.margin]="'0 ' + margin + 'px'"
+    ></div>
+
+    <!-- Posti a destra -->
+    <div class="seats" [style.height]="size.table.height + 'px'">
+        <div
+            *ngFor="let index of getSeats('even'); let i = index"
+
+            class="seat"
+            [style.width]="size.seat.width + 'px'"
+            [style.height]="size.seat.height + 'px'"
+            [style.margin]="(i === 0 ? (margin / 2) + 'px' : '0') + ' 0 ' + margin + 'px 0'"
+        ></div>
+    </div>
+</div>

@@ -1,0 +1,18 @@
+<div id="header">
+  <!-- Tasto indietro -->
+  <ion-button fill="clear" routerLink="..">
+    <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+  </ion-button>
+
+  <!-- Intestazione -->
+  <h3>Gestione tavoli</h3>
+
+  <!-- Tasto modifica -->
+  <ion-button fill="clear" (click)="edit = !edit">
+    <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+  </ion-button>
+</div>
+
+<div id="content">
+  <dedalo-table-container [edit]="edit"></dedalo-table-container>
+</div>

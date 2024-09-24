@@ -1,0 +1,48 @@
+:host {
+    position: absolute;
+    width: 200px;
+    aspect-ratio: 3/2;
+
+
+    display: flex;
+    align-items: flex-start;
+    justify-content: stretch;
+    flex-direction: column;
+
+    background-color: var(--ion-color-dark-contrast);
+    color: var(--ion-color-dark);
+
+    border: medium solid var(--ion-color-primary);
+    border-radius: 16px;
+
+    z-index: 9999;
+    overflow-y: auto;
+
+    > .option {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+
+        width: 100%;
+        height: 32px;
+
+        padding: 16px 8px;
+
+        font-size: 1.2em;
+
+        cursor: pointer;
+
+        > ion-icon {
+            margin-right: 6px;
+            font-size: 1.2em;
+        }
+
+        > span {
+            flex-grow: 1;
+        }
+
+        &:hover {
+            background-color: rgba(var(--ion-color-primary-rgb), 0.45);
+        }
+    }
+}

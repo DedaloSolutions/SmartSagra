@@ -1,0 +1,4 @@
+<div class="option" *ngFor="let option of options" (click)="select(option)">
+    <ion-icon [name]="option.icon"></ion-icon>
+    <span>{{ option.text }}</span>
+</div>

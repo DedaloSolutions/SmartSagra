@@ -206,6 +206,17 @@
                                     &:focus-visible {
                                         outline-color: var(--ion-color-light);
                                     }
+
+                                    &:read-only {
+                                        height: auto !important;
+
+                                        padding: 0;
+                                        border-style: none;
+
+                                        &:focus-visible {
+                                            outline-style: none;
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -30,6 +30,10 @@ const routes: Routes = [
     path: 'table',
     loadChildren: () => import('./table/table.module').then( m => m.TablePageModule)
   },
+  {
+    path: 'tables',
+    loadChildren: () => import('./tables/tables.module').then( m => m.TablesPageModule)
+  },
 ];
 
 @NgModule({
