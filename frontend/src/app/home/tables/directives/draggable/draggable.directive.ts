@@ -1,9 +1,11 @@
-import { Directive, ElementRef, HostListener, Input, Renderer2 } from '@angular/core';
+import { Directive, ElementRef, EventEmitter, HostListener, Input, Output, Renderer2 } from '@angular/core';
 
 @Directive({
   selector: '[draggable]'
 })
 export class DraggableDirective {
+  @Output() move = new EventEmitter<{ x: number, y: number }>();
+  
   private enabled: boolean = false;
   private isDragging: boolean = false;
   private start: { x: number, y: number } = { x: 0, y: 0 };
@@ -60,26 +62,29 @@ export class DraggableDirective {
     const elementRect = this.element.nativeElement.getBoundingClientRect();
 
     // Calcolo la nuova posizione dell'elemento
-    let newLeft = currentX - this.start.x;
-    let newTop = currentY - this.start.y;
+    let left = currentX - this.start.x;
+    let top = currentY - this.start.y;
 
     // Mi assicuro che la coordinata x sia positivo e non faccia fuoriuscire l'elemento dal suo contenitore
-    if(newLeft < 0) {
-      newLeft = 0;
-    } else if (newLeft + elementRect.width > parentRect.width) {
-      newLeft = parentRect.width - elementRect.width;
+    if(left < 0) {
+      left = 0;
+    } else if (left + elementRect.width > parentRect.width) {
+      left = parentRect.width - elementRect.width;
     }
 
     // Mi assicuro che la coordinata y sia positivo e non faccia fuoriuscire l'elemento dal suo contenitore
-    if(newTop < 0) {
-      newTop = 0;
-    } else if (newTop + elementRect.height > parentRect.height) {
-      newTop = parentRect.height - elementRect.height;
+    if(top < 0) {
+      top = 0;
+    } else if (top + elementRect.height > parentRect.height) {
+      top = parentRect.height - elementRect.height;
     }
 
     // Imposto le coordinate all'elemento
-    this.renderer.setStyle(this.element.nativeElement, 'left', newLeft + 'px');
-    this.renderer.setStyle(this.element.nativeElement, 'top', newTop + 'px');
+    this.renderer.setStyle(this.element.nativeElement, 'left', left + 'px');
+    this.renderer.setStyle(this.element.nativeElement, 'top', top + 'px');
+
+    // Sollevo l'evento
+    this.move.emit({ x: left, y: top });
   }
 
   // Termina lo spostamento dell'elemento

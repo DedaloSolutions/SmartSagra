@@ -1,26 +1,33 @@
-import { Component, ElementRef, Input, ViewChild } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, Renderer2, SimpleChanges, ViewChild } from '@angular/core';
 
 @Component({
   selector: 'dedalo-table',
   templateUrl: './table.component.html',
   styleUrls: ['./table.component.scss']
 })
-export class TableComponent {
+export class TableComponent implements OnChanges {
   @Input({ required: true }) name!: string;
   @Input({ required: true }) seats!: number;
   @Input({ required: true }) rotated!: boolean;
 
-  @ViewChild('label') label?: ElementRef;
 
-  private _height: number = 200;
-  margin: number = 12;
+  constructor(private element: ElementRef,
+              private renderer: Renderer2) { }
 
-  get height(): number {
-    return this._height;
-  }
+  ngOnChanges(changes: SimpleChanges): void {
+    const { seats, rotated } = changes;
 
-  set height(value: number) {
-    this._height = value - ((this.label?.nativeElement.offsetHeight || 0) + 24);
+    // Se seats è stato modificato, aggiorno la proprietà CSS
+    if(seats != undefined)
+      this.element.nativeElement.style.setProperty('--seats', (this.seats) + (this.seats % 2 === 0 ? 0 : 1));
+
+    // Se rotated è stato modificato, aggiorno la classe CSS
+    if(rotated != undefined) {
+      if(this.rotated)
+        this.renderer.addClass(this.element.nativeElement, 'rotated');
+      else
+        this.renderer.removeClass(this.element.nativeElement, 'rotated');
+    }
   }
 
 
@@ -36,20 +43,4 @@ export class TableComponent {
 
     return seats;
   }
-
-  get size() {
-    const seatHeight = this.height / Math.ceil(this.seats / 2) - this.margin;
-
-    return {
-      table: {
-        width: (this.height / 6) * 2, // aspect-ratio: 2/6;
-        height: this.height
-      },
-      seat: {
-        width: (seatHeight / 4) * 3, // aspect-ratio: 3/4
-        height: seatHeight
-      }
-    }
-  }
-
 }

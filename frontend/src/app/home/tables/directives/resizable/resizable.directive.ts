@@ -1,18 +1,19 @@
-import { Directive, ElementRef, Renderer2, HostListener, OnInit, Input, SimpleChanges, OnChanges } from '@angular/core';
+import { Directive, ElementRef, Renderer2, HostListener, OnInit, Input, SimpleChanges, OnChanges, Output, EventEmitter } from '@angular/core';
 import { TableComponent } from '../../components/table/table.component';
 
 @Directive({
   selector: '[resizable]'
 })
 export class ResizableDirective implements OnInit, OnChanges {
+  @Output() resize = new EventEmitter<{ width: number, height: number }>();
+
   @Input({ alias: 'resizable' }) enabled: boolean = false;
   private resizer!: HTMLElement;
   private isResizing: boolean = false;
 
 
   constructor(private element: ElementRef,
-              private renderer: Renderer2,
-              private instance: TableComponent) { }
+              private renderer: Renderer2) { }
 
   ngOnInit(): void {
     // Creo un punto da cui far partire il ridimensionamento
@@ -42,7 +43,8 @@ export class ResizableDirective implements OnInit, OnChanges {
       return;
 
     // Mostro o nascondo il punto per il ridimensionamento
-    this.renderer.setStyle(this.resizer, 'display', (this.enabled ? 'block' : 'none'));
+    if(this.resizer != undefined)
+      this.renderer.setStyle(this.resizer, 'display', (this.enabled ? 'block' : 'none'));
   }
 
 
@@ -65,16 +67,12 @@ export class ResizableDirective implements OnInit, OnChanges {
     const width = event.clientX - rect.left;
     const height = event.clientY - rect.top;
 
-
-    // Workaround per dedalo-table
-    if(this.instance)
-      this.instance.height = height;
-    else 
-      this.renderer.setStyle(this.element.nativeElement, 'height', `${height}px`);
-    
-
     // Imposto la nuova dimensione all'elemento
     this.renderer.setStyle(this.element.nativeElement, 'width', `${width}px`);
+    this.renderer.setStyle(this.element.nativeElement, 'height', `${height}px`);
+
+    // Sollevo l'evento
+    this.resize.emit({ width, height });
   }
 
   @HostListener('document:mouseup', ['$event'])

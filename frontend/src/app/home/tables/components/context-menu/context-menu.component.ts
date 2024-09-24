@@ -6,8 +6,7 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input
   styleUrls: ['./context-menu.component.scss'],
 })
 export class ContextMenuComponent<T> implements OnInit, AfterViewInit {
-  @Input() options: Array<{ id: T, text: string, icon: string }> = [];
-  @Output() selected = new EventEmitter<T>();
+  @Input() options: Array<{ text: string, icon: string, callback: () => void }> = [];
 
   private visible = false;
   private size = { width: 0, height: 0 };
@@ -106,9 +105,9 @@ export class ContextMenuComponent<T> implements OnInit, AfterViewInit {
   }
 
 
-  select({ id }: { id: T }) {
-    // Sollevo l'evento
-    this.selected.emit(id);
+  select({ callback }: { callback: () => void }) {
+    // Richiamo il callback
+    callback();
 
     // Chiudo il menu
     this.closeMenu();

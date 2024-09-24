@@ -6,8 +6,6 @@
     height: 100%;
 
     > dedalo-table {
-        padding: 8px;
-
         &.selected {
             border: thin solid var(--ion-color-primary);
         }

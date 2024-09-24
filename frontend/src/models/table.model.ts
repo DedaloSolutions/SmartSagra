@@ -2,5 +2,7 @@ export default interface Table {
     id: number,
     name: string,
     seats: number,
-    rotated: boolean
+    rotated: boolean,
+    position: { x: number, y: number },
+    size: { width: number, height: number }
 }

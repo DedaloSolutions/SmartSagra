@@ -1,18 +1,27 @@
 <!-- Menu contestuali -->
 <ng-container *ngIf="edit">
-    <dedalo-context-menu *ngIf="selectedTable == undefined" [options]="contextOptionsWithoutTable" (selected)="context($event)"/>
-    <dedalo-context-menu *ngIf="selectedTable != undefined" [options]="contextOptionsWithTable" (selected)="context($event)"/>    
+    <dedalo-context-menu *ngIf="selectedTable == undefined" [options]="contextOptionsWithoutTable"/>
+    <dedalo-context-menu *ngIf="selectedTable != undefined" [options]="contextOptionsWithTable"/>    
 </ng-container>
 
 <dedalo-table
     *ngFor="let table of tables"
-    
+    [attr.id]="table.id"
+
     [name]="table.name"
     [seats]="table.seats"
     [rotated]="table.rotated"
 
     [draggable]="edit" 
     [resizable]="edit"
+
+    (move)="table.position = $event"
+    [style.top]="table.position.y + 'px'"
+    [style.left]="table.position.x + 'px'"
+
+    (resize)="table.size = $event"
+    [style.--width.px]="table.size.width"
+    [style.--height.px]="table.size.height"
 
     [class.selected]="edit && selectedTable?.id === table.id"
     (mousedown)="$event.stopPropagation(); selectedTable = table"
