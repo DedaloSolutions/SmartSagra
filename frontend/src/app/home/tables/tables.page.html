@@ -11,8 +11,40 @@
   <ion-button fill="clear" (click)="edit = !edit">
     <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
   </ion-button>
+
+  <!-- Tasto aggiunta -->
+  <ion-button fill="clear" (click)="add()">
+    <ion-icon slot="icon-only" name="add"></ion-icon>
+  </ion-button>
 </div>
 
 <div id="content">
-  <dedalo-table-container [edit]="edit"></dedalo-table-container>
+  <!-- Menu contestuali -->
+  <ng-container *ngIf="edit">
+    <dedalo-context-menu *ngIf="selectedTable == undefined" [options]="contextOptionsWithoutTable"/>
+    <dedalo-context-menu *ngIf="selectedTable != undefined" [options]="contextOptionsWithTable"/>    
+  </ng-container>
+
+  <!-- Tavoli -->
+  <dedalo-table
+    *ngFor="let table of tables"
+    [attr.uuid]="table.uuid"
+
+    [name]="table.name"
+    [seats]="table.seats"
+    [rotated]="table.rotated"
+
+    [draggable]="edit" 
+    (move)="table.position = $event"
+    [style.top.px]="table.position.y"
+    [style.left.px]="table.position.x"
+
+    [resizable]="edit"
+    (resize)="table.size = $event"
+    [style.--width.px]="table.size.width"
+    [style.--height.px]="table.size.height"
+
+    [class.selected]="edit && selectedTable?.uuid === table.uuid"
+    (mousedown)="$event.stopPropagation(); selectedTable = table"
+  />
 </div>

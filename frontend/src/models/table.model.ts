@@ -1,5 +1,5 @@
 export default interface Table {
-    id: number,
+    uuid: string,
     name: string,
     seats: number,
     rotated: boolean,

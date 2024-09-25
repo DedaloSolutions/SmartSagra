@@ -1,0 +1,45 @@
+<div id="header">
+  <!-- Tasto indietro -->
+  <ion-button fill="clear" (click)="modalCtrl.dismiss()">
+    <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+  </ion-button>
+
+  <!-- Intestazione -->
+  <h3>Aggiungi ordine</h3>
+</div>
+
+<div id="content">
+  <div class="info">
+    <p>Di seguito trovi un campo di inserimento dove potrai inserire il codice identificativo dell’ordine. Questo codice si trova sul retro dello scontrino fiscale del cliente.</p>
+    <p>Se hai più scontrini, puoi inserirli tutti: dopo aver compilato il primo campo, apparirà automaticamente un nuovo campo per inserire un altro codice. Continua a inserire i codici fino a quando avrai aggiunto tutti i tuoi scontrini.</p>  
+  </div>
+  
+  <div class="inputs">
+    <div class="input" [class.invalid]="order.status === 'invalid'" *ngFor="let order of orders">
+      <!-- Label -->
+      <span class="label">Numero ordine</span>
+
+      <!-- Input -->
+      <input
+        type="number"
+        [(ngModel)]="order.id"
+        
+        [dabounce]="500"
+        (debounced)="check(order)"
+        
+        (input)="createNewLine()"
+      >
+
+      <!-- Icona di stato -->
+      <div class="status" *ngIf="order.status !== 'waiting'">
+        <ion-icon *ngIf="order.status === 'invalid'" name="close" color="danger"></ion-icon>
+        <ion-icon *ngIf="order.status === 'valid'" name="checkmark" color="success"></ion-icon>
+        <ion-spinner *ngIf="order.status === 'checking'" name="crescent"></ion-spinner>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="footer">
+  <ion-button color="primary" [disabled]="!valid" (click)="submit()">Aggiungi</ion-button>
+</div>

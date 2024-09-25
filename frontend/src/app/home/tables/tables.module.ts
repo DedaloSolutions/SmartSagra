@@ -9,11 +9,12 @@ import { TablesPageRoutingModule } from './tables-routing.module';
 import { TablesPage } from './tables.page';
 
 import { ContextMenuComponent } from './components/context-menu/context-menu.component';
-import { TableContainerComponent } from './components/table-container/table-container.component';
 import { TableComponent } from './components/table/table.component';
+import { AddOrderComponent } from './components/add-order/add-order.component';
 
 import { DraggableDirective } from './directives/draggable/draggable.directive';
 import { ResizableDirective } from './directives/resizable/resizable.directive';
+import { DabounceDirective } from './directives/dabounce/dabounce.directive';
 
 @NgModule({
   imports: [
@@ -26,11 +27,12 @@ import { ResizableDirective } from './directives/resizable/resizable.directive';
     TablesPage,
 
     ContextMenuComponent,
-    TableContainerComponent,
     TableComponent,
+    AddOrderComponent,
 
     DraggableDirective,
-    ResizableDirective
+    ResizableDirective,
+    DabounceDirective
   ]
 })
 export class TablesPageModule {}
