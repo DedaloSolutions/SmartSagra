@@ -9,43 +9,56 @@
     <h3>Carrello</h3>
   </div>
   
-  <div id="content">
-    <div class="options">
-      <!-- Piatti selezionati -->
-      <div class="option" *ngFor="let plate of plates; let i = index">
-        <!-- Immagine -->
-        <div class="image">
-          <img [src]="plate.image">
+  <div id="content" [class.has-footer]="!notFound && order?.id !== 0">
+    <div class="box" [class.center]="notFound">
+      <ng-container *ngIf="!notFound">
+        <!-- Piatti selezionati -->
+        <div class="options">
+          <ng-container *ngIf="order != undefined">
+            <ng-container *ngFor="let plate of user.plates">
+              <div class="option" *ngIf="getPlate(plate.id, false)">
+                <!-- Immagine -->
+                <div class="image">
+                  <img [src]="plate.image">
+                </div>
+    
+                <!-- Info -->
+                <div class="info">
+                  <h3>{{ plate.name }}</h3>
+                  <p>{{ (plate.price * amount[plate.id]) | getPrice }}</p>
+                </div>
+    
+                <!-- Quantità -->
+                <div class="counter" *ngIf="order.id === 0">
+                  <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
+                      <ion-icon slot="icon-only" name="remove"></ion-icon>
+                  </ion-button>
+    
+                  <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
+    
+                  <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
+                      <ion-icon slot="icon-only" name="add"></ion-icon>
+                  </ion-button>
+                </div>
+              </div>
+            </ng-container>
+          </ng-container>
         </div>
 
-        <!-- Info -->
-        <div class="info">
-          <h3>{{ plate.name }}</h3>
-          <p>{{ plate.price * amounts[i] }} €</p>
+        <!-- Footer -->
+        <div class="footer">
+          Totale: {{ total | getPrice }}
         </div>
+      </ng-container>
 
-        <!-- Quantità -->
-        <div class="counter">
-          <ion-button color="primary" (click)="(amounts[i] <= 0) ? undefined : (amounts[i] = amounts[i] - 1);" fill="solid" shape="round" size="small">
-              <ion-icon slot="icon-only" name="remove"></ion-icon>
-          </ion-button>
-
-          <input type="number" [(value)]="amounts[i]" [min]="0" [max]="99" [readonly]="true"/>
-
-          <ion-button color="primary" (click)="(amounts[i] >= 99) ? undefined : (amounts[i] = amounts[i] + 1);" fill="solid" shape="round" size="small">
-              <ion-icon slot="icon-only" name="add"></ion-icon>
-          </ion-button>
-        </div>
-      </div>
-
-      <!-- Footer -->
-      <div class="footer">
-        Totale: {{ total }} €
+      <!-- Scritta non trovata-->
+      <div class="message" *ngIf="notFound">
+        Ordine non trovato
       </div>
     </div>
   </div>
 
-  <div id="footer">
-    <ion-button color="light" fill="solid" shape="round">Procedi al pagamento</ion-button>
+  <div id="footer" *ngIf="!notFound && order?.id === 0">
+    <ion-button color="light" fill="solid" shape="round" [disabled]="total === 0" (click)="submit()">Procedi all'ordine</ion-button>
   </div>
 </div>

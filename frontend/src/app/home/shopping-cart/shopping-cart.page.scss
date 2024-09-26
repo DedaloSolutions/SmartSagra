@@ -40,15 +40,16 @@
             justify-content: center;
 
             width: 100%;
-            height: auto;
-            max-height: calc(100vh - (56px + 56px));
+            height: calc(100vh - 56px);
             flex-grow: 1;
 
             padding: 16px;
 
-            > .options {
-                position: relative;
+            &.has-footer {
+                height: calc(100vh - (56px + 56px));
+            }
 
+            > .box {
                 width: 100%;
                 max-width: 550px;
                 height: 90%;
@@ -56,74 +57,82 @@
                 background-color: var(--ion-color-light);
                 color: var(--ion-color-light-contrast);
 
-                padding-bottom: 32px;
                 border-radius: 32px;
 
                 overflow-y: auto;
 
-                > .option {
+                &.center {
                     display: flex;
-                    align-items: stretch;
-                    justify-content: stretch;
+                    align-items: center;
+                    justify-content: center;
+                }
 
-                    width: calc(100% - (2 * 12px));
-                    height: auto;
+                > .options {
+                    width: 100%;
+                    height: calc(100% - 32px);
 
-                    margin: 12px;
-                    padding-bottom: 12px;
+                    overflow-y: auto;
 
-                    border-bottom: thin solid var(--ion-color-light-contrast);
-
-                    > .image {
-                        width: 120px;
-                        aspect-ratio: 1;
-
-                        margin-right: 12px;
-
-                        border-radius: 50%;
-                        overflow: hidden;
-
-                        > img {
-                            width: 100%;
-                            height: 100%;
-                        }
-                    }
-
-                    > .info {
-                        flex-grow: 1;
-
-                        > h3, p {
-                            margin: 0;
-                        }
-                    }
-                    
-                    > .counter {
+                    > .option {
                         display: flex;
-                        align-items: center;
-                        justify-content: flex-end;
-                        flex-grow: 1;
+                        align-items: stretch;
+                        justify-content: stretch;
 
-                        > input {
-                            width: 30px;
-                            margin: 4px;
-                            text-align: center;
+                        width: calc(100% - (2 * 12px));
+                        height: auto;
 
-                            appearance: textfield;
-                            -moz-appearance: textfield;
+                        margin: 12px;
+                        padding-bottom: 12px;
 
-                            &::-webkit-inner-spin-button {
-                                -webkit-appearance: none;
+                        border-bottom: thin solid var(--ion-color-light-contrast);
+
+                        > .image {
+                            width: 120px;
+                            aspect-ratio: 1;
+
+                            margin-right: 12px;
+
+                            border-radius: 50%;
+                            overflow: hidden;
+
+                            > img {
+                                width: 100%;
+                                height: 100%;
+                            }
+                        }
+
+                        > .info {
+                            flex-grow: 1;
+
+                            > h3, p {
                                 margin: 0;
+                            }
+                        }
+                        
+                        > .counter {
+                            display: flex;
+                            align-items: center;
+                            justify-content: flex-end;
+                            flex-grow: 1;
+
+                            > input {
+                                width: 30px;
+                                margin: 4px;
+                                text-align: center;
+
+                                appearance: textfield;
+                                -moz-appearance: textfield;
+
+                                &::-webkit-inner-spin-button {
+                                    -webkit-appearance: none;
+                                    margin: 0;
+                                }
                             }
                         }
                     }
                 }
 
                 > .footer {
-                    position: absolute;
-                    bottom: 0;
-                    left: 0;
-
                     display: flex;
                     align-items: center;
                     justify-content: flex-end;
@@ -138,6 +147,11 @@
 
                     font-size: 1.1em;
                     font-weight: bold;
+                }
+
+                > .message {
+                    font-size: 1.2em;
+                    color: var(--ion-color-medium);
                 }
             }
         }

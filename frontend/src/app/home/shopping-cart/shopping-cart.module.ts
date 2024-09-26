@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IonicModule } from '@ionic/angular';
+import { DedaloModule } from "../../../custom/dedalo.module";
 
 import { ShoppingCartPageRoutingModule } from './shopping-cart-routing.module';
 
 import { ShoppingCartPage } from './shopping-cart.page';
-import { ComponentsModule } from "../../../components/components.module";
+import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
+
 
 @NgModule({
   imports: [
@@ -15,8 +17,11 @@ import { ComponentsModule } from "../../../components/components.module";
     FormsModule,
     IonicModule,
     ShoppingCartPageRoutingModule,
-    ComponentsModule
+    DedaloModule
 ],
-  declarations: [ShoppingCartPage]
+  declarations: [
+    ShoppingCartPage,
+    OrderSuccessfulComponent
+  ]
 })
 export class ShoppingCartPageModule {}

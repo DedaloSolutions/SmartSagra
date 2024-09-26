@@ -23,16 +23,20 @@ const routes: Routes = [
       {
         path: 'previous-orders',
         loadChildren: () => import('./previous-orders/previous-orders.module').then( m => m.PreviousOrdersPageModule)
-      }
+      },
+      {
+        path: 'table',
+        loadChildren: () => import('./table/table.module').then( m => m.TablePageModule)
+      },
+      {
+        path: 'tables',
+        loadChildren: () => import('./tables/tables.module').then( m => m.TablesPageModule)
+      },
+      {
+        path: 'cash-register',
+        loadChildren: () => import('./cash-register/cash-register.module').then( m => m.CashRegisterPageModule)
+      },
     ]
-  },
-  {
-    path: 'table',
-    loadChildren: () => import('./table/table.module').then( m => m.TablePageModule)
-  },
-  {
-    path: 'tables',
-    loadChildren: () => import('./tables/tables.module').then( m => m.TablesPageModule)
   },
 ];
 

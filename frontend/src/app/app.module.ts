@@ -9,6 +9,13 @@ import { AppRoutingModule } from './app-routing.module';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { LanguageService, UserService } from 'src/providers';
 
+
+import { registerLocaleData } from '@angular/common';
+import localeIt from '@angular/common/locales/it';  // Italian locale
+
+registerLocaleData(localeIt);
+
+
 @NgModule({
   declarations: [AppComponent],
   imports: [

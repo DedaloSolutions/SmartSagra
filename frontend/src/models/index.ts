@@ -6,6 +6,7 @@ import Plate from "./plate.model";
 import Order from "./order.model";
 import Group from "./group.model";
 import Table from "./table.model";
+import Category from "./category.model";
 
 export {
     LocalUser,
@@ -15,5 +16,6 @@ export {
     Plate,
     Order,
     Group,
-    Table
+    Table,
+    Category
 }

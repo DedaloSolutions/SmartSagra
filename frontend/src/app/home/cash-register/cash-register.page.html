@@ -1,0 +1,62 @@
+<div id="header">
+  <!-- Tasto indietro -->
+  <ion-button color="dark" fill="clear" routerLink="..">
+    <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+  </ion-button>
+
+  <!-- Intestazione -->
+  <h3>Cassa</h3>
+</div>
+
+<div id="container">
+  <div id="main">
+    <ng-container *ngFor="let category of user.categories">
+      <h5>{{ category.name }}</h5>
+
+      <div class="plates">
+        <div class="plate" *ngFor="let plate of (category.id | getPlatesByCategory: user.plates)">
+          <img [src]="plate.image">
+
+          <div>
+            <span class="name">{{ plate.name }}</span>
+            <span class="amount">
+              <ion-button color="light" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
+                <ion-icon slot="icon-only" name="remove"></ion-icon>
+              </ion-button>
+
+              <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
+
+              <ion-button color="light" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
+                  <ion-icon slot="icon-only" name="add"></ion-icon>
+              </ion-button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <div id="sidebar">
+    <div class="items">
+      <ng-container *ngFor="let plate of user.plates">
+        <div class="item" *ngIf="getPlate(plate.id, false) != undefined">
+          <div class="info">
+            <span class="round">{{ getPlate(plate.id, false)?.amount || 0 }}</span>
+            <span class="name">{{ plate.name }}</span>
+          </div>
+          <div class="price">
+            {{ getPlate(plate.id, false)?.amount || 0 }} x {{ plate.price | getPrice }}
+          </div>
+        </div>
+      </ng-container>
+    </div>
+
+    <div class="footer">
+      <span>Totale: {{ total | getPrice }}</span>
+
+      <ion-button color="primary" shape="round">
+        <ion-icon slot="icon-only" name="chevron-forward"></ion-icon>
+      </ion-button>
+    </div>
+  </div>
+</div>

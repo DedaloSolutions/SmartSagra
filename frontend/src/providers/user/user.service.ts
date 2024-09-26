@@ -1,13 +1,13 @@
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { LocalUser, User } from 'src/models';
+import { Category, LocalUser, Order, Plate, User } from 'src/models';
 import { RestException } from './RestException';
 import { AlertController, ToastController } from '@ionic/angular';
 import { LanguageService } from '../language/language.service';
 import { RequestOptions } from './RequestOptions';
 import { Socket, io } from 'socket.io-client';
-import { UserAvatarComponent } from 'src/components/user-avatar/user-avatar.component';
+import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { Router } from '@angular/router';
 import { Setting } from './models';
 
@@ -21,6 +21,60 @@ export class UserService {
   public uuid?: string;
 
   public socket?: Socket;
+
+
+  categories: Category[] = [
+    { id: 1, name: 'Antipasti / Coperto' },
+    { id: 2, name: 'Primi Piatti' },
+    { id: 3, name: 'Secondi Piatti' },
+    { id: 4, name: 'Contorni' },
+    { id: 5, name: 'Dolci' },
+    { id: 6, name: 'Bevande - Acqua' },
+    { id: 7, name: 'Bevande - Vino al calice' },
+    { id: 8, name: 'Bevande - Vini Bottiglia' }
+  ]
+
+  plates: Plate[] = [
+    { id: 1, image: 'assets/images/plates/pane.jpg', name: 'Coperto', price: 1, categoryId: 1 },
+  
+    { id: 2, image: 'assets/images/plates/ragu.jpg', name: 'Tagliatelle al ragù', price: 6, categoryId: 2 },
+    { id: 3, image: 'assets/images/plates/funghi.jpg', name: 'Tagliatelle ai funghi', price: 6, categoryId: 2 },
+    { id: 4, image: 'assets/images/plates/lepre.jpg', name: 'Tagliatelle alla lepre', price: 6, categoryId: 2 },
+    { id: 5, image: 'assets/images/plates/erbe.jpg', name: 'Tagliatelle alle erbe aromatiche', price: 6, categoryId: 2 },
+  
+    { id: 6, image: 'assets/images/plates/salsiccia.jpg', name: 'Salsiccia alla piastra', price: 6, categoryId: 3 },
+    { id: 7, image: 'assets/images/plates/braciola.jpg', name: 'Braciola', price: 6, categoryId: 3 },
+    { id: 8, image: 'assets/images/plates/galletto.jpg', name: 'Galletto alla piastra', price: 7, categoryId: 3 },
+    { id: 9, image: 'assets/images/plates/coniglio.jpg', name: 'Coniglio alla cremolinese', price: 8, categoryId: 3 },
+  
+    { id: 10, image: 'assets/images/plates/patatine.jpg', name: 'Patatine fritte', price: 3, categoryId: 4 },
+    { id: 11, image: 'assets/images/plates/peperonata.jpg', name: 'Peperonata', price: 1.5, categoryId: 4 },
+    { id: 12, image: 'assets/images/plates/robiola.jpg', name: 'Robiola di Roccaverano', price: 3, categoryId: 4 },
+  
+    { id: 13, image: 'assets/images/plates/crostata.jpg', name: 'Crostata', price: 3, categoryId: 5 },
+    { id: 14, image: 'assets/images/plates/torta.jpg', name: 'Torta di nocciole', price: 3, categoryId: 5 },
+    { id: 15, image: 'assets/images/plates/bunet.jpg', name: 'Bunet', price: 2, categoryId: 5 },
+  
+    { id: 16, image: 'assets/images/plates/bottiglia.jpg', name: 'Acqua naturale', price: 1.5, categoryId: 6 },
+    { id: 17, image: 'assets/images/plates/bottiglia.jpg', name: 'Acqua frizzante', price: 1.5, categoryId: 6 },
+  
+    { id: 18, image: 'assets/images/plates/vino-rosso.jpg', name: 'Vino Cortese', price: 6, categoryId: 7 },
+    { id: 19, image: 'assets/images/plates/vino-bianco.jpg', name: 'Vino Rosato', price: 6, categoryId: 7 },
+  
+    { id: 20, image: 'assets/images/plates/bottiglia-vino.jpg', name: 'Vino Dolcetto DOC "Benzo Oscar"', price: 7, categoryId: 8 },
+    { id: 21, image: 'assets/images/plates/bottiglia-vino.jpg', name: 'Vino Dolcetto DOC "Cavanna"', price: 7, categoryId: 8 },
+    { id: 22, image: 'assets/images/plates/bottiglia-vino.jpg', name: 'Vino Dolcetto DOC "Tenuta Elena"', price: 7, categoryId: 8 },
+    { id: 23, image: 'assets/images/plates/bottiglia-vino.jpg', name: 'Vino Dolcetto DOC "La Valletta"', price: 7, categoryId: 8 },
+    { id: 24, image: 'assets/images/plates/bottiglia-vino.jpg', name: 'Vino Dolcetto DOC "Munein"', price: 7, categoryId: 8 }
+  ];
+
+  orders: Order[] = [
+    {
+      id: 0,
+      createdAt: new Date().toISOString(),
+      plates: []
+    }
+  ]
 
 
   constructor(private alert: AlertController,

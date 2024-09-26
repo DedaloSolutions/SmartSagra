@@ -17,23 +17,23 @@
 
 <div id="options">
    <div class="content">
-        <div class="option" *ngFor="let plate of plates; let i = index">
+        <div class="option" *ngFor="let plate of user.plates">
             <div class="image">
                 <img [src]="plate.image">
             </div>
             
             <div class="info">
                 <h3>{{ plate.name }}</h3>
-                <h6>{{ plate.price }} €</h6>
+                <h6>{{ plate.price | getPrice }}</h6>
 
                 <div class="counter">
-                    <ion-button color="primary" (click)="(amounts[i] <= 0) ? undefined : (amounts[i] = amounts[i] - 1);" fill="solid" shape="round" size="small">
+                    <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
                         <ion-icon slot="icon-only" name="remove"></ion-icon>
                     </ion-button>
 
-                    <input type="number" [(ngModel)]="amounts[i]" [min]="0" [max]="99" [readonly]="true"/>
+                    <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
 
-                    <ion-button color="primary" (click)="(amounts[i] >= 99) ? undefined : (amounts[i] = amounts[i] + 1);" fill="solid" shape="round" size="small">
+                    <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
                         <ion-icon slot="icon-only" name="add"></ion-icon>
                     </ion-button>
                 </div>

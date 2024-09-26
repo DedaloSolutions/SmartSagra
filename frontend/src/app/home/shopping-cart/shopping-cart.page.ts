@@ -1,5 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { Plate } from 'src/models';
+import { ActivatedRoute } from '@angular/router';
+import { AlertController, ModalController } from '@ionic/angular';
+import { Order, Plate } from 'src/models';
+import { UserService } from 'src/providers';
+import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
 @Component({
   selector: 'app-shopping-cart',
@@ -7,24 +11,180 @@ import { Plate } from 'src/models';
   styleUrls: ['./shopping-cart.page.scss'],
 })
 export class ShoppingCartPage implements OnInit {
-  plates: Plate[] = [
-    { id: 1, image: 'assets/images/bread.jpg', name: 'Coperto', price: 1.5 }
-  ];
-
-  amounts: number[] = this.plates.map(() => 0);
+  order?: Order;
+  notFound: boolean = false;
   
-  constructor() { }
+  constructor(private alert: AlertController,
+              private route: ActivatedRoute,
+              private modalCtrl: ModalController,
+              public user: UserService) { }
 
   ngOnInit() {
+    // Subscribe to query parameters and get them
+    this.route.queryParams.subscribe(
+      (params) => {
+        // Controllo se è presente un id ordine
+        const { orderId: orderIdStr } = params;
+
+        // Se non è presente
+        if(orderIdStr == undefined)
+          // Inizializzo con l'ordine di corso
+          this.order = this.user.orders.find(order => order.id === 0)!;
+        else {
+          // Altrimenti converto l'id e cerco l'ordine
+          const orderId = Number.parseInt(orderIdStr);
+          this.order = this.user.orders.find(({ id }) => id === orderId);
+
+          // Se non l'ho trovato, imposto il flag
+          if(this.order == undefined)
+            this.notFound = true;
+        }
+      }
+    );
   }
 
+
+  amount = new Proxy<any>({}, {
+    get: (_, propertyKey) => {
+      const plate = this.order?.plates.find(({ id }) => id === Number.parseInt(propertyKey.toString()));
+      return plate?.amount || 0;
+    },
+    set: (_, propertyKey, value) => {
+      return true;
+    }
+  })
+
+  getPlate(plateId: number, createIfMissing: true): { id: number, amount: number }
+  getPlate(plateId: number, createIfMissing: false): { id: number, amount: number } | undefined
+  getPlate(plateId: number, createIfMissing: boolean): { id: number, amount: number } | undefined {
+    // Se non è presente l'ordine
+    if(this.order == undefined)
+      throw new Error('Order not found');
+
+    // Cerco il piatto nell'ordine
+    let plate = this.order.plates.find(({ id }) => id === plateId);
+
+    // Se non è presente
+    if(plate == undefined && createIfMissing) {
+      // Lo inizializzo
+      plate = {
+        id: plateId,
+        amount: 0
+      }
+
+      // Lo inserisco nell'ordine
+      this.order.plates.push(plate);
+    }
+
+    // Lo restituisco
+    return plate;
+  }
+
+  async decrement(plateId: number) {
+    // Ottengo il piatto
+    const plate = this.getPlate(plateId, true);
+
+    // Se l'ammontare diventerebbe 0
+    if(plate.amount === 1) {
+      // Mostro un'alert di conferma
+      const proceed = await new Promise<boolean>(
+        async (resolve) => {
+          const alert = await this.alert.create({
+            header: 'Sei sicuro?',
+            message: 'Impostando la quantità a zero, eliminerai definitivamente il piatto dal tuo carrello.',
+            mode: 'ios',
+            buttons: [
+              {
+                role: 'cancel',
+                text: 'Annulla'
+              },
+              {
+                role: 'destructive',
+                text: 'Elimina'
+              }
+            ]
+          });
+
+          alert.onDidDismiss().then(
+            ({ role }) => {
+              resolve(role === 'destructive');
+            }
+          )
+
+          await alert.present();
+        }
+      )
+
+      if(!proceed)
+        return;
+    }
+
+    // Lo decremento
+    plate.amount = Math.max(0, plate.amount - 1);
+
+    // Se l'ammontare è zero
+    if(plate.amount === 0) {
+      // Rimuovo il piatto dall'ordine
+      const index = this.order!.plates.findIndex(({ id }) => plateId === id);
+      this.order!.plates.splice(index, 1);
+      this.order = this.order;
+    }
+  }
+
+  increment(plateId: number) {
+    // Ottengo il piatto
+    const plate = this.getPlate(plateId, true);
+
+    // Lo incremento
+    plate.amount = Math.min(99, plate.amount + 1);
+  }
+
+
   get total() {
-    return this.plates.reduce(
-      (acc, plate, index) => {
-        acc += plate.price * this.amounts[index];
+    if(this.order == undefined)
+      return 0;
+
+    return this.order.plates.reduce(
+      (acc, plate) => {
+        const price = this.user.plates.find(({ id }) => plate.id === id)!.price;
+
+        acc += price * plate.amount;
         return acc;
       },
-    0)
+    0);
+  }
+
+  async submit() {
+    // Ottengo l'id per il nuovo ordine
+    const id = this.user.orders.reduce((max, obj) => (obj.id > max ? obj.id : max), 0) + 1;
+
+    // Costruisco un nuovo ordine
+    const order = {
+      id,
+      createdAt: new Date().toISOString(),
+      plates: this.order!.plates
+    }
+
+    // Inserisco il nuovo ordine
+    this.user.orders.push(order);
+
+    // Ripulisco l'ordine corrente
+    const index = this.user.orders.findIndex(({ id }) => id === 0);
+
+    this.user.orders[index] = {
+      id: 0,
+      createdAt: new Date().toISOString(),
+      plates: this.user.plates.map((plate) => ({ ...plate, amount: 0 }))
+    }
+
+    // Mostro il modal di conferma
+    const modal = await this.modalCtrl.create({
+      component: OrderSuccessfulComponent,
+      backdropDismiss: false,
+      cssClass: 'round'
+    });
+
+    await modal.present();
   }
 
 }

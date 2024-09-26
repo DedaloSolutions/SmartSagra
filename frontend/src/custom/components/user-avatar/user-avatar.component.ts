@@ -39,7 +39,7 @@ export class UserAvatarComponent implements OnChanges, OnDestroy {
           this.subscription.unsubscribe();
 
         // Creo una nuova sottoscrizione
-        this.subscription = UserAvatarComponent.cache[profileId.currentValue].subscribe(
+        this.subscription = UserAvatarComponent.cache[profileId.currentValue]?.subscribe(
           (url: string | null) => {
             this.url = (url === null) ? this.defaultUrl : url;
           }

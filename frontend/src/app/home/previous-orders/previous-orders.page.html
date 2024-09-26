@@ -10,21 +10,29 @@
   </div>
   
   <div id="content">
-    <div class="orders">
+    <div class="orders" [class.center]="orders.length === 0">
+      <!-- Ordini precedenti -->
       <ng-container *ngFor="let order of orders">
-        <div class="order" routerLink="../shopping-cart">
-          <h3>Ordine del {{ order.createdAt }}</h3>
+        <div class="order" routerLink="../shopping-cart" [queryParams]="{ orderId: order.id }">
+          <h3>Ordine di {{ order.createdAt | date: 'EEEE dd MMMM, y' }}</h3>
   
           <div class="plates">
-            <div class="plate" *ngFor="let plate of order.plates">
-              <img [src]="plate.image">
-              <div class="badge">{{ plate.amount }}</div>
-            </div>
+            <ng-container *ngFor="let plate of user.plates">
+              <div class="plate" *ngIf="(plate.id | getPlate: order.plates) != undefined">
+                <img [src]="plate.image">
+                <div class="badge">{{ (plate.id | getPlate: order.plates).amount }}</div>
+              </div>
+            </ng-container>
           </div>
         </div>
 
         <div class="divider"></div>
       </ng-container>
+
+      <!-- Messaggio -->
+      <div class="message" *ngIf="orders.length === 0">
+        Nessun ordine trovato
+      </div>
     </div>
   </div>
 </div>

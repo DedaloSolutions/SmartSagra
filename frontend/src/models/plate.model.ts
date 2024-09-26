@@ -2,5 +2,6 @@ export default interface Plate {
     id: number,
     image: string,
     name: string,
-    price: number
+    price: number,
+    categoryId: number
 }

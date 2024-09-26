@@ -47,8 +47,6 @@
             padding: 16px;
 
             > .orders {
-                position: relative;
-
                 width: 100%;
                 max-width: 550px;
                 height: 90%;
@@ -60,6 +58,12 @@
                 border-radius: 32px;
 
                 overflow-y: auto;
+
+                &.center {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
 
                 > .order {
                     padding: 8px 8px 0 8px;
@@ -92,6 +96,8 @@
 
                             width: 64px;
                             height: 64px;
+
+                            margin-right: 6px;
 
                             border-radius: 50%;
 
@@ -132,6 +138,11 @@
                     margin: 8px 0;
 
                     border-bottom: thin solid var(--ion-color-medium);
+                }
+
+                > .message {
+                    font-size: 1.2em;
+                    color: var(--ion-color-medium);
                 }
             }
         }
