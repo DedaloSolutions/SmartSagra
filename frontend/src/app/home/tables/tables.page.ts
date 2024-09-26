@@ -48,6 +48,7 @@ export class TablesPage {
       callback: async () => {
         const alert = await this.alert.create({
           header: 'Inserisci il numero di sedie',
+          mode: 'ios',
           inputs: [
             {
               type: 'number',
@@ -89,6 +90,7 @@ export class TablesPage {
       callback: async () => {
         const alert = await this.alert.create({
           header: 'Inserisci il nome del tavolo',
+          mode: 'ios',
           inputs: [
             {
               type: 'text',
