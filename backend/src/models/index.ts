@@ -1,0 +1,40 @@
+import { BaseEntity, DataSource, DataSourceOptions, FindOptionsWhere } from "typeorm";
+import { getTransaction, Transaction } from "../common/Transaction";
+
+import path from 'path';
+import fs from 'fs';
+
+// Creo la connessione al database e la esporto
+const options: DataSourceOptions = {
+    type: "mariadb",
+    host: process.env.DB_HOST,
+    port: parseInt(process.env.DB_PORT || '3306'),
+    username: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    synchronize: (process.env.ENVIRONMENT === 'development'),
+    logging: false,
+    entities: ['src/models/*.model.js', 'src/models/*.model.ts'],
+    migrations: [],
+    subscribers: [],
+}
+
+const AppDataSource = new DataSource(options);
+
+export default AppDataSource;
+
+
+
+// Imposto tutti i modelli
+import Password from "./password.model";
+import User from './user.model';
+import Device from "./device.model";
+import Session from "./session.model";
+
+// Esporto tutti i modelli
+export {
+    User,
+    Password,
+    Session,
+    Device
+}

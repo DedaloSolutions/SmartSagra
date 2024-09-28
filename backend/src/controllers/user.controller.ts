@@ -1,0 +1,426 @@
+import { Request, Response, NextFunction } from 'express';
+import RestException from '../common/RestException';
+
+import { QueryFailedError } from 'typeorm';
+import { Device, Session, User, Password } from '../models';
+import { getTransaction } from '../common/Transaction';
+
+import { Mail } from '../channels';
+
+import generateRandomStr from '../common/generateRandomStr';
+import jwt from 'jsonwebtoken';
+import mime from 'mime';
+import path from 'path';
+import fs from 'fs';
+
+export default class UserController {
+
+    static login = async (req: Request & { body: { email: string, password: string, newPassword?: string } }, res: Response, next: NextFunction) => {
+        // Estrapolo le proprietà dal body
+        const { email, password, newPassword } = req.body as {
+            email?: string,
+            password?: string, 
+            newPassword?: string
+        };
+
+        // Valido il nome utente e password
+        if(email == undefined || email.trim().length === 0)
+            return next(new RestException('Insert a username', 'username', 400));
+
+        if(password == undefined || password.trim().length === 0)
+            return next(new RestException('Insert a password', 'password', 400));
+
+        // Estrapolo il device token dai headers
+        const uuid = Array.isArray(req.headers['uuid']) ? req.headers['uuid'][0] : req.headers['uuid'];
+
+        // Ottengo l'utente che corrisponde all'username
+        const user = await User.findOne({
+            where: { email },
+            relations: [ 'passwords' ],
+            order: { passwords: { createdAt: 'DESC' } }
+        });
+
+        // Se non l'ho trovato
+        if(user == undefined)
+            return next(new RestException('Invalid credentials', undefined, 401));
+
+        // Controllo se la password coincide
+        if(!user.passwords[0].compare(password))
+            return next(new RestException('Invalid credentials', undefined, 401));
+
+
+
+        // Inizializzo una transazione
+        const transaction = await getTransaction();
+
+        try {
+            // Ottengo il dispositivo
+            let device: Device | null = ((uuid == undefined) ? null : await Device.findOneBy({ uuid }));
+            
+            // Se il dispositivo non esiste
+            if(device == undefined)
+                // Genero un nuovo dispositivo
+                device = await Device.generate(transaction);
+            
+
+            // Controllo se la password è scaduta
+            const passwordDuration = Number.parseInt(process.env.PASSWORD_DURATION!) * 1000;
+            
+            if(user.passwords[0].createdAt.getTime() + passwordDuration < new Date().getTime()) {
+                // Se nessuna nuova password è stata specificata
+                if(newPassword == undefined)
+                    // Sollevo l'eccezione
+                    throw new RestException('Password expired', undefined, 400, { uuid: device.uuid });
+
+                // Inserisco la nuova password
+                await Password.change(user, newPassword, user.passwords, transaction);
+            }
+
+
+            // Creo una nuova sessione
+            const session = new Session();
+            session.agent = req.headers['user-agent'] || 'Unknown';
+            session.ip = req.ip || 'Unknown';
+            session.user = user;
+            session.device = device;
+ 
+            while(true) {
+                try {
+                    // Genero un codice casuale per il token della sessione
+                    session.token = generateRandomStr(128);
+
+                    // Salvo il nuovo utente
+                    await transaction.manager.save(session);
+                } catch (exception) {
+                    // Se l'eccezione è relativa alla query
+                    if(exception instanceof QueryFailedError)
+                        if(exception.message.startsWith('Duplicate entry')) {
+                            let field = exception.message.substring(0, exception.message.length - 1);
+                            field = field.substring(field.lastIndexOf('\'') + 1);
+
+                            if(field === 'token')
+                                continue;
+                        }
+
+                    // Se arrivo fin qui, rimbalzo l'eccezione
+                    throw exception;
+                }
+
+                break;
+            }
+
+            // Confermo le modifiche al database
+            await transaction.commit();
+
+            // Restituisco i dati dell'utente e di login
+            res.json({
+                user,
+                uuid: device.uuid,
+                refreshToken: session.token,
+                accessToken: jwt.sign({ id: session.id }, process.env.ACCESS_TOKEN_PRIVATE_KEY!, { expiresIn: '5m' })
+            });
+        } catch (exception) {
+            // Se non si tratta di un'eccezione di validazione
+            if(!(exception instanceof RestException))
+                // Annullo le modifica al database
+                await transaction.rollback();
+
+            // Continuo lo stack per gestire l'eccezione
+            return next(exception);
+        }
+    }
+
+    static accessToken = async (req: Request, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+        try {
+            res.json({ accessToken: jwt.sign({ id: res.locals.session.id }, process.env.ACCESS_TOKEN_PRIVATE_KEY!, { expiresIn: '5m' }) });
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            return next(exception);
+        }
+    }
+    
+    static logout = async (req: Request, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+        try {
+            // Ottengo la sessione
+            const { session } = res.locals;
+
+            // Aggiorno la sessione
+            session.logoutAt = new Date();
+            await session.save();
+
+            // Restituisco 204 No Content
+            res.status(204).end();
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            return next(exception);
+        }
+    }
+
+
+    static get = async (req: Request, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+        try {
+            // Ottengo l'utente
+            const { session: { user } } = res.locals;
+
+            // Restituisco l'utente
+            res.json(user);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            return next(exception);
+        }
+    }
+
+    static getPicture = async (req: Request & { params: { id?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id dai parametri
+            const { id: idStr } = req.params;
+            let target: User | null = res.locals.session!.user;
+
+            // Se è presente un id
+            if(idStr != undefined) {
+                // Lo converto in un numero
+                const id = Number.parseInt(idStr);
+
+                // Verifico sia valido
+                if(id < 0 || Number.isNaN(id))
+                    throw new RestException('Invalid user id', undefined, 400);
+
+                // Se è diverso dall'utente loggato
+                if(target.id !== id) {
+                    // Carico l'utente richiesto
+                    target = await User.findOneBy({ id });
+                
+                    // Verifico di averlo trovato
+                    if(target == undefined)
+                        throw new RestException('User not found', undefined, 404);
+                }
+            }
+
+            // Costruisco il percorso del immagine profilo
+            const fullPath = path.join(process.env.PROFILE_PICTURES_FOLDER!, target.id.toString());
+
+            // Controllo se l'immagine esiste
+            if(!fs.existsSync(fullPath))
+                throw new RestException('No profile picture found', undefined, 404);
+            
+            // Restituisco il file
+            const buffer = fs.readFileSync(fullPath);
+            const mimeType = mime.lookup(fullPath)
+        
+            res.set('Content-Type', mimeType || 'application/octet-stream');
+            res.end(buffer);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+    
+
+    static updatePassword = async (req: Request & { params: { id?: string }, body: { currentPassword?: string, newPassword?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo il corpo della richiesta
+            const { id: idStr } = req.params;
+            const { currentPassword, newPassword }: { [key: string]: string } = req.body;
+
+            // Estrapolo il corpo della richiesta
+            let target: User | null = res.locals.session!.user;
+
+            // Se è presente un id
+            if(idStr != undefined) {
+                // Lo converto in un numero
+                const id = Number.parseInt(idStr);
+
+                // Verifico sia valido
+                if(id < 0 || Number.isNaN(id))
+                    throw new RestException('Invalid user id', undefined, 400);
+
+                // Se è diverso dall'utente loggato
+                if(res.locals.session!.user.id !== id) {
+                    // Carico l'utente richiesto
+                    target = await User.findOne({ relations: ['passwords'], where: { id } });
+                
+                    // Mi assicuro di averlo trovato
+                    if(target == undefined)
+                        throw new RestException('User not found', undefined, 404);
+                }
+            }
+
+
+            // Valido il body
+            if(target.id === res.locals.session!.user.id)
+                if(currentPassword == undefined)
+                    throw new RestException('Insert the current password', 'currentPassword', 400);
+
+            if(newPassword == undefined)
+                throw new RestException('Insert the new password', 'newPassword', 400);
+
+            
+            // Ottengo tutte le password
+            const passwords = (target.passwords != undefined) ? target.passwords : await Password.find({ where: { user: target }, order: { createdAt: 'DESC' } });
+
+            // Controllo se la password più recente coincide
+            if(target.id === res.locals.session!.user.id)
+                if(!passwords[0].compare(currentPassword))
+                    throw new RestException('Invalid current password', 'currentPassword', 401);
+
+            
+            // Inizializzo una transaction
+            const transaction = await getTransaction();
+
+            try {
+                // Cambio la password
+                await Password.change(target, newPassword, passwords, transaction);
+
+                // Confermo le modifiche al database
+                await transaction.commit();
+            } catch(exception) {
+                // Annullo le modifica al database
+                await transaction.rollback();
+
+                // Continuo lo stack per gestire l'eccezione
+                return next(exception);
+            }
+
+            // Restituisco 204 No Content
+            res.status(204).end();
+        } catch(exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+
+    static checkRecover = async (req: Request & { body: { token?: string } }, res: Response, next: NextFunction) => {
+        try {
+            // Estrapolo il token
+            const { token }: { token: string } = req.body;
+
+            // Controllo sia presente
+            if(token == undefined)
+                return next(new RestException('No token specified', 'token', 400));
+
+            // Cerco 'utente che corrisponde al token
+            const user = await User.findOneBy({ recover_token: token });
+
+            // Restituisco il risultato
+            res.json(user !== null);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static recoverPassword = async (req: Request & { body: { email?: string } }, res: Response, next: NextFunction) => {
+        try {
+            // Estrapolo l'email
+            const { email }: { email?: string } = req.body;
+
+            // Controllo sia presente
+            if(email == undefined)
+                throw new RestException('No email specified', undefined, 400);
+
+            // Cerco l'utente che corrisponde al nome utente
+            const user = await User.findOneBy({ email });
+
+            // Mi assicuro di averlo trovato
+            if(user == undefined)
+                throw new RestException('User not found', undefined, 404);
+
+
+            // Inizializzo una transazione
+            const transaction = await getTransaction();
+
+            // Genero un token di recupero password univoco
+            while(true) {
+                try {
+                    // Inserisco un token di recupero password generato casualmente
+                    user.recover_token = generateRandomStr(30);
+
+                    // Salvo il token
+                    await transaction.manager.save(user);
+                } catch (exception) {
+                    // Se l'eccezione è relativa alla query
+                    if(exception instanceof QueryFailedError)
+                        if(exception.message.startsWith('Duplicate entry')) {
+                            let field = exception.message.substring(0, exception.message.length - 1);
+                            field = field.substring(field.lastIndexOf('\'') + 1);
+
+                            switch(field) {
+                                case 'recover_token':
+                                    continue;
+                            }
+                        }
+
+
+                    // Se non è un'eccezione riconosciuta, annullo le modifiche al database
+                    await transaction.rollback();
+
+                    // Rimbalzo l'eccezione
+                    throw exception;
+                }
+
+                // Esco dal ciclo
+                break;
+            }
+
+            // TODO: Mando la mail di recupero password
+            
+            // Applico le modifiche al database
+            await transaction.commit();
+
+            // Restituisco 204 No Content
+            res.status(204).end();
+        } catch (exception) {
+            // Continuo lo stack con l'eccezione
+            next(exception);
+        }
+    }
+    
+    static resetPassword = async (req: Request & { body: { token?: string, newPassword?: string } }, res: Response, next: NextFunction) => {
+        try {
+            // Estrapolo i dati dal body
+            const { token, newPassword }: { token?: string, newPassword?: string } = req.body;
+
+            // Controllo sia presente
+            if(token == undefined)
+                throw new RestException('No token specified', 'token', 400);
+
+            if(newPassword == undefined)
+                throw new RestException('No password specified', 'newPassword', 400);
+
+            // Cerco l'utente che corrisponde al token
+            const user = await User.findOne({ relations: ['passwords'], where: { recover_token: token } });
+
+            // Controllo di aver trovato l'utente
+            if(user == undefined)
+                throw new RestException('User not found', undefined, 404);
+
+            // Creo una transaction
+            const transaction = await getTransaction();
+
+            try {
+                // Elimino il token
+                user.recover_token = null;
+                await transaction.manager.save(user);
+
+                // Cambio la password
+                await Password.change(user, newPassword, user.passwords, transaction);
+
+                // Confermo le modifiche al database
+                await transaction.commit();
+            } catch (exception) {
+                // Annullo le modifica al database
+                await transaction.rollback();
+
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
+
+            // Restituisco 204 No Content
+            res.status(204).end();
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+}

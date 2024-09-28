@@ -1,0 +1,123 @@
+<html>
+    <head>
+        <title>Recupero password - Curanova</title>
+
+        <style type="text/css">
+            body {
+                margin: 0;
+            }
+
+            #wrapper {
+                min-width: 100%;
+                min-height: 100%;
+
+                text-align: center;
+
+                background: rgb(0,105,157);
+                background: linear-gradient(0deg, #00699d 0%, rgba(255,255,255,1) 85%);
+            }
+
+            #wrapper-logo {
+                width: 100%;
+            }
+
+            #logo {
+                width: 180px;
+            }
+
+            #content {
+                position: relative;
+                display: inline-block;
+
+                width: 80%;
+
+                margin-top: 120px;
+                margin-bottom: 20px;
+                padding: 15px;
+
+                background-color: rgba(247, 247, 247, 0.8);
+                color: black;
+
+                border-radius: 16px;
+                overflow-y: visible;
+            }
+
+            #welcome-image {
+                display: inline;
+                height: 200px;
+                margin-top: -110px;
+            }
+
+            #scrollable {
+                overflow-y: auto;
+                text-align: initial;
+            }
+
+            h1 {
+                margin: 0;
+                text-align: center;
+            }
+
+            p {
+                margin: 10px 0 0 0;
+            }
+
+            a {
+                color: #00699d;
+            }
+
+            .button {
+                display: inline-block;
+
+                margin: 10px;
+                padding: 15px;
+
+                background-color: #00699d;
+                color: white !important; 
+                text-decoration: none !important;
+
+                border: thin solid transparent;
+                border-radius: 12px;
+
+                transition: all 0.2s ease-out;
+                cursor: pointer;
+            }
+
+            .button:hover {
+                border: thin solid white;
+                background-color: #035077;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div id="wrapper">
+            <div id="wrapper-logo">
+                <img id="logo" src="./assets/logo.png">
+            </div>
+
+            <div id="content">
+                <img id="welcome-image" src="./assets/dream.png">
+                <div id="scrollable">
+                    <h1>Testa fra le nuvole?</h1>
+                    <p>
+                        Gentile <b>${name} ${surname}</b>, <br><br>
+
+                        Abbiamo saputo che ha qualche problema nel ricordare la tua password per accedere a SmartSagra. <br>
+                        Niente paura! Ancora un piccolo sforzo e riprenderà possesso del tuo account. <br> <br>
+
+                        <a class="button" href="/reset-password?token=${token}"> Clicca qui per reimpostare la password </a> <br> <br>
+                        
+                        Tenga in mente che solo l’ultima email per il recupero della password contiene un link valido. <br> <br>
+
+                        Se hai bisogno di aiuto: contattaci a <b>assistenza@dedalo.solutions</b> oppure chiamaci o scrivici su whatsapp al <b>377 9448465</b>. <br>
+                        Siamo disponibili <b>dal lunedì al venerdì</b> dalle <b>08:30</b> alle <b>18:30</b>. <br><br>
+
+                        Cordiali saluti, <br>
+                        Il Team di SmartSagra
+                    </p>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
