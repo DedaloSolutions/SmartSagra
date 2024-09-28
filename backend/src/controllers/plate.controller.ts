@@ -10,7 +10,7 @@ import path from "path";
 
 export default class PlateController {
 
-    static getList = async (req: Request & { params: { page?: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo la pagina
             const { page: pageStr } = req.params;
@@ -26,7 +26,7 @@ export default class PlateController {
                     throw new RestException('Invalid page', undefined, 400);
             }
 
-            // Ottengo i patti
+            // Ottengo i piatti
             const plates = await Plate.find({
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 })
             });
@@ -39,7 +39,7 @@ export default class PlateController {
         }
     }
 
-    static get = async (req: Request & { params: { id: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static get = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -56,7 +56,7 @@ export default class PlateController {
             }
 
             // Ottengo il piatto
-            const plate = await Plate.find({
+            const plate = await Plate.findOne({
                 where: { id }
             });
 
@@ -72,7 +72,7 @@ export default class PlateController {
         }
     }
 
-    static insert = async (req: Request & { body: { name: string, price: number, picture: File | '', categoryId: number } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, price: number, picture: File | '', categoryId: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
             const { name, price: priceStr, picture, categoryId: categoryIdStr } = req.body as { name: string, price: string, picture: File | '', categoryId: string };
@@ -155,7 +155,7 @@ export default class PlateController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { name?: string, price?: number, picture?: File | '', categoryId?: number } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, price?: number, picture?: File | '', categoryId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -269,7 +269,7 @@ export default class PlateController {
         }
     }
 
-    static delete = async (req: Request & { params: { id: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static delete = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -304,4 +304,5 @@ export default class PlateController {
             next(exception);
         }
     }
+    
 }

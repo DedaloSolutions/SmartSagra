@@ -4,7 +4,7 @@ import RestException from '../common/RestException';
 
 export default class OrderController {
 
-    static getList = (req: Request & { params: { page?: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo la pagina
             const { page: pageStr } = req.params;
@@ -27,7 +27,7 @@ export default class OrderController {
         }
     }
 
-    static get = (req: Request & { params: { id: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static get = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -50,7 +50,7 @@ export default class OrderController {
         }
     }
 
-    static insert = (req: Request & { body: { } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
 
         } catch (exception) {
@@ -59,7 +59,7 @@ export default class OrderController {
         }
     }
 
-    static update = (req: Request & { params: { id: string }, body: { } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -82,7 +82,7 @@ export default class OrderController {
         }
     }
 
-    static delete = (req: Request & { params: { id: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static delete = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;

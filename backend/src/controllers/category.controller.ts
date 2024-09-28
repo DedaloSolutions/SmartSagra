@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { Session } from '../models';
+import { Category, Session } from '../models';
 import RestException from '../common/RestException';
 
 export default class CategoryController {
 
-    static getList = (req: Request & { params: { page?: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo la pagina
             const { page: pageStr } = req.params;
@@ -20,14 +20,20 @@ export default class CategoryController {
                     throw new RestException('Invalid page', undefined, 400);
             }
 
+            // Ottengo le categorie
+            const categories = await Category.find({
+                ...(page === undefined ? {} : { take: 50, skip: page * 50 })
+            });
 
+            // Restituisco le categorie
+            res.json(categories);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static get = (req: Request & { params: { id: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static get = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -43,23 +49,46 @@ export default class CategoryController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
+            // Ottengo la categoria
+            const category = await Category.findOne({
+                where: { id }
+            });
 
+            // Verifico di aver trovato la categoria
+            if(category == undefined)
+                throw new RestException('Category not found', undefined, 404);
+
+            // Restituisco la categoria
+            res.json(category);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static insert = (req: Request & { body: { } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
+            // Estrapolo il body
+            const { name } = req.body as { name?: string };
 
+            // Valido il body
+            if(name == undefined || name.trim().length === 0)
+                throw new RestException('Missing name', undefined, 400);
+
+            // Creo la categoria
+            const category = new Category();
+            category.name = name;
+            await category.save();
+
+            // Restituisco la categoria
+            res.json(category);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static update = (req: Request & { params: { id: string }, body: { } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -75,14 +104,38 @@ export default class CategoryController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
+            // Ottengo la categoria
+            const category = await Category.findOne({
+                where: { id }
+            });
 
+            // Verifico di aver trovato la categoria
+            if(category == undefined)
+                throw new RestException('Category not found', undefined, 404);
+
+            // Estrapolo il body
+            const { name } = req.body as { name?: string };
+
+            // Valido il body
+            if(name != undefined) {
+                if(name.trim().length === 0)
+                    throw new RestException('Invalid name', undefined, 400);
+
+                category.name = name;
+            }
+
+            // Salvo le modifiche
+            await category.save();
+
+            // Restituisco la categoria
+            res.json(category);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static delete = (req: Request & { params: { id: string } }, res: Response & { session?: Session }, next: NextFunction) => {
+    static delete = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -98,10 +151,24 @@ export default class CategoryController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
-            
+            // Ottengo la categoria
+            const category = await Category.findOne({
+                where: { id }
+            });
+
+            // Verifico di aver trovato la categoria
+            if(category == undefined)
+                throw new RestException('Category not found', undefined, 404);
+
+            // Elimino la categoria
+            await category.softRemove();
+
+            // Restituisco 204 No Content
+            res.status(204).end();
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
+    
 }
