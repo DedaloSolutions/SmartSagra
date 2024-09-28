@@ -31,10 +31,22 @@ import User from './user.model';
 import Device from "./device.model";
 import Session from "./session.model";
 
+import Table from './table.model';
+import Plate from "./plate.model";
+import Category from "./category.model";
+import Order from "./order.model";
+import PlateAmount from "./plate-amount.model";
+
 // Esporto tutti i modelli
 export {
     User,
     Password,
     Session,
-    Device
+    Device,
+
+    Table,
+    Plate,
+    Category,
+    Order,
+    PlateAmount
 }

@@ -13,10 +13,6 @@ export default class Device extends BaseEntity {
     @OneToMany(() => Session, (session) => session.device)
     sessions: Session[];
 
-    toJSON() {
-        return this.uuid;
-    }
-
 
     static async generate(transaction?: Transaction) {
         // Inizializzo il dispositivo
@@ -57,4 +53,7 @@ export default class Device extends BaseEntity {
         return device;
     }
 
+    toJSON() {
+        return this.uuid;
+    }
 }

@@ -18,9 +18,10 @@ app.use(cors({
 
 
 // Importo tutti i router
-import { User } from './routes';
+import { User, Plate } from './routes';
 
 app.use('/user', User);
+app.use('/plate', Plate);
 
 // Aggiungo l'handler in caso di eccezione
 app.use(

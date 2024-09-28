@@ -27,7 +27,7 @@ import Log from './src/common/Log';
         'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD',
         'EMAIL_HOST', 'EMAIL_PORT', 'EMAIL_SECURE', 'EMAIL_USER', 'EMAIL_PASSWORD',
         'ACCESS_TOKEN_PRIVATE_KEY', 'PASSWORD_DURATION', 'SESSION_TIMEOUT_DURATION',
-        'PROFILE_PICTURES_FOLDER', 'LOG_PATH'
+        'PROFILE_PICTURES_FOLDER', 'PLATE_PICTURES_FOLDER', 'LOG_PATH'
     ];
 
     for(const key of fields)
@@ -45,7 +45,7 @@ import Log from './src/common/Log';
         }
     }
 
-    for(const key of ['PROFILE_PICTURES_FOLDER', 'LOG_PATH']) {
+    for(const key of ['PROFILE_PICTURES_FOLDER', 'PLATE_PICTURES_FOLDER', 'LOG_PATH']) {
         const path: string = process.env[key]!;
 
         // Se non esiste
