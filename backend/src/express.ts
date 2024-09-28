@@ -18,8 +18,9 @@ app.use(cors({
 
 
 // Importo tutti i router
-import { User, Plate, Category } from './routes';
+import { User, Plate, Category, Table } from './routes';
 
+app.use('/table', Table);
 app.use('/user', User);
 app.use('/plate', Plate);
 app.use('/category', Category);

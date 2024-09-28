@@ -1,4 +1,4 @@
-import { BaseEntity, Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { BaseEntity, Column, DeleteDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm";
 
 @Entity()
 export default class Category extends BaseEntity {
@@ -7,6 +7,9 @@ export default class Category extends BaseEntity {
 
     @Column()
     name: string;
+
+    @DeleteDateColumn()
+    deletedAt: Date;
 
 
     toJSON() {

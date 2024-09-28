@@ -1,106 +1,211 @@
 import { Request, Response, NextFunction } from 'express';
-import { Session } from '../models';
 import RestException from '../common/RestException';
+import { Table } from '../models';
+import { getTransaction } from '../common/Transaction';
 
 export default class TableController {
 
-    static getList = async (req: Request & { params: { page?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string } }, res: Response, next: NextFunction) => {
         try {
             // Estrapolo la pagina
             const { page: pageStr } = req.params;
             let page: number | undefined = undefined;
 
             // Se la pagina è presente
-            if(pageStr != undefined) {
+            if (pageStr != undefined) {
                 // Converto la pagina
                 page = Number.parseInt(pageStr);
 
                 // Controllo sia una pagina valida
                 if(Number.isNaN(page) || page < 0)
-                    throw new RestException('Invalid page', undefined, 400);
+                    throw new RestException('Invalid page number', undefined, 400);
             }
 
+            // Ottengo i tavoli
+            const tables = await Table.find({
+                ...(page === undefined ? {} : { take: 50, skip: page * 50 })
+            });
 
+            // Restituisco i tavoli
+            res.json(tables);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static get = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static get = async (req: Request & { params: { id: string } }, res: Response, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
-            let id: number = Number.NaN;
+            const id = Number.parseInt(idStr);
 
-            // Se la pagina è presente
-            if(idStr != undefined) {
-                // Converto l'id
-                id = Number.parseInt(idStr);
+            // Controllo sia un id valido
+            if(Number.isNaN(id) || id < 1)
+                throw new RestException('Invalid id', undefined, 400);
 
-                // Controllo sia un id valido
-                if(Number.isNaN(id) || id < 1)
-                    throw new RestException('Invalid id', undefined, 400);
-            }
+            // Ottengo il tavolo
+            const table = await Table.findOne({ where: { id } });
 
+            // Verifico di aver trovato il tavolo
+            if (!table)
+                throw new RestException('Table not found', undefined, 404);
 
+            // Restituisco il tavolo
+            res.json(table);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static insert = async (req: Request & { body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, seats: number, rotated: boolean, positionX: number, positionY: number, width: number, height: number } }, res: Response, next: NextFunction) => {
         try {
+            // Estrapolo i parametri dal body
+            const { name, seats, rotated, positionX, positionY, width, height } = req.body;
 
+            // Valido i parametri
+            if(name == undefined || name.trim().length === 0)
+                throw new RestException('Invalid name', undefined, 400);
+
+            if(!Number.isInteger(seats) || seats <= 0)
+                throw new RestException('Invalid number of seats', undefined, 400);
+
+            if(typeof rotated !== 'boolean')
+                throw new RestException('Invalid rotated', undefined, 400);
+
+            if(!Number.isFinite(positionX) || !Number.isFinite(positionY))
+                throw new RestException('Invalid position', undefined, 400);
+
+            if ((!Number.isFinite(width) || width <= 0) || (!Number.isFinite(height) || height <= 0))
+                throw new RestException('Invalid size', undefined, 400);
+
+            // Creo una nuova istanza di Table
+            const table = new Table();
+            table.name = name;
+            table.seats = seats;
+            table.rotated = rotated;
+
+            table.positionX = positionX;
+            table.positionY = positionY;
+
+            table.width = width;
+            table.height = height;
+
+            // Salvo il tavolo
+            await table.save();
+
+            // Restituisco il tavolo
+            res.json(table);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, seats?: number, rotated?: boolean, positionX?: number, positionY?: number, width?: number, height?: number } }, res: Response, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
-            let id: number = Number.NaN;
+            const id = Number.parseInt(idStr);
 
-            // Se la pagina è presente
-            if(idStr != undefined) {
-                // Converto l'id
-                id = Number.parseInt(idStr);
+            // Controllo sia un id valido
+            if(Number.isNaN(id) || id < 1)
+                throw new RestException('Invalid id', undefined, 400);
 
-                // Controllo sia un id valido
-                if(Number.isNaN(id) || id < 1)
-                    throw new RestException('Invalid id', undefined, 400);
+            // Ottengo il tavolo
+            const table = await Table.findOne({ where: { id } });
+
+            // Verifico di aver trovato il tavolo
+            if(table == undefined)
+                throw new RestException('Table not found', undefined, 404);
+
+            // Aggiorno i campi del tavolo con validazione
+            const { name, seats, rotated, positionX, positionY, width, height } = req.body;
+
+            if(name !== undefined) {
+                if(name.trim().length === 0)
+                    throw new RestException('Invalid name', undefined, 400);
+
+                table.name = name;
             }
 
+            if(seats !== undefined) {
+                if(!Number.isInteger(seats) || seats <= 0)
+                    throw new RestException('Invalid number of seats', undefined, 400);
 
+                table.seats = seats;
+            }
+
+            if (rotated !== undefined) {
+                if(typeof rotated !== 'boolean')
+                    throw new RestException('Invalid rotated value', undefined, 400);
+
+                table.rotated = rotated;
+            }
+
+            if(positionX !== undefined) {
+                if(!Number.isFinite(positionX))
+                    throw new RestException('Invalid positionX value', undefined, 400);
+
+                table.positionX = positionX;
+            }
+
+            if(positionY !== undefined) {
+                if(!Number.isFinite(positionY))
+                    throw new RestException('Invalid positionY value', undefined, 400);
+
+                table.positionY = positionY;
+            }
+
+            if(width !== undefined) {
+                if(!Number.isFinite(width) || width <= 0)
+                    throw new RestException('Invalid width value', undefined, 400);
+
+                table.width = width;
+            }
+
+            if(height !== undefined) {
+                if(!Number.isFinite(height) || height <= 0)
+                    throw new RestException('Invalid height value', undefined, 400);
+
+                table.height = height;
+            }
+
+            // Salvo le modifiche
+            await table.save();
+
+            // Restituisco il tavolo
+            res.json(table);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static delete = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static delete = async (req: Request & { params: { id: string } }, res: Response, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
-            let id: number = Number.NaN;
+            const id = Number.parseInt(idStr);
 
-            // Se la pagina è presente
-            if(idStr != undefined) {
-                // Converto l'id
-                id = Number.parseInt(idStr);
+            // Controllo sia un id valido
+            if (Number.isNaN(id) || id < 1)
+                throw new RestException('Invalid id', undefined, 400);
 
-                // Controllo sia un id valido
-                if(Number.isNaN(id) || id < 1)
-                    throw new RestException('Invalid id', undefined, 400);
-            }
+            // Ottengo il tavolo
+            const table = await Table.findOne({ where: { id } });
 
-            
+            // Verifico di aver trovato il tavolo
+            if(table == undefined)
+                throw new RestException('Table not found', undefined, 404);
+
+            // Elimino il tavolo
+            await table.softRemove();
+
+            // Termino la richiesta con 204 No Content
+            res.status(204).end();
         } catch (exception) {
-            // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
