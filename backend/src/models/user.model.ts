@@ -5,7 +5,6 @@ import Password from "./password.model";
 
 import RestException from "../common/RestException";
 
-
 import { File } from 'formidable';
 
 import * as bcrypt from 'bcryptjs';
@@ -27,6 +26,7 @@ export default class User extends BaseEntity {
     surname: string
 
     @Column()
+    @Unique('email', [ 'email' ])
     email: string;
 
     @Column({ type: 'varchar', unique: true, default: null })
@@ -46,24 +46,8 @@ export default class User extends BaseEntity {
     sessions: Session[];
 
 
-    /*
-    static async getOrCreate({ name, surname, fiscalCode, cellphone, address, email, username, password, picture }: { name: string, surname: string, fiscalCode: string, cellphone: string, address: string, email: string, username?: string, password?: string, picture?: File | '' }, options?: { transaction?: Transaction, generateCredentials?: boolean }): Promise<{ profile: Profile, password?: string }> {      
-        // Codice fiscale
-        if(fiscalCode == undefined || fiscalCode.trim().length === 0)
-            throw new RestException('Insert the fiscalCode', 'fiscalCode', 400);
-        
-        if(!/^[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z0-9]{4}[A-Z]$/.test(fiscalCode.trim()))
-            throw new RestException('Invalid fiscal code format', 'fiscalCode', 400);
-
-
-        // Ottengo il profilo dal database 
-        let profile = await Profile.findOne({ where: { fiscalCode } });
-
-        // Se esiste, lo restituisco
-        if(profile != undefined)
-            return { profile };
-
-
+    
+    static async add({ name, surname, email, password, picture }: { name: string, surname: string, email: string, password?: string, picture?: File | '' }, options?: { transaction?: Transaction, generatePassword?: boolean }): Promise<User> {      
         // Nome
         if(name == undefined || name.trim().length === 0)
             throw new RestException('Insert a name', 'name', 400);
@@ -72,14 +56,6 @@ export default class User extends BaseEntity {
         if(surname == undefined || surname.trim().length === 0)
             throw new RestException('Insert a surname', 'surname', 400);
 
-        // Telefono cellulare
-        if(cellphone == undefined || cellphone.trim().length === 0)
-            throw new RestException('Insert a cellphone', 'cellphone', 400);
-
-        // Indirizzo
-        if(address == undefined || address.trim().length === 0)
-            throw new RestException('Insert an address', 'address', 400);
-
         // Email
         if(email == undefined || email.trim().length === 0)
             throw new RestException('Insert a email', 'email', 400);
@@ -87,11 +63,7 @@ export default class User extends BaseEntity {
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
             throw new RestException('Invalid email format', 'email', 400);
 
-        if(options?.generateCredentials !== true) {
-            // Username
-            if(username == undefined || username.trim().length === 0)
-                throw new RestException('Insert a username', 'username', 400);
-
+        if(options?.generatePassword !== true) {
             // Password
             if(password == undefined)
                 throw new RestException('Insert a password', 'password', 400);
@@ -121,34 +93,16 @@ export default class User extends BaseEntity {
         const { manager: entityManager, commit, rollback } = transaction;
         
         try {
-            // Calcola l'anno di nascita
-            const now = new Date();
-            const anno = Number.parseInt(fiscalCode.substring(6, 8));
-            const annoCorrente = Number.parseInt(now.getFullYear().toString().substring(2));
-            const secoloCorrente = Number.parseInt(now.getFullYear().toString().substring(0, 2) + '00');
-            const secoloScorso = secoloCorrente - 100;
-
-            const annoCompleto = ((anno >= 0 && anno <= annoCorrente) ? secoloCorrente : secoloScorso) + anno;
-
-            // Array di username in caso di generazione automatica
-            const usernames: string[] = [`${name}.${surname}`, `${name}.${surname}.${annoCompleto}`].map( s => s.toLowerCase().replace(/[^a-zA-Z0-9.-]/g, '') );
-            const generateUsername: boolean = (username == undefined || username.trim().length === 0);
-            let attempt: number = 0;
-
             // Creo un nuovo utente
-            profile = new Profile();
-            profile.name = name;
-            profile.surname = surname;
-            profile.fiscalCode = fiscalCode;
-            profile.cellphone = cellphone;
-            profile.address = address;
-            profile.email = email;
-            profile.username = generateUsername ? usernames[0] : username!;
-
+            const user = new User();
+            user.name = name;
+            user.surname = surname;
+            user.email = email;
+            
             while(true) {
                 try {
                     // Salvo il nuovo utente
-                    await entityManager.save(profile);
+                    await entityManager.save(user);
                 } catch (exception) {
                     // Se l'eccezione è relativa alla query
                     if(exception instanceof QueryFailedError)
@@ -157,26 +111,9 @@ export default class User extends BaseEntity {
                             constraintName = constraintName.substring(constraintName.lastIndexOf('\'') + 1);
 
                             switch(constraintName) {
-                                case 'username':
-                                    // Se devo generare le credenziali e nessun nome utente è stato specificato
-                                    if(generateUsername) {
-                                        // Incremento il tentativo corrente
-                                        attempt++;
-
-                                        // Se c'è un nome utente pre-generato
-                                        if(attempt < usernames.length)
-                                            // Aggiorno il nome utente
-                                            profile.username = usernames[attempt];
-                                        else
-                                            // Genero un nome utente casuale a partire dal nome utente predefinito
-                                            profile.username = usernames[0] + '.' + generateRandomStr(3, '0123456789');
-
-                                        // Tento nuovamente il salvataggio
-                                        continue;
-                                    } 
-                                    
-                                    // Altrimenti sollevo un'eccezione
-                                    throw new RestException('Username already used', 'username', 400);
+                                case 'email':
+                                    // Sollevo un'eccezione
+                                    throw new RestException('Email already used', 'email', 400);
                             }
                         }
 
@@ -195,13 +132,13 @@ export default class User extends BaseEntity {
             // Creo una nuova password
             const passwordObj = new Password();
             passwordObj.hash = bcrypt.hashSync(password);
-            passwordObj.profile = profile;
+            passwordObj.user = user;
             
             await entityManager.save(passwordObj);
 
             if(picture != undefined && picture != '') {
                 // Costruisco il percorso del immagine profilo
-                const fullPath = path.join(process.env.PROFILE_PICTURES_FOLDER!, profile.id.toString());
+                const fullPath = path.join(process.env.PROFILE_PICTURES_FOLDER!, user.id.toString());
 
                 // Sposto l'immagine caricata
                 fs.renameSync(picture.filepath, fullPath);
@@ -220,115 +157,6 @@ export default class User extends BaseEntity {
             if(commitAfter)
                 await transaction.commit();
 
-            // Restituisco il profilo
-            return { profile, password };
-        } catch (exception) {
-            // Annullo la transazione
-            if(commitAfter)
-                await transaction.rollback();
-
-            // Rimbalzo l'eccezione
-            throw exception;
-        }
-    }
-
-    static async add(body: { name: string, surname: string, fiscalCode: string, cellphone: string, address: string, email: string, username: string, password: string, picture?: File | '', aslId?: string, districtIds?: string[] }, roleName: 'Operator' | 'Patient' | 'Administrator', properties: { [key: string]: any } = {}, options?: { transaction?: Transaction, generateCredentials?: boolean, sendMail?: boolean }) {      
-        // Codice fiscale
-        const { fiscalCode } = body;
-
-        if(fiscalCode == undefined || fiscalCode.trim().length === 0)
-            throw new RestException('Insert the fiscalCode', 'fiscalCode', 400);
-        
-        if(!/^[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]$/.test(fiscalCode.trim()))
-            throw new RestException('Invalid fiscal code format', 'fiscalCode', 400);
-
-        // Controllo se esiste già l'utente con questo ruolo
-        const user = await User.findOne({
-            relations: [ 'profile' ],
-            where: {
-                roleName,
-                profile: { fiscalCode }
-            }
-        });
-
-        if(user != undefined)
-            throw new RestException('There is already this user with this role', undefined, 400);
-
-        
-        // Valido ASL
-        const aslIdStr = body.aslId;
-        const aslId = Number.parseInt(aslIdStr || 'NaN');
-
-        if(Number.isNaN(aslId) || aslId < 1)
-            throw new RestException('Invalid asl id', undefined, 400);
-
-        const asl = await Asl.findOneBy({ id: aslId });
-
-        if(asl == undefined)
-            throw new RestException('Asl not found', undefined, 404);
-
-
-        // Valido i distretti
-        const districtIdsStr = body.districtIds;
-
-        if(!Array.isArray(districtIdsStr))
-            throw new RestException('Invalid district ids', undefined, 400);
-
-        if(districtIdsStr.length === 0)
-            throw new RestException('Invalid district ids', undefined, 400);
-
-        const districtIds = districtIdsStr.map(Number.parseInt);
-
-        if(districtIds.some((id) => Number.isNaN(id) || id < 1 ))
-            throw new RestException('Invalid districts ids', undefined, 400);
-
-        const districts = await District.findBy({ id: In(districtIds), aslId });
-
-        if(districtIdsStr.length !== districts.length)
-            throw new RestException('Some district not found', undefined, 404);
-
-
-        // Inizializzo una transazione
-        const commitAfter: boolean = (options?.transaction == undefined);
-        const transaction = (options?.transaction == undefined) ? await getTransaction() : options.transaction;
-
-        try {
-            // Ottengo il ruolo
-            const role = await Role.findOneOrFail(({ where: { name: roleName } }));
-
-            // Ottengo il profilo
-            const { profile, password } = await Profile.getOrCreate(body, { ...options, transaction });
-
-            // Creo un nuovo utente
-            const user = new User();
-            user.role = role;
-            user.profile = profile;
-            user.properties = properties;
-            user.asl = asl;
-            user.districts = districts;
-            await transaction.manager.save(user);
-
-            
-            // Creo il repository privato
-            await Repository.add('private', user, transaction);
-
-            // Se è un paziente, aggiungo anche il repository pubblico
-            if(roleName === 'Patient')
-                await Repository.add('public', user, transaction);
-
-
-            // Mando la mail di registrazione
-            if(options?.sendMail) {
-                if(password == undefined)
-                    await Mail.send('registration', profile.email, { ...profile });
-                else
-                    await Mail.send('first-registration', profile.email, { ...profile, password });
-            }
-
-            // Confermo le modifiche al database
-            if(commitAfter)
-                await transaction.commit();
-
             // Restituisco l'utente
             return user;
         } catch (exception) {
@@ -341,45 +169,22 @@ export default class User extends BaseEntity {
         }
     }
 
-    async update({ name, surname, fiscalCode, cellphone, address, email, username, picture }: { name?: string, surname?: string, fiscalCode?: string, cellphone?: string, address?: string, email?: string, username?: string, picture?: '' | File }, transaction?: Transaction) {
-        // Estrapolo il profilo
-        if(this.profile == undefined)
-            throw new Error('Profile not loaded: remember to put "profile" in relations');
-        
+    async update({ name, surname, email, picture }: { name?: string, surname?: string, email?: string, picture?: '' | File }, transaction?: Transaction) {
+        // Nome
         if(name != undefined && name.trim().length > 0)
-            this.profile.name = name;
+            this.name = name;
 
+        // Cognome
         if(surname != undefined && surname.trim().length > 0)
-            this.profile.surname = surname;
-
-        // Codice fiscale
-        if(fiscalCode != undefined) {
-            if(!/^[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]$/.test(fiscalCode.trim()))
-                throw new RestException('Invalid fiscal code format', 'fiscalCode', 400);
-
-            this.profile.fiscalCode = fiscalCode;
-        }
-
-        // Cellulare
-        if(cellphone != undefined && cellphone.trim().length > 0)
-            this.profile.cellphone = cellphone;
-        
-        // Indirizzo
-        if(address != undefined && address.trim().length > 0)
-            this.profile.address = address;
+            this.surname = surname;
 
         // Email
         if(email != undefined) {
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
                 throw new RestException('Invalid email format', 'email', 400);
 
-            this.profile.email = email;
+            this.email = email;
         }
-
-        // Username
-        if(username != undefined && username.trim().length > 0)
-            this.profile.username = username;
-
 
         // Inizializzo una transazione
         const commitAfter: boolean = (transaction == undefined);
@@ -392,18 +197,16 @@ export default class User extends BaseEntity {
             try {
                 // Salvo le modifiche all'utente
                 await entityManager.save(this);
-                await entityManager.save(this.profile);
             } catch (exception) {
                 // Se l'eccezione è relativa alla query
                 if(exception instanceof QueryFailedError)
-                    if(exception.message.startsWith('Duplicate entry')) {
+                    if(exception.message.startsWith('Duplicate entry') || exception.message.startsWith('ER_DUP_ENTRY')) {
                         let field = exception.message.substring(0, exception.message.length - 1);
                         field = field.substring(field.lastIndexOf('\'') + 1);
     
                         switch(field) {
-                            case 'username':
-                                // Continuo lo stack con l'eccezione
-                                throw new RestException('Username already used', 'username', 400);
+                            case 'email':
+                                throw new RestException('Email already used', 'email', 400);
                         }
                     }
     
@@ -457,13 +260,78 @@ export default class User extends BaseEntity {
             throw exception;
         }
     }
-    */
+
+    async changePassword(newPassword: string, transaction?: Transaction) {
+        // Inizializzo una transazione
+        const commitAfter: boolean = (transaction == undefined);
+        transaction = (transaction == undefined) ? await getTransaction() : transaction;
+
+        try {
+            // Se le password non sono caricate
+            if(this.passwords == undefined)
+                // Le carico
+                this.passwords = await transaction.manager.find(Password, {
+                    where: { user: this },
+                    order: { createdAt: 'DESC' }
+                });
+            else
+                // Mi assicuro che le password siano in ordine
+                this.passwords.sort(({ createdAt: a }, { createdAt: b }) => b.getTime() - a.getTime())
+            
+
+            // Valido la nuova password
+            for(const password of this.passwords)
+                if(bcrypt.compareSync(newPassword, password.hash))
+                    throw new RestException('Avoid using a password similar to the last five you used', 'newPassword', 400);
+
+            if(newPassword.length < 8)
+                throw new RestException('The new password must contain at least 8 characters', 'newPassword', 400);
+
+            if(!/[A-Z]/.test(newPassword))
+                throw new RestException('The new password must contain at least one capital letter', 'newPassword', 400);
+            
+            if(!/[a-z]/.test(newPassword))
+                throw new RestException('The new password must contain at least one lowercase letter', 'newPassword', 400);
+            
+            if(!/\d/.test(newPassword))
+                throw new RestException('The new password must contain at least one number', 'newPassword', 400);
+
+            if(!/[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]/.test(newPassword))
+                throw new RestException('The new password must contain at least one special character', 'newPassword', 400);
+
+            // Inserisco la nuova password
+            const password = new Password();
+            password.hash = bcrypt.hashSync(newPassword);
+            password.user = this;
+            await transaction.manager.save(password);
+
+            // Conservo solo le cinque password più recenti
+            if(this.passwords.length > 4)
+                for(let i=4; i<this.passwords.length; i++)
+                    await transaction.manager.remove(this.passwords[i]);
+
+            // Se devo confermare le modifiche
+            if(commitAfter)
+                // Confermo la transaction
+                await transaction.commit();
+        } catch (exception) {
+            // Se devo annullare le modifiche
+            if(commitAfter)
+                await transaction.rollback();
+
+            // Rimbalzo l'eccezione
+            throw exception;
+        }
+    }
+    
 
 
     toJSON() {
         return {
             id: this.id,
-            
+            name: this.name,
+            surname: this.surname,
+            email: this.email
         }
     }
 }

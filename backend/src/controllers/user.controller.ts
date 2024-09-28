@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
+import { File } from 'formidable';
 
 import { QueryFailedError } from 'typeorm';
 import { Device, Session, User, Password } from '../models';
@@ -73,7 +74,7 @@ export default class UserController {
                     throw new RestException('Password expired', undefined, 400, { uuid: device.uuid });
 
                 // Inserisco la nuova password
-                await Password.change(user, newPassword, user.passwords, transaction);
+                await user.changePassword(newPassword, transaction);
             }
 
 
@@ -94,7 +95,7 @@ export default class UserController {
                 } catch (exception) {
                     // Se l'eccezione è relativa alla query
                     if(exception instanceof QueryFailedError)
-                        if(exception.message.startsWith('Duplicate entry')) {
+                        if(exception.message.startsWith('Duplicate entry') || exception.message.startsWith('ER_DUP_ENTRY')) {
                             let field = exception.message.substring(0, exception.message.length - 1);
                             field = field.substring(field.lastIndexOf('\'') + 1);
 
@@ -214,7 +215,64 @@ export default class UserController {
             next(exception);
         }
     }
+
+
+    static registration = async (req: Request & { body: { name: string, surname: string, email: string, password: string, picture: File | '' } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo il body
+            const { name, surname, email, password, picture } = req.body as { name: string, surname: string, email: string, password: string, picture: File | '' };
+
+            // Aggiungo l'utente
+            const user = await User.add({ name, surname, email, password, picture });
+
+            // Termino la richiesta
+            res.json(user);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
     
+
+    static update = async (req: Request & { params: { id?: string }, body: { name?: string, surname?: string, email?: string, picture: File | '' } }, res: Response, next: NextFunction) => {
+        try {
+            // Estrapolo il corpo della richiesta
+            const { id: idStr } = req.params;
+            const { name, surname, email, picture } = req.body as { name?: string, surname?: string, email?: string, picture: File | '' };
+
+            // Estrapolo l'utente
+            let target: User | null = res.locals.session!.user;
+
+            // Se è presente un id
+            if(idStr != undefined) {
+                // Lo converto in un numero
+                const id = Number.parseInt(idStr);
+
+                // Verifico sia valido
+                if(id < 0 || Number.isNaN(id))
+                    throw new RestException('Invalid user id', undefined, 400);
+
+                // Se è diverso dall'utente loggato
+                if(res.locals.session!.user.id !== id) {
+                    // Carico l'utente richiesto
+                    target = await User.findOne({ where: { id } });
+                
+                    // Mi assicuro di averlo trovato
+                    if(target == undefined)
+                        throw new RestException('User not found', undefined, 404);
+                }
+            }
+
+            // Aggiorno l'utente
+            await target!.update({ name, surname, email, picture });
+
+            // Restituisco l'utente
+            res.json(target);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
 
     static updatePassword = async (req: Request & { params: { id?: string }, body: { currentPassword?: string, newPassword?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
@@ -222,7 +280,7 @@ export default class UserController {
             const { id: idStr } = req.params;
             const { currentPassword, newPassword }: { [key: string]: string } = req.body;
 
-            // Estrapolo il corpo della richiesta
+            // Estrapolo l'utente
             let target: User | null = res.locals.session!.user;
 
             // Se è presente un id
@@ -263,23 +321,8 @@ export default class UserController {
                 if(!passwords[0].compare(currentPassword))
                     throw new RestException('Invalid current password', 'currentPassword', 401);
 
-            
-            // Inizializzo una transaction
-            const transaction = await getTransaction();
-
-            try {
-                // Cambio la password
-                await Password.change(target, newPassword, passwords, transaction);
-
-                // Confermo le modifiche al database
-                await transaction.commit();
-            } catch(exception) {
-                // Annullo le modifica al database
-                await transaction.rollback();
-
-                // Continuo lo stack per gestire l'eccezione
-                return next(exception);
-            }
+            // Cambio la password
+            await target.changePassword(newPassword);
 
             // Restituisco 204 No Content
             res.status(204).end();
@@ -341,7 +384,7 @@ export default class UserController {
                 } catch (exception) {
                     // Se l'eccezione è relativa alla query
                     if(exception instanceof QueryFailedError)
-                        if(exception.message.startsWith('Duplicate entry')) {
+                        if(exception.message.startsWith('Duplicate entry') || exception.message.startsWith('ER_DUP_ENTRY')) {
                             let field = exception.message.substring(0, exception.message.length - 1);
                             field = field.substring(field.lastIndexOf('\'') + 1);
 
@@ -404,7 +447,7 @@ export default class UserController {
                 await transaction.manager.save(user);
 
                 // Cambio la password
-                await Password.change(user, newPassword, user.passwords, transaction);
+                await user.changePassword(newPassword, transaction);
 
                 // Confermo le modifiche al database
                 await transaction.commit();

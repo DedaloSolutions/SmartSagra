@@ -63,7 +63,7 @@ export default (type?: 'refreshToken' | 'accessToken'): RequestHandler => {
 
             // Cerco la sessione corrispondente all'access token
             const session = await Session.findOne({
-                relations: [ 'user', 'user.profile', 'user.asl', 'user.districts' ],
+                relations: [ 'user' ],
                 where: {
                     ...(sessionId === null) ? {} : { id: sessionId },
                     ...(sessionToken === null) ? {} : { token: sessionToken },

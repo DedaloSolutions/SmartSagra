@@ -36,7 +36,7 @@ export default class Device extends BaseEntity {
             } catch (exception) {
                 // Se l'eccezione è relativa alla query
                 if(exception instanceof QueryFailedError)
-                    if(exception.message.startsWith('Duplicate entry')) {
+                    if(exception.message.startsWith('Duplicate entry') || exception.message.startsWith('ER_DUP_ENTRY')) {
                         let field = exception.message.substring(0, exception.message.length - 1);
                         field = field.substring(field.lastIndexOf('\'') + 1);
 
