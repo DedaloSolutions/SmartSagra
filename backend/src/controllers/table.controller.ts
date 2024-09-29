@@ -59,42 +59,56 @@ export default class TableController {
         }
     }
 
-    static insert = async (req: Request & { body: { name: string, seats: number, rotated: boolean, positionX: number, positionY: number, width: number, height: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, seats: number, rotated: boolean, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo i parametri dal body
-            const { name, seats, rotated, positionX, positionY, width, height } = req.body;
-
+            const { name, seats, rotated, position, size } = req.body;
+    
             // Valido i parametri
+    
+            // Nome
             if(name == undefined || name.trim().length === 0)
                 throw new RestException('Invalid name', undefined, 400);
-
+    
+            // Numero di posti
             if(!Number.isInteger(seats) || seats <= 0)
                 throw new RestException('Invalid number of seats', undefined, 400);
-
+    
+            // Rotazione
             if(typeof rotated !== 'boolean')
                 throw new RestException('Invalid rotated', undefined, 400);
-
-            if(!Number.isFinite(positionX) || !Number.isFinite(positionY))
+    
+            // Posizione
+            if(position == undefined || typeof position.x !== 'number' || typeof position.y !== 'number')
                 throw new RestException('Invalid position', undefined, 400);
 
-            if ((!Number.isFinite(width) || width <= 0) || (!Number.isFinite(height) || height <= 0))
+            if((Number.isNaN(position.x) || position.x < 0) || (Number.isNaN(position.y) || position.y < 0))
+                throw new RestException('Invalid position', undefined, 400);
+    
+            // Dimensioni
+            if(size == undefined || typeof size.width !== 'number' || typeof size.height !== 'number')
                 throw new RestException('Invalid size', undefined, 400);
 
+            if((Number.isNaN(size.width) || size.width <= 0) || (Number.isNaN(size.height) || size.height <= 0))
+                throw new RestException('Invalid size', undefined, 400);
+    
             // Creo una nuova istanza di Table
             const table = new Table();
             table.name = name;
             table.seats = seats;
             table.rotated = rotated;
-
-            table.positionX = positionX;
-            table.positionY = positionY;
-
-            table.width = width;
-            table.height = height;
-
+    
+            // Posizione
+            table.positionX = position.x;
+            table.positionY = position.y;
+    
+            // Dimensioni
+            table.width = size.width;
+            table.height = size.height;
+    
             // Salvo il tavolo
             await table.save();
-
+    
             // Restituisco il tavolo
             res.json(table);
         } catch (exception) {

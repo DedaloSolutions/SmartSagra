@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { Session } from '../models';
+import { Group, Order, Session, Table } from '../models';
+import { getTransaction, Transaction } from '../common/Transaction';
 
 export default class GroupController {
 
@@ -21,7 +22,14 @@ export default class GroupController {
                     throw new RestException('Invalid page', undefined, 400);
             }
 
+            // Ottengo i gruppi
+            const groups = await Group.find({
+                ...(page == undefined ? {} : { take: 50, skip: page * 50 }),
+                relations: ['table', 'orders']
+            });
 
+            // Restituisco i gruppi
+            res.json(groups);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -44,39 +52,178 @@ export default class GroupController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
+            // Ottengo il gruppo
+            const group = await Group.findOne({
+                relations: ['table', 'orders'],
+                where: { id }
+            });
 
+            // Verifico di averlo trovato
+            if(group == undefined)
+                throw new RestException('Group not found', undefined, 404);
+
+            // Restituisco il gruppo
+            res.json(group);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
 
-    static insert = async (req: Request & { body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, color: string, ordersId: number[], tableId: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
+            // Estrapolo il body
+            const { name, color, ordersId, tableId } = req.body as { name: string, color: string, ordersId: number[], tableId: number };
+    
+            // Valido il body
+            // Name
+            if(name == undefined || typeof name !== 'string')
+                throw new RestException('Invalid name', undefined, 400);
 
+            // Color
+            if(color == undefined || typeof color !== 'string')
+                throw new RestException('Invalid color', undefined, 400);
+    
+            // Orders id
+            if(!Array.isArray(ordersId) || ordersId.some(orderId => Number.isNaN(orderId) || orderId < 1))
+                throw new RestException('Invalid orders id', undefined, 400);
+    
+            // Table id
+            if(tableId == undefined || Number.isNaN(tableId) || tableId < 1)
+                throw new RestException('Invalid table id', undefined, 400);
+    
+            // Verifico che il tavolo esista
+            const table = await Table.findOneBy({ id: tableId });
+
+            if(table == undefined)
+                throw new RestException('Table not found', undefined, 404);
+    
+            // Verifico che tutti gli ordini esistano
+            const ordersFromDatabase = (ordersId.length === 0) ? [] : await Order.find({
+                where: ordersId.map(id => ({ id }))
+            });
+    
+            if (ordersFromDatabase.length !== ordersId.length)
+                throw new RestException('Invalid orders', undefined, 400);
+    
+            // Inizializzo il gruppo
+            const group = new Group();
+            group.name = name;
+            group.color = color;
+            group.table = table;
+            group.orders = ordersFromDatabase;
+    
+            // Salvo il gruppo
+            await group.save();
+    
+            // Restituisco il gruppo
+            res.json(group);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
-
-    static update = async (req: Request & { params: { id: string }, body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, color?: string, ordersId?: number[], tableId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
             let id: number = Number.NaN;
-
+    
             // Se la pagina è presente
-            if(idStr != undefined) {
+            if (idStr != undefined) {
                 // Converto l'id
                 id = Number.parseInt(idStr);
-
+    
                 // Controllo sia un id valido
-                if(Number.isNaN(id) || id < 1)
+                if (Number.isNaN(id) || id < 1)
                     throw new RestException('Invalid id', undefined, 400);
             }
+    
+            // Ottengo il gruppo
+            const group = await Group.findOne({
+                relations: ['orders', 'table'],
+                where: { id }
+            });
+    
+            // Verifico di averlo trovato
+            if (!group)
+                throw new RestException('Group not found', undefined, 404);
+    
+            // Estrapolo il body
+            const { name, color, ordersId, tableId } = req.body as { name?: string, color?: string, ordersId?: number[], tableId?: number };
+    
+            // Inizializzo una variabile per la transazione
+            let transaction: Transaction | undefined = undefined;
+    
+            try {
+                // Valido il body
+                // Nome
+                if(name != undefined) {
+                    if(typeof name !== 'string' || name.length === 0)
+                        throw new RestException('Invalid name', undefined, 400);
 
+                    group.name = name;
+                }
+    
+                // Colore
+                if (color != undefined) {
+                    if(typeof color !== 'string' || color.length === 0)
+                        throw new RestException('Invalid color', undefined, 400);
 
+                    group.color = color;
+                }
+    
+                // Tavolo
+                if(tableId != undefined) {
+                    if(Number.isNaN(tableId) || tableId < 1)
+                        throw new RestException('Invalid table id', undefined, 400);
+    
+                    const table = await Table.findOneBy({ id: tableId });
+
+                    if(table == undefined)
+                        throw new RestException('Table not found', undefined, 404);
+    
+                    group.table = table;
+                }
+    
+                // Ordini
+                if(ordersId != undefined) {
+                    if(!Array.isArray(ordersId) || ordersId.some(orderId => Number.isNaN(orderId) || orderId < 1))
+                        throw new RestException('Invalid orders id', undefined, 400);
+    
+                    // Verifico che gli ordini esistano
+                    const ordersFromDatabase = (ordersId.length === 0) ? [] : await Order.find({
+                        where: ordersId.map(id => ({ id }))
+                    });
+    
+                    if(ordersFromDatabase.length !== ordersId.length)
+                        throw new RestException('Invalid orders', undefined, 400);
+    
+                    // Inizializzo una transaction
+                    transaction = await getTransaction();
+    
+                    // Aggiorno gli ordini del gruppo
+                    group.orders = ordersFromDatabase;
+    
+                    // Uso la transazione per salvare il gruppo
+                    await transaction.manager.save(group);
+    
+                    // Confermo la transazione
+                    await transaction.commit();
+                } else
+                    // Salvo direttamente se non è necessaria una transazione
+                    await group.save();
+                
+                // Restituisco il gruppo
+                res.json(group);
+            } catch (exception) {
+                // Se è presente una transaction, annullo le modifiche
+                await transaction?.rollback();
+    
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -99,7 +246,20 @@ export default class GroupController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
-            
+            // Ottengo il gruppo
+            const group = await Group.findOne({
+                where: { id }
+            });
+
+            // Verifico di averlo trovato
+            if(group == undefined)
+                throw new RestException('Group not found', undefined, 404);
+
+            // Elimino il gruppo
+            await group.softRemove();
+
+            // Restituisco 204 No Content
+            res.status(204).end();
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);

@@ -77,30 +77,27 @@ export default class OrderController {
 
             // Valido il body
             // Plates
-            if(plates != undefined) {
-                // Controllo sia un'array
-                if(!Array.isArray(plates))
-                    throw new RestException('Invalid plates', undefined, 400);
+            if(plates == undefined || !Array.isArray(plates))
+                throw new RestException('Invalid plates', undefined, 400);
 
-                // Controllo abbia le proprietà corrette
-                const invalid = plates.some(
-                    (plate) => {
-                        return (!('id' in plate) || (Number.isNaN(plate.id) || plate.id < 1)) ||
-                            (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1));
-                    }
-                );
+            // Controllo abbia le proprietà corrette
+            const invalid = plates.some(
+                (plate) => {
+                    return (!('id' in plate) || (Number.isNaN(plate.id) || plate.id < 1)) ||
+                        (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1));
+                }
+            );
 
-                if(invalid)
-                    throw new RestException('Invalid plates', undefined, 400);
+            if(invalid)
+                throw new RestException('Invalid plates', undefined, 400);
 
-                // Controllo che ogni id corrisponda ad un piatto esistente
-                const platesFromDatabase = (plates.length === 0) ? [] : await Plate.find({
-                    where: plates.map(({ id }) => ({ id }))
-                })
+            // Controllo che ogni id corrisponda ad un piatto esistente
+            const platesFromDatabase = (plates.length === 0) ? [] : await Plate.find({
+                where: plates.map(({ id }) => ({ id }))
+            })
 
-                if(platesFromDatabase.length !== plates.length)
-                    throw new RestException('Invalid plates', undefined, 400);
-            }
+            if(platesFromDatabase.length !== plates.length)
+                throw new RestException('Invalid plates', undefined, 400);
 
             // Inizializzo l'ordine
             const order = new Order();
@@ -113,6 +110,7 @@ export default class OrderController {
                 }
             );
 
+            // Group id
             if(groupId != undefined) {
                 if(Number.isNaN(groupId) || groupId < 1)
                     throw new RestException('Invalid group id', undefined, 400);
@@ -138,7 +136,7 @@ export default class OrderController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { plates?: Array<{ id: number, amount: number }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;

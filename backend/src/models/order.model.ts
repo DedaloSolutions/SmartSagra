@@ -29,8 +29,8 @@ export default class Order extends BaseEntity {
         return {
             id: this.id,
             createdAt: this.createdAt,
-            plates: this.plates,
-            group: this.group
+            plates: (this.plates == undefined) ? undefined : this.plates,
+            group: (this.group == undefined) ? undefined : this.group
         }
     }
 }
