@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
-import { Table } from '../models';
-import { getTransaction } from '../common/Transaction';
+
+import { Session, Table } from '../models';
 
 export default class TableController {
 
-    static getList = async (req: Request & { params: { page?: string } }, res: Response, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo la pagina
             const { page: pageStr } = req.params;
@@ -34,7 +34,7 @@ export default class TableController {
         }
     }
 
-    static get = async (req: Request & { params: { id: string } }, res: Response, next: NextFunction) => {
+    static get = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -59,7 +59,7 @@ export default class TableController {
         }
     }
 
-    static insert = async (req: Request & { body: { name: string, seats: number, rotated: boolean, positionX: number, positionY: number, width: number, height: number } }, res: Response, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, seats: number, rotated: boolean, positionX: number, positionY: number, width: number, height: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo i parametri dal body
             const { name, seats, rotated, positionX, positionY, width, height } = req.body;
@@ -103,7 +103,7 @@ export default class TableController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { name?: string, seats?: number, rotated?: boolean, positionX?: number, positionY?: number, width?: number, height?: number } }, res: Response, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, seats?: number, rotated?: boolean, positionX?: number, positionY?: number, width?: number, height?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -183,7 +183,7 @@ export default class TableController {
         }
     }
 
-    static delete = async (req: Request & { params: { id: string } }, res: Response, next: NextFunction) => {
+    static delete = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -209,4 +209,5 @@ export default class TableController {
             next(exception);
         }
     }
+    
 }

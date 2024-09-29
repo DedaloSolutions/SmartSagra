@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { Category, Session } from '../models';
 import RestException from '../common/RestException';
+
+import { Category, Session } from '../models';
 
 export default class CategoryController {
 

@@ -36,6 +36,7 @@ import Plate from "./plate.model";
 import Category from "./category.model";
 import Order from "./order.model";
 import PlateAmount from "./plate-amount.model";
+import Group from "./group.model";
 
 // Esporto tutti i modelli
 export {
@@ -48,5 +49,6 @@ export {
     Plate,
     Category,
     Order,
-    PlateAmount
+    PlateAmount,
+    Group
 }

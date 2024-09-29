@@ -1,9 +1,10 @@
-import CategoryController from "./category.controller";
+import UserController from "./user.controller";
 
 import TableController from "./table.controller";
 import OrderController from "./order.controller";
 import PlateController from "./plate.controller";
-import UserController from "./user.controller";
+import CategoryController from "./category.controller";
+import GroupController from "./group.controller";
 
 export {
     UserController,
@@ -11,5 +12,6 @@ export {
     TableController,
     OrderController,
     PlateController,
-    CategoryController
+    CategoryController,
+    GroupController
 }

@@ -466,4 +466,5 @@ export default class UserController {
             next(exception);
         }
     }
+    
 }

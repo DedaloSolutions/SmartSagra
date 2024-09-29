@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { Session } from '../models';
 import RestException from '../common/RestException';
+
+import { Session } from '../models';
 
 export default class OrderController {
 
@@ -104,4 +105,5 @@ export default class OrderController {
             next(exception);
         }
     }
+    
 }
