@@ -70,16 +70,12 @@ export default class OrderController {
         }
     }
 
-    static insert = async (req: Request & { body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
-            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number }>, groupId: number };
+            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number }>, groupId?: number };
 
             // Valido il body
-            // Group id
-            if(groupId == undefined || (Number.isNaN(groupId) || groupId < 1))
-                throw new RestException('Invalid group id', undefined, 400);
-
             // Plates
             if(plates != undefined) {
                 // Controllo sia un'array
@@ -106,15 +102,8 @@ export default class OrderController {
                     throw new RestException('Invalid plates', undefined, 400);
             }
 
-            // Ottengo il gruppo
-            const group = await Group.findOneBy({ id: groupId });
-
-            if(group == undefined)
-                throw new RestException('Invalid group id', undefined, 400);
-
             // Inizializzo l'ordine
             const order = new Order();
-            order.group = group;
             order.plates = plates.map(
                 ({ id: plateId, amount }) => {
                     const plate = new PlateAmount();
@@ -123,6 +112,20 @@ export default class OrderController {
                     return plate;
                 }
             );
+
+            if(groupId != undefined) {
+                if(Number.isNaN(groupId) || groupId < 1)
+                    throw new RestException('Invalid group id', undefined, 400);
+    
+                // Ottengo il gruppo
+                const group = await Group.findOneBy({ id: groupId });
+
+                if(group == undefined)
+                    throw new RestException('Invalid group id', undefined, 400);
+
+                // Imposto il gruppo
+                order.group = group;
+            }
 
             // Salvo l'ordine
             await order.save();

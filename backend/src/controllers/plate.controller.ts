@@ -74,10 +74,10 @@ export default class PlateController {
         }
     }
 
-    static insert = async (req: Request & { body: { name: string, price: number, picture: File | '', categoryId: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, price: number, picture?: File | '', categoryId: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
-            const { name, price: priceStr, picture, categoryId: categoryIdStr } = req.body as { name: string, price: string, picture: File | '', categoryId: string };
+            const { name, price: priceStr, picture, categoryId: categoryIdStr } = req.body as { name: string, price: string, picture?: File | '', categoryId: string };
 
             // Valido il body
             // Nome
@@ -122,7 +122,7 @@ export default class PlateController {
                 await manager.save(plate);
 
                 // Se è presente l'immagine
-                if(picture != '') {
+                if(picture != undefined && picture != '') {
                     // Costruisco il percorso del immagine profilo
                     const fullPath = path.join(process.env.PLATE_PICTURES_FOLDER!, plate.id.toString());
     
