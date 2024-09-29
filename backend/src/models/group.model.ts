@@ -1,4 +1,5 @@
-import { BaseEntity, Column, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { BaseEntity, Column, DeleteDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import Table from "./table.model";
 import Order from "./order.model";
 
 @Entity()
@@ -15,16 +16,26 @@ export default class Group extends BaseEntity {
     @DeleteDateColumn()
     deletedAt: Date;
 
+
     @OneToMany(() => Order, (order) => order.group)
     orders: Order[];
 
 
+    @Column()
+    tableId: number;
+
+    @ManyToOne(() => Table)
+    @JoinColumn({ name: 'tableId' })
+    table: Table;
+
+
     toJSON() {
         return {
-            id: this.id,
+            id: this.id, 
             name: this.name,
             color: this.color,
-            orders: this.orders
+            orders: this.orders,
+            table: this.table
         }
     }
 }

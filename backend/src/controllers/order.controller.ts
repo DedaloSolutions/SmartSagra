@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { Session } from '../models';
+import { Session, Order, Plate, Group, PlateAmount } from '../models';
+import { getTransaction, Transaction } from '../common/Transaction';
 
 export default class OrderController {
 
@@ -21,7 +22,14 @@ export default class OrderController {
                     throw new RestException('Invalid page', undefined, 400);
             }
 
+            // Ottengo gli ordini
+            const orders = await Order.find({
+                ...(page == undefined ? {} : { take: 50, skip: page * 50 }),
+                relations: ['plates', 'group']
+            });
 
+            // Restituisco gli ordini
+            res.json(orders);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -44,7 +52,18 @@ export default class OrderController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
+            // Ottengo l'ordine
+            const order = await Order.findOne({
+                relations: ['plates', 'group'],
+                where: { id }
+            });
 
+            // Mi assicuro di averlo trovato
+            if(order == undefined)
+                throw new RestException('Order not found', undefined, 404);
+
+            // Restituisco l'ordine
+            res.json(order);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -53,7 +72,63 @@ export default class OrderController {
 
     static insert = async (req: Request & { body: { } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
+            // Estrapolo il body
+            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number }>, groupId: number };
 
+            // Valido il body
+            // Group id
+            if(groupId == undefined || (Number.isNaN(groupId) || groupId < 1))
+                throw new RestException('Invalid group id', undefined, 400);
+
+            // Plates
+            if(plates != undefined) {
+                // Controllo sia un'array
+                if(!Array.isArray(plates))
+                    throw new RestException('Invalid plates', undefined, 400);
+
+                // Controllo abbia le proprietà corrette
+                const invalid = plates.some(
+                    (plate) => {
+                        return (!('id' in plate) || (Number.isNaN(plate.id) || plate.id < 1)) ||
+                            (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1));
+                    }
+                );
+
+                if(invalid)
+                    throw new RestException('Invalid plates', undefined, 400);
+
+                // Controllo che ogni id corrisponda ad un piatto esistente
+                const platesFromDatabase = (plates.length === 0) ? [] : await Plate.find({
+                    where: plates.map(({ id }) => ({ id }))
+                })
+
+                if(platesFromDatabase.length !== plates.length)
+                    throw new RestException('Invalid plates', undefined, 400);
+            }
+
+            // Ottengo il gruppo
+            const group = await Group.findOneBy({ id: groupId });
+
+            if(group == undefined)
+                throw new RestException('Invalid group id', undefined, 400);
+
+            // Inizializzo l'ordine
+            const order = new Order();
+            order.group = group;
+            order.plates = plates.map(
+                ({ id: plateId, amount }) => {
+                    const plate = new PlateAmount();
+                    plate.plateId = plateId;
+                    plate.amount = amount;
+                    return plate;
+                }
+            );
+
+            // Salvo l'ordine
+            await order.save();
+
+            // Restituisco l'ordine
+            res.json(order);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -76,7 +151,121 @@ export default class OrderController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
+            // Ottengo l'ordine
+            const order = await Order.findOne({
+                relations: ['plates', 'group'],
+                where: { id }
+            });
 
+            // Mi assicuro di averlo trovato
+            if(order == undefined)
+                throw new RestException('Order not found', undefined, 404);
+
+            // Estrapolo il body
+            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number }>, groupId: number };
+
+            // Inizializzo una variabile per la transazione
+            let transaction: Transaction | undefined = undefined;
+
+            try {
+                // Valido il body
+                // Group id
+                if(groupId != undefined) {
+                    if(Number.isNaN(groupId) || groupId < 1)
+                        throw new RestException('Invalid group id', undefined, 400);
+
+                    const group = await Group.findOneBy({ id: groupId });
+
+                    if(group == undefined)
+                        throw new RestException('Invalid group id', undefined, 400);
+
+                    // Applico le modifiche a order
+                    order.group = group;
+                }
+
+                // Plates
+                if(plates != undefined) {
+                    // Controllo sia un'array
+                    if(!Array.isArray(plates))
+                        throw new RestException('Invalid plates', undefined, 400);
+
+                    // Controllo abbia le proprietà corrette
+                    const invalid = plates.some(
+                        (plate) => {
+                            return (!('id' in plate) || (Number.isNaN(plate.id) || plate.id < 1)) ||
+                                (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1));
+                        }
+                    );
+
+                    if(invalid)
+                        throw new RestException('Invalid plates', undefined, 400);
+
+                    // Controllo che ogni id corrisponda ad un piatto esistente
+                    const platesFromDatabase = (plates.length === 0) ? [] : await Plate.find({
+                        where: plates.map(({ id }) => ({ id }))
+                    })
+
+                    if(platesFromDatabase.length !== plates.length)
+                        throw new RestException('Invalid plates', undefined, 400);
+
+                    // Visto che devo aggiornare più entità, inizializzo una transaction
+                    transaction = await getTransaction();
+
+                    // Aggiorno o inserisco i piatti
+                    for(const plate of plates) {
+                        // Ottengo l'entità pre esistente
+                        const existingPlate = order.plates.find(({ plateId }) => plateId === plate.id);
+
+                        if(existingPlate != undefined) {
+                            // Se esiste già, aggiorno l'ammontare
+                            existingPlate.amount = plate.amount;
+                            await transaction.manager.save(existingPlate);
+                        } else {
+                            // Altrimenti creo una nuova entità
+                            const newPlate = PlateAmount.create({
+                                plateId: plate.id,
+                                orderId: order.id,
+                                amount: plate.amount,
+                            });
+
+                            // Salvo l'entità
+                            await transaction.manager.save(newPlate);
+
+                            // Inserisco l'entità nell'ordine
+                            order.plates.push(newPlate);
+                        }
+                    }
+
+                    // Rimuovo i piatti che non sono presenti nella richiesta
+                    const platesToRemove = order.plates.filter((ep) => !plates.some((p) => p.id === ep.plateId));
+
+                    for(const plateToRemove of platesToRemove)
+                        await transaction.manager.remove(plateToRemove);
+
+                    order.plates = order.plates.filter(({ plateId }) => !platesToRemove.some((p) => p.plateId === plateId));
+                }
+
+                // Se non è presente una transaction
+                if(transaction == undefined)
+                    // Salvo le modifiche direttamente
+                    await order.save();
+                else {
+                    // Altrimenti uso la transazione
+                    await transaction.manager.save(order);
+
+                    // Confermo le modifiche
+                    await transaction.commit();
+                }
+            
+                // Restituisco l'ordine
+                res.json(order);
+            } catch (exception) {
+                // Se è presente una transaction, annullo le modifiche
+                await transaction?.rollback();
+
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -99,11 +288,24 @@ export default class OrderController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
-            
+            // Ottengo l'ordine
+            const order = await Order.findOne({
+                where: { id }
+            });
+
+            // Mi assicuro di averlo trovato
+            if(order == undefined)
+                throw new RestException('Order not found', undefined, 404);
+
+            // Elimino l'ordine
+            order.softRemove();
+
+            // Restituisco 204 No Content
+            res.status(204).end();
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
         }
     }
-    
+
 }
