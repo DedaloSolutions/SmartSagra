@@ -1,20 +1,41 @@
 <div class="container">
-  <!-- Nome utente e password -->
-  <ion-input type="text" placeholder="Nome utente" fill="outline"></ion-input>
-  <ion-input type="password" placeholder="Password" fill="outline"></ion-input>
+  <!-- Email -->
+  <input
+    type="text"
+    [placeholder]="language.get('Email')"
+
+    [class.invalid]="errors.email != undefined"
+    
+    [(ngModel)]="credentials.email"
+    (blur)="validate('email')"
+    (keydown)="onKeyDown($event)"
+  >
+  <div *ngIf="errors.email != undefined" class="error">{{ errors.email }}</div>
+
+  <!-- Password -->
+  <input
+    type="password"
+    [placeholder]="language.get('Password')"
+    
+    [class.invalid]="errors.password != undefined"
+    
+    [(ngModel)]="credentials.password"
+    (blur)="validate('password')"
+    (keydown)="onKeyDown($event)"
+  >
+  <div *ngIf="errors.password != undefined" class="error">{{ errors.password }}</div>
 
   <!-- Link password dimenticata -->
   <div class="wrapper-forgot-pwd">
-    <a routerLink="/forgot-password">Hai dimenticato la password?</a>
+    <a routerLink="/forgot-password">{{ language.get('Did you forget your password?') }}</a>
   </div>
-
 </div>
 
 <!-- Footer -->
 <div class="footer">
   <!-- Tasto accedi -->
-  <ion-button routerLink="/home" color="primary" fill="solid" expand="block">Accedi</ion-button>
+  <ion-button color="primary" fill="solid" expand="block" (click)="submit()">{{ language.get('Sign in') }}</ion-button>
 
   <!-- Link iscriviti -->
-  <span>Non sei registrato? <a href="#">Crea un'account</a></span>
+  <span>{{ language.get('Not registered yet?') }} <a href="#" routerLink="/registration">{{ language.get('Create an account') }}</a></span>
 </div>

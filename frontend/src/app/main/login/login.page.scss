@@ -2,18 +2,39 @@
     display: flex;
 
     > .container {
-        > ion-input {
-            --padding: 16px;
-            --padding-top: var(--padding);
-            --padding-end: var(--padding);
-            --padding-bottom: var(--padding);
-            --padding-start: var(--padding);
-            
-            --border-radius: 12px;
+        > input {
+            width: 100%;
+            height: auto;
 
-            &:nth-child(1) {
-                margin-bottom: 8px;
+            padding: 16px;
+            margin-bottom: 8px;
+
+            border: thin solid var(--ion-color-medium);
+            border-radius: 8px;
+
+            &:not(.invalid) {
+                &:focus-visible {
+                    outline-color: var(--ion-color-primary);
+                }
             }
+
+            &.invalid {
+                border-color: var(--ion-color-danger);
+
+                &:focus-visible {
+                    outline-style: none;
+                }
+            }
+        }
+
+        > .error {
+            width: 100%;
+            height: auto;
+
+            margin-bottom: 12px;
+
+            color: var(--ion-color-danger);
+            font-size: 0.8em;
         }
 
         > .wrapper-forgot-pwd {

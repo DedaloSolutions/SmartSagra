@@ -1,10 +1,9 @@
-import Profile from "./profile.model";
-
-type Roles = 'Operator' | 'Patient' | 'Administrator' | 'SupportCardioTO';
+type Roles = 'User' | 'Waiter' | 'Cashier' | 'Receptionist';
 
 export default interface User<T extends Roles = Roles> {
     id: number,
-    role: T,
-    profile: Profile,
-    createdAt: Date
+    name: string,
+    surname: string,
+    email: string,
+    role: T
 }

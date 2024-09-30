@@ -1,0 +1,50 @@
+<div class="header">
+  <h3>{{ language.get('Register') }}</h3>
+</div>
+
+<div class="container">
+  <!-- Nome -->
+  <input
+    type="text"
+    [placeholder]="language.get('Name')"
+
+    [class.invalid]="errors.name != undefined"
+    
+    [(ngModel)]="data.name"
+    (blur)="validate('name')"
+    (keydown)="onKeyDown($event)"
+  >
+  <div *ngIf="errors.name != undefined" class="error">{{ errors.name }}</div>
+
+  <!-- Cognome -->
+  <input
+    type="text"
+    [placeholder]="language.get('Surname')"
+
+    [class.invalid]="errors.surname != undefined"
+    
+    [(ngModel)]="data.surname"
+    (blur)="validate('surname')"
+    (keydown)="onKeyDown($event)"
+  >
+  <div *ngIf="errors.surname != undefined" class="error">{{ errors.surname }}</div>
+  
+  <!-- Email -->
+  <input
+    type="text"
+    [placeholder]="language.get('Email')"
+
+    [class.invalid]="errors.email != undefined"
+    
+    [(ngModel)]="data.email"
+    (blur)="validate('email')"
+    (keydown)="onKeyDown($event)"
+  >
+  <div *ngIf="errors.email != undefined" class="error">{{ errors.email }}</div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <!-- Tasto accedi -->
+  <ion-button color="primary" fill="solid" expand="block" (click)="submit()">{{ language.get('Continue') }}</ion-button>
+</div>

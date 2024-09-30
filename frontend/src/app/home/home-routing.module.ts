@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 
 import { HomePage } from './home.page';
+import { LoggedGuard } from 'src/guards';
 
 const routes: Routes = [
   {
@@ -9,32 +10,38 @@ const routes: Routes = [
     component: HomePage,
     children: [
       {
-        path: '',
-        loadChildren: () => import('./main/main.module').then( m => m.MainPageModule)
-      },
-      {
         path: 'profile',
         loadChildren: () => import('./profile/profile.module').then( m => m.ProfilePageModule)
       },
       {
+        path: '',
+        loadChildren: () => import('./main/main.module').then( m => m.MainPageModule),
+        canActivate: [ LoggedGuard('User') ]
+      },
+      {
         path: 'shopping-cart',
-        loadChildren: () => import('./shopping-cart/shopping-cart.module').then( m => m.ShoppingCartPageModule)
+        loadChildren: () => import('./shopping-cart/shopping-cart.module').then( m => m.ShoppingCartPageModule),
+        canActivate: [ LoggedGuard('User') ]
       },
       {
         path: 'previous-orders',
-        loadChildren: () => import('./previous-orders/previous-orders.module').then( m => m.PreviousOrdersPageModule)
+        loadChildren: () => import('./previous-orders/previous-orders.module').then( m => m.PreviousOrdersPageModule),
+        canActivate: [ LoggedGuard('User') ]
       },
       {
         path: 'table',
-        loadChildren: () => import('./table/table.module').then( m => m.TablePageModule)
+        loadChildren: () => import('./table/table.module').then( m => m.TablePageModule),
+        canActivate: [ LoggedGuard('Waiter', 'Receptionist', 'Administrator') ]
       },
       {
         path: 'tables',
-        loadChildren: () => import('./tables/tables.module').then( m => m.TablesPageModule)
+        loadChildren: () => import('./tables/tables.module').then( m => m.TablesPageModule),
+        canActivate: [ LoggedGuard('Receptionist', 'Administrator') ]
       },
       {
         path: 'cash-register',
-        loadChildren: () => import('./cash-register/cash-register.module').then( m => m.CashRegisterPageModule)
+        loadChildren: () => import('./cash-register/cash-register.module').then( m => m.CashRegisterPageModule),
+        canActivate: [ LoggedGuard('Cashier', 'Administrator') ]
       },
     ]
   },

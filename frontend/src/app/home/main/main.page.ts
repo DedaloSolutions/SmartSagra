@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Plate } from 'src/models';
+import { Order, Plate } from 'src/models';
 import { UserService } from 'src/providers';
 
 @Component({
@@ -8,7 +8,11 @@ import { UserService } from 'src/providers';
   styleUrls: ['./main.page.scss'],
 })
 export class MainPage {
-  order = this.user.orders.find(order => order.id === 0)!;
+  order: Order = {
+    id: 0,
+    createdAt: new Date().toISOString(),
+    plates: []
+  }
 
   constructor(public user: UserService) { }
 

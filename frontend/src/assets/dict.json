@@ -1,14 +1,41 @@
 {
-    "it": { 
+    "it": {
+        "Email": "Email",
+        "Insert the email": "Inserisci l'email",
+        "Invalid email": "Email non valida",
+        "Password": "Password",
+        "Insert the password": "Inserisci la password",
+        "Did you forget your password?": "Hai dimenticato la password?",
+        "Sign in": "Accedi",
+        "Invalid credentials": "Email o password non valide",
+        "Not registered yet?": "Non sei ancora registrato?",
+        "Create an account": "Crea un account",
+
+        "Register": "Registrati",
+        "Name": "Nome",
+        "Insert the name": "Inserisci un nome",
+        "Surname": "Cognome",
+        "Insert the surname": "Inserisci un cognome",
+        "Continue": "Continua",
+
+        "Your registration to SmartSagra was successful!": "La tua registrazione a SmartSagra è avvenuta con successo!",
+        "We have sent you an email containing the credentials needed to access the platform.": "Ti abbiamo inviato un'email contenente le credenziali necessarie per accedere alla piattaforma.",
+        "Check your inbox to complete the login and start using our services.": "Verifica la tua casella di posta per completare l'accesso e iniziare a utilizzare i nostri servizi.",
+
+        "Forgot your password?": "Hai dimenticato la password?",
+
+        "Email sent successfully": "Email inviata con successo",
+        "We have sent an email to your inbox containing a link to create a new password.": "Abbiamo inviato un’email alla sua casella di posta contenente un link per creare una nuova password.",
+        "The email may end up in your spam folder.": "È possibile che l’email venga recapitata nella cartella spam.",
+        
+        "Do you really want to logout?": "Sei sicuro di voler disconnetterti?",
+        "No": "No",
+        "Yes": "Si",
+        
         "Edit profile picture": "Modifica immagine profilo",
         "Upload a new picture": "Carica",
         "Remove the picture": "Elimina",
 
-        "Are you sure to exit without saving?": "Sei sicuro di voler uscire senza salvare?",
-        "Exit": "Esci",
-        "Stay": "Rimani",
-        "Saved successfully": "Modifiche salvate con successo",
-        
         "Unknown error, retry again later": "Errore sconosciuto, riprova più tardi"
     }
 }

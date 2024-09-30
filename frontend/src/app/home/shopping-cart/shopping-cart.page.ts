@@ -27,13 +27,13 @@ export class ShoppingCartPage implements OnInit {
         const { orderId: orderIdStr } = params;
 
         // Se non è presente
-        if(orderIdStr == undefined)
+        if(orderIdStr == undefined) {
           // Inizializzo con l'ordine di corso
-          this.order = this.user.orders.find(order => order.id === 0)!;
-        else {
+          // this.order = this.user.orders.find(order => order.id === 0)!;
+        } else {
           // Altrimenti converto l'id e cerco l'ordine
           const orderId = Number.parseInt(orderIdStr);
-          this.order = this.user.orders.find(({ id }) => id === orderId);
+          // this.order = this.user.orders.find(({ id }) => id === orderId);
 
           // Se non l'ho trovato, imposto il flag
           if(this.order == undefined)
@@ -155,28 +155,9 @@ export class ShoppingCartPage implements OnInit {
   }
 
   async submit() {
-    // Ottengo l'id per il nuovo ordine
-    const id = this.user.orders.reduce((max, obj) => (obj.id > max ? obj.id : max), 0) + 1;
+    // TODO
 
-    // Costruisco un nuovo ordine
-    const order = {
-      id,
-      createdAt: new Date().toISOString(),
-      plates: this.order!.plates
-    }
-
-    // Inserisco il nuovo ordine
-    this.user.orders.push(order);
-
-    // Ripulisco l'ordine corrente
-    const index = this.user.orders.findIndex(({ id }) => id === 0);
-
-    this.user.orders[index] = {
-      id: 0,
-      createdAt: new Date().toISOString(),
-      plates: this.user.plates.map((plate) => ({ ...plate, amount: 0 }))
-    }
-
+    
     // Mostro il modal di conferma
     const modal = await this.modalCtrl.create({
       component: OrderSuccessfulComponent,

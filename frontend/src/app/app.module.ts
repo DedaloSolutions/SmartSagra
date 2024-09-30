@@ -34,7 +34,7 @@ registerLocaleData(localeIt);
         await language.initializeDictionary();
 
         // Tento il login attraverso il token salvato in memoria
-        // await user.loginByToken();
+        await user.loginByToken();
       },
       deps: [ LanguageService, UserService ],
       multi: true

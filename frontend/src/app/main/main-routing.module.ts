@@ -13,6 +13,14 @@ const routes: Routes = [
         loadChildren: () => import('../main/login/login.module').then( m => m.LoginPageModule)
       },
       {
+        path: 'registration',
+        loadChildren: () => import('./registration/registration.module').then( m => m.RegistrationPageModule)
+      },
+      {
+        path: 'successful-registration',
+        loadChildren: () => import('./successful-registration/successful-registration.module').then( m => m.SuccessfulRegistrationPageModule)
+      },
+      {
         path: 'forgot-password',
         loadChildren: () => import('../main/forgot-password/forgot-password.module').then( m => m.ForgotPasswordPageModule)
       },
@@ -21,7 +29,7 @@ const routes: Routes = [
         loadChildren: () => import('../main/recovery-email-sent/recovery-email-sent.module').then( m => m.RecoveryEmailSentPageModule)
       }
     ]
-  }
+  },
 ];
 
 @NgModule({

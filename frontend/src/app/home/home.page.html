@@ -10,25 +10,47 @@
 
                 <!-- Info -->
                 <div class="info">
-                    <h3>Elia Ravera</h3>
+                    <h3>{{ user.data?.user?.name }} {{ user.data?.user?.surname }}</h3>
                     <span routerLink="profile">Modifica profilo</span>
                 </div>
             </div>
 
             <!-- Opzioni -->
             <div class="options">
-                <!-- Ordina -->
-                <div class="option" routerLink="/home">
-                    <ion-icon name="fast-food-outline"></ion-icon>
-                    <span>Ordina</span>
+                <ng-container *ngIf="user.data?.user?.role === 'User'">
+                    <!-- Ordina -->
+                    <div class="option" routerLink="/home">
+                        <ion-icon name="fast-food-outline"></ion-icon>
+                        <span>Ordina</span>
+                    </div>
+
+                    <!-- Ordini precedenti -->
+                    <div class="option" routerLink="/home/previous-orders">
+                        <ion-icon name="refresh-outline"></ion-icon>
+                        <span>Ordini precedenti</span>
+                    </div>
+                </ng-container>
+
+                <!-- Cassa -->
+                <div *ngIf="user.data?.user?.role === 'Cashier'" class="option" routerLink="/home/cash-register">
+                    <ion-icon name="cash-outline"></ion-icon>
+                    <span>Cassa</span>
                 </div>
 
-                <!-- Ordini precedenti -->
-                <div class="option" routerLink="/home/previous-orders">
-                    <ion-icon name="refresh-outline"></ion-icon>
-                    <span>Ordini precedenti</span>
+                <!-- Gestione Tavoli -->
+                <div *ngIf="user.data?.user?.role === 'Receptionist'" class="option" routerLink="/home/tables">
+                    <ion-icon name="star-outline"></ion-icon>
+                    <span>Gestione Tavoli</span>
                 </div>
 
+                <ng-container *ngIf="user.data?.user?.role === 'Waiter'">
+                    <!-- Tavolo Singolo -->
+                    <div class="option" routerLink="/home/table">
+                        <ion-icon name="star-outline"></ion-icon>
+                        <span>Tavolo 23</span>
+                    </div>
+                </ng-container>
+                
 
                 <!-- Cambia password -->
                 <div class="option last">
@@ -37,7 +59,7 @@
                 </div>
 
                 <!-- Logout -->
-                <div class="option" routerLink="/login">
+                <div class="option" (click)="user.logout()">
                     <ion-icon name="log-out-outline"></ion-icon>
                     <span>Esci</span>
                 </div>

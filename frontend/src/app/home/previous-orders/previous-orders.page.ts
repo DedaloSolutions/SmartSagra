@@ -12,8 +12,4 @@ export class PreviousOrdersPage {
 
   constructor(public user: UserService) { }
 
-  ionViewWillEnter() {
-    this.orders = this.user.orders.filter(({ id }) => id > 0);
-  }
-
 }

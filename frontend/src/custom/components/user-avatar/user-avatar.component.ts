@@ -63,7 +63,7 @@ export class UserAvatarComponent implements OnChanges, OnDestroy {
       return UserAvatarComponent.cache[profileId].value;
 
     // Richiedo l'immagine profilo
-    const blob: Blob | null = await user.api('GET', 'user' + ((profileId === user.data?.user.profile.id) ? '' : '/' + profileId) + '/picture', { blob: true, reject: false });
+    const blob: Blob | null = await user.api('GET', 'user' + ((profileId === user.data?.user.id) ? '' : '/' + profileId) + '/picture', { blob: true, reject: false });
 
     // Ottengo l'url dell'immagine
     const url = (blob === null) ? null : URL.createObjectURL(blob);
