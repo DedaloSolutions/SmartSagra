@@ -1,9 +1,11 @@
 :host {
     --radius: 64px;
+    --border-width: 4px;
     --border-color: var(--ion-color-primary);
 }
 
 dedalo-avatar {
     --radius: inherit;
+    --border-width: inherit;
     --border-color: inherit;
 }

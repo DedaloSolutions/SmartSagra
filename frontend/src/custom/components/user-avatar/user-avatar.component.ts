@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { BehaviorSubject, Subscription } from 'rxjs';
 import { UserService } from 'src/providers';
 
@@ -11,7 +11,9 @@ export class UserAvatarComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) profileId!: number | null;
   @Input() edit: boolean = false;
 
-  url: string | null = null;
+  @Input() url: string | null = null;
+  @Output() urlChange = new EventEmitter<string | null>();
+
   @Input() defaultUrl: string = 'assets/images/avatar.svg';
 
   static cache: { [userId: number]: BehaviorSubject<string | null> } = {};
@@ -53,6 +55,12 @@ export class UserAvatarComponent implements OnChanges, OnDestroy {
     if(this.subscription != undefined)
       // Mi disiscrivo
       this.subscription.unsubscribe();
+  }
+
+
+  updateUrl(url: string | null) {
+    this.url = url;
+    this.urlChange.emit(url);
   }
 
 

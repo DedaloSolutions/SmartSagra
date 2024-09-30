@@ -1,7 +1,7 @@
 <div id="wrapper">
   <div id="header">
     <!-- Tasto indietro -->
-    <ion-button color="dark" fill="clear" routerLink="..">
+    <ion-button color="dark" fill="clear" [routerLink]="user.homePage">
       <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
     </ion-button>
 
@@ -9,10 +9,9 @@
     <h3>Profilo</h3>
   </div>
 
-  <!-- Info -->
-  <div id="info">
-    <dedalo-user-avatar [profileId]="null"/>
-    <h3>Elia Ravera</h3>
+  <!-- Avatar -->
+  <div id="avatar">
+    <dedalo-avatar [edit]="edit" [(url)]="data.pictureUrl"/>
   </div>
 
   <!-- Form -->
@@ -23,36 +22,60 @@
 
       <!-- Tasto modifica -->
       <ion-buttons slot="end">
-        <ion-button fill="clear" (click)="edit = !edit">
+        <ion-button fill="clear" (click)="toggleEdit()">
           <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
         </ion-button>
       </ion-buttons>
     </div>
 
-    <!-- Input -->
+    <!-- Inputs -->
     <div class="content">
       <!-- Nome -->
-      <ion-input
+      <input
         type="text"
-        label="Nome"
-        labelPlacement="stacked"
-        fill="outline"
-        [readonly]="!edit"
-      />
+        [placeholder]="language.get('Name')"
+
+        [class.invalid]="errors.name != undefined"
+        [disabled]="!edit"
+
+        [(ngModel)]="data.name"
+        (blur)="validate('name')"
+        (keydown)="onKeyDown($event)"
+      >
+      <div *ngIf="errors.name != undefined" class="error">{{ errors.name }}</div>
 
       <!-- Cognome -->
-      <ion-input
+      <input
         type="text"
-        label="Cognome"
-        labelPlacement="stacked"
-        fill="outline"
-        [readonly]="!edit"
-      />
+        [placeholder]="language.get('Surname')"
+
+        [class.invalid]="errors.surname != undefined"
+        [disabled]="!edit"
+        
+        [(ngModel)]="data.surname"
+        (blur)="validate('surname')"
+        (keydown)="onKeyDown($event)"
+      >
+      <div *ngIf="errors.surname != undefined" class="error">{{ errors.surname }}</div>
+      
+      <!-- Email -->
+      <input
+        type="text"
+        [placeholder]="language.get('Email')"
+
+        [class.invalid]="errors.email != undefined"
+        [disabled]="!edit"
+        
+        [(ngModel)]="data.email"
+        (blur)="validate('email')"
+        (keydown)="onKeyDown($event)"
+      >
+      <div *ngIf="errors.email != undefined" class="error">{{ errors.email }}</div>
     </div>
 
     <!-- Footer -->
     <div class="footer" *ngIf="edit">
-      <ion-button color="primary" fill="solid" expand="block" (click)="edit = false">
+      <ion-button color="primary" fill="solid" expand="block" (click)="submit()">
         Salva
       </ion-button>
     </div>
