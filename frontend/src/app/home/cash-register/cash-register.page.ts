@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
+import { ModalController, ToastController } from '@ionic/angular';
 import { Order } from 'src/models';
-import { UserService } from 'src/providers';
+import { LanguageService, RestException, UserService } from 'src/providers';
+import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
 @Component({
   selector: 'app-cash-register',
@@ -8,13 +10,12 @@ import { UserService } from 'src/providers';
   styleUrls: ['./cash-register.page.scss'],
 })
 export class CashRegisterPage {
-  order: Order = {
-    id: Number.NaN,
-    createdAt: new Date().toISOString(),
-    plates: []
-  }
+  order: Omit<Order, 'id' | 'createdAt'> = { plates: [] }
 
-  constructor(public user: UserService) { }
+  constructor(private modalCtrl: ModalController,
+              private toast: ToastController,
+              public language: LanguageService,
+              public user: UserService) { }
 
   
   amount = new Proxy<any>({}, {
@@ -77,7 +78,6 @@ export class CashRegisterPage {
     plate.amount = Math.min(99, plate.amount + 1);
   }
 
-
   get total() {
     if(this.order == undefined)
       return 0;
@@ -90,5 +90,35 @@ export class CashRegisterPage {
         return acc;
       },
     0);
+  }
+
+
+  async submit() {
+    try {
+      // Effettuo la richiesta
+      const { id } = await this.user.api('POST', 'order', { body: { plates: this.order.plates } });
+      
+      // Rimuovo l'ordine corrente
+      this.order.plates = [];
+
+      // Mostro il modal di conferma
+      const modal = await this.modalCtrl.create({
+        component: OrderSuccessfulComponent,
+        componentProps: { id },
+        backdropDismiss: false,
+        cssClass: 'round'
+      });
+
+      await modal.present();
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
   }
 }

@@ -7,17 +7,13 @@ import { UserService } from 'src/providers';
   name: 'getPlateImage'
 })
 export class GetPlateImagePipe implements PipeTransform {
-  private static observables: { [id: number]: Observable<string> } = {};
-  private static subscribers: { [id: number]: Subscriber<string> } = {};
-
   static cache: { [plateId: number]: BehaviorSubject<string> } = {};
 
-
-  transform(id: number): Observable<string> {
+  transform(id: number, defaultUrl: string = 'assets/images/default-food.svg'): Observable<string> {
     // Se non esiste il subject
     if(GetPlateImagePipe.cache[id] == undefined) {
       // Ne inizializzo uno
-      GetPlateImagePipe.cache[id] = new BehaviorSubject<string>('assets/images/default-food.svg');
+      GetPlateImagePipe.cache[id] = new BehaviorSubject<string>(defaultUrl);
     
       // Ottengo l'immagine
       // GetPlateImagePipe.cache[id].next(...);  

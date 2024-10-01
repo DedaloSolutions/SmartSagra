@@ -3,7 +3,7 @@
   <ion-menu-button></ion-menu-button>
 
   <!-- Intestazione -->
-  <h3>Cassa</h3>
+  <h3>{{ language.get('Cash register') }}</h3>
 </div>
 
 <div id="container">
@@ -13,7 +13,7 @@
 
       <div class="plates">
         <div class="plate" *ngFor="let plate of (category.id | getPlatesByCategory: user.plates)">
-          <img [src]="plate.image">
+          <img [src]="plate.id | getPlateImage: 'assets/images/default-food-contrast.svg' | async">
 
           <div>
             <span class="name">{{ plate.name }}</span>
@@ -50,9 +50,9 @@
     </div>
 
     <div class="footer">
-      <span>Totale: {{ total | getPrice }}</span>
+      <span>{{ language.get('Total') }}: {{ total | getPrice }}</span>
 
-      <ion-button color="primary" shape="round">
+      <ion-button color="primary" shape="round" [disabled]="order.plates.length === 0" (click)="submit()">
         <ion-icon slot="icon-only" name="chevron-forward"></ion-icon>
       </ion-button>
     </div>

@@ -64,6 +64,9 @@ export class UserService {
     if(this.data == undefined)
       return '/login';
 
+    if(this.data.user.role === 'Cashier')
+      return '/home/cash-register';
+
     return '/home';
   }
 

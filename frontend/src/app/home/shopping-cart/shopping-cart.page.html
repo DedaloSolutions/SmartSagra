@@ -20,7 +20,7 @@
                 <!-- Immagine -->
                 <div class="image">
                   <img [src]="plate.id | getPlateImage | async">
-                  <div class="badge">
+                  <div class="badge" *ngIf="order.id !== 0">
                     {{ amount[plate.id] }}
                   </div>
                 </div>

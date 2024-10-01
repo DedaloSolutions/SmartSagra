@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, ModalController } from '@ionic/angular';
+import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Order, Plate } from 'src/models';
-import { LanguageService, UserService } from 'src/providers';
+import { LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
 @Component({
@@ -16,6 +16,7 @@ export class ShoppingCartPage implements OnInit {
   
   constructor(private alert: AlertController,
               private route: ActivatedRoute,
+              private toast: ToastController,
               private modalCtrl: ModalController,
               public language: LanguageService,
               public user: UserService) { }
@@ -142,7 +143,6 @@ export class ShoppingCartPage implements OnInit {
     plate.amount = Math.min(99, plate.amount + 1);
   }
 
-
   get total() {
     if(this.order == undefined)
       return 0;
@@ -157,14 +157,29 @@ export class ShoppingCartPage implements OnInit {
     0);
   }
 
+  
   async submit() {
     // Mi assicuro ci sia un'ordine per l'intellisense
     if(this.order == undefined)
       throw new Error('Order not found');
 
-    // Effettuo la richiesta
-    await this.user.api('POST', 'order', { body: { plates: this.order.plates } });
-    
+    try {
+      // Effettuo la richiesta
+      await this.user.api('POST', 'order', { body: { plates: this.order.plates } });
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+
+      // Esco dalla funzione
+      return;
+    }
+
     // Rimuovo l'ordine corrente
     this.user.currentOrder.plates = [];
 

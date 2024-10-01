@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
+import { ToastController } from '@ionic/angular';
 import { Order } from 'src/models';
-import { LanguageService, UserService } from 'src/providers';
+import { LanguageService, RestException, UserService } from 'src/providers';
 
 @Component({
   selector: 'app-previous-orders',
@@ -10,11 +11,27 @@ import { LanguageService, UserService } from 'src/providers';
 export class PreviousOrdersPage {
   orders: Order[] = [];
 
-  constructor(public language: LanguageService,
+  constructor(private toast: ToastController,
+              public language: LanguageService,
               public user: UserService) { }
 
   async ionViewWillEnter() {
-    this.orders = await this.user.api('GET', 'order/list');
+    try {
+      // Effettuo la richiesta
+      this.orders = await this.user.api('GET', 'order/list');
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+
+      // Esco dalla funzione
+      return;
+    }
   }
 
 }

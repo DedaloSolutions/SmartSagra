@@ -34,7 +34,7 @@
                 <!-- Cassa -->
                 <div *ngIf="user.data?.user?.role === 'Cashier'" class="option" routerLink="/home/cash-register">
                     <ion-icon name="cash-outline"></ion-icon>
-                    <span>Cassa</span>
+                    <span>{{ language.get('Cash register') }}</span>
                 </div>
 
                 <!-- Gestione Tavoli -->

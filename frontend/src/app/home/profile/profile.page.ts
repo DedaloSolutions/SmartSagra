@@ -118,8 +118,22 @@ export class ProfilePage {
         if(this.data.pictureUrl === null)
           body.set('picture', '');
 
-      // Effettuo la richiesta
-      await this.user.api('PATCH', 'user', { body });
+      try {
+        // Effettuo la richiesta
+        await this.user.api('PATCH', 'user', { body });
+      } catch (exception) {
+        // Creo un toast di errore
+        const toast = await this.toast.create({
+          message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+          duration: 1500,
+          color: 'danger'
+        });
+  
+        await toast.present();
+
+        // Esco dalla funzione
+        return;
+      }
 
       // Aggiorno l'immagine profilo
       UserAvatarComponent.updateUrl(this.data.pictureUrl, this.user.data!.user.id);
@@ -127,6 +141,7 @@ export class ProfilePage {
       // Mostro un messaggio di conferma
       const toast = await this.toast.create({
         message: this.language.get('Profile edited successfully'),
+        duration: 1500,
         color: 'success'
       });
 

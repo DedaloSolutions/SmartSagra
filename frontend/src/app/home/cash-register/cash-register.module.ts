@@ -8,6 +8,8 @@ import { DedaloModule } from 'src/custom/dedalo.module';
 import { CashRegisterPageRoutingModule } from './cash-register-routing.module';
 
 import { CashRegisterPage } from './cash-register.page';
+import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
+import { FillPipe } from './pipes/fill/fill.pipe';
 
 @NgModule({
   imports: [
@@ -17,6 +19,10 @@ import { CashRegisterPage } from './cash-register.page';
     CashRegisterPageRoutingModule,
     DedaloModule
   ],
-  declarations: [CashRegisterPage]
+  declarations: [
+    CashRegisterPage,
+    OrderSuccessfulComponent,
+    FillPipe
+  ]
 })
 export class CashRegisterPageModule {}
