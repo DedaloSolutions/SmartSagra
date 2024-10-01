@@ -223,7 +223,7 @@ export default class UserController {
             const { name, surname, email, password, picture } = req.body as { name: string, surname: string, email: string, password: string, picture: File | '' };
 
             // Aggiungo l'utente
-            const user = await User.add({ name, surname, email, password, picture });
+            const user = await User.add({ name, surname, email, password, picture }, { generatePassword: (password == undefined) });
 
             // Termino la richiesta
             res.json(user);

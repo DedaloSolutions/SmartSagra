@@ -125,8 +125,29 @@ export default class OrderController {
                 order.group = group;
             }
 
-            // Salvo l'ordine
-            await order.save();
+
+            // Creo una transaction
+            const transaction = await getTransaction();
+
+            try {
+                // Salvo l'ordine
+                await transaction.manager.save(order);
+
+                // Salvo i piatti legati all'ordine
+                for(const plate of order.plates) {
+                    plate.orderId = order.id;
+                    await transaction.manager.save(plate);
+                }
+
+                // Confermo le modifiche al database
+                await transaction.commit();
+            } catch (exception) {
+                // Annullo le modifiche al database
+                await transaction.rollback();
+
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
 
             // Restituisco l'ordine
             res.json(order);

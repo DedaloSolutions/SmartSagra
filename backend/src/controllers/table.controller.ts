@@ -117,7 +117,7 @@ export default class TableController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { name?: string, seats?: number, rotated?: boolean, positionX?: number, positionY?: number, width?: number, height?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, seats?: number, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -135,7 +135,7 @@ export default class TableController {
                 throw new RestException('Table not found', undefined, 404);
 
             // Aggiorno i campi del tavolo con validazione
-            const { name, seats, rotated, positionX, positionY, width, height } = req.body;
+            const { name, seats, rotated, position, size } = req.body as { name?: string, seats?: number, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } };
 
             if(name !== undefined) {
                 if(name.trim().length === 0)
@@ -151,39 +151,35 @@ export default class TableController {
                 table.seats = seats;
             }
 
-            if (rotated !== undefined) {
+            if(rotated !== undefined) {
                 if(typeof rotated !== 'boolean')
                     throw new RestException('Invalid rotated value', undefined, 400);
 
                 table.rotated = rotated;
             }
 
-            if(positionX !== undefined) {
-                if(!Number.isFinite(positionX))
-                    throw new RestException('Invalid positionX value', undefined, 400);
-
-                table.positionX = positionX;
+            // Posizione
+            if(position != undefined) {
+                if(typeof position.x !== 'number' || typeof position.y !== 'number')
+                    throw new RestException('Invalid position', undefined, 400);
+    
+                if((Number.isNaN(position.x) || position.x < 0) || (Number.isNaN(position.y) || position.y < 0))
+                    throw new RestException('Invalid position', undefined, 400);
+        
+                table.positionX = position.x;
+                table.positionY = position.y;
             }
+           
+            // Dimensioni
+            if(size != undefined) {
+                if(typeof size.width !== 'number' || typeof size.height !== 'number')
+                    throw new RestException('Invalid size', undefined, 400);
 
-            if(positionY !== undefined) {
-                if(!Number.isFinite(positionY))
-                    throw new RestException('Invalid positionY value', undefined, 400);
+                if((Number.isNaN(size.width) || size.width <= 0) || (Number.isNaN(size.height) || size.height <= 0))
+                    throw new RestException('Invalid size', undefined, 400);
 
-                table.positionY = positionY;
-            }
-
-            if(width !== undefined) {
-                if(!Number.isFinite(width) || width <= 0)
-                    throw new RestException('Invalid width value', undefined, 400);
-
-                table.width = width;
-            }
-
-            if(height !== undefined) {
-                if(!Number.isFinite(height) || height <= 0)
-                    throw new RestException('Invalid height value', undefined, 400);
-
-                table.height = height;
+                table.width = size.width;
+                table.height = size.height;
             }
 
             // Salvo le modifiche

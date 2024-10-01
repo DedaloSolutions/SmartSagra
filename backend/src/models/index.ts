@@ -26,6 +26,7 @@ export default AppDataSource;
 
 
 // Imposto tutti i modelli
+import Role from "./role.model";
 import Password from "./password.model";
 import User from './user.model';
 import Device from "./device.model";
@@ -40,6 +41,7 @@ import Group from "./group.model";
 
 // Esporto tutti i modelli
 export {
+    Role,
     User,
     Password,
     Session,

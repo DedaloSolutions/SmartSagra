@@ -13,6 +13,7 @@ import path from "path";
 import generateRandomStr from "../common/generateRandomStr";
 
 import { Mail } from "../channels";
+import Role from "./role.model";
 
 @Entity()
 export default class User extends BaseEntity {
@@ -37,6 +38,14 @@ export default class User extends BaseEntity {
 
     @DeleteDateColumn()
     deletedAt: Date;
+
+
+    @Column()
+    roleName: string;
+
+    @ManyToOne(() => Role)
+    @JoinColumn({ name: 'roleName' })
+    role: Role;
     
 
     @OneToMany(() => Password, (password) => password.user )
@@ -47,7 +56,7 @@ export default class User extends BaseEntity {
 
 
     
-    static async add({ name, surname, email, password, picture }: { name: string, surname: string, email: string, password?: string, picture?: File | '' }, options?: { transaction?: Transaction, generatePassword?: boolean }): Promise<User> {      
+    static async add({ name, surname, email, password, picture }: { name: string, surname: string, email: string, password?: string, picture?: File | '' }, options?: { transaction?: Transaction, generatePassword?: boolean, role?: string }): Promise<User> {      
         // Nome
         if(name == undefined || name.trim().length === 0)
             throw new RestException('Insert a name', 'name', 400);
@@ -98,6 +107,7 @@ export default class User extends BaseEntity {
             user.name = name;
             user.surname = surname;
             user.email = email;
+            user.roleName = 'User' || options?.role;
             
             while(true) {
                 try {
@@ -331,7 +341,8 @@ export default class User extends BaseEntity {
             id: this.id,
             name: this.name,
             surname: this.surname,
-            email: this.email
+            email: this.email,
+            role: this.roleName
         }
     }
 }
