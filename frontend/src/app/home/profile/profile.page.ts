@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { ToastController } from '@ionic/angular';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { LanguageService, RestException, UserService } from 'src/providers';
 
@@ -21,7 +22,8 @@ export class ProfilePage {
   backup: User = { pictureUrl: null };
   errors: { [K in keyof User]?: string } = {};
 
-  constructor(public language: LanguageService,
+  constructor(private toast: ToastController,
+              public language: LanguageService,
               public user: UserService) { }
   
   async ionViewWillEnter() {
@@ -121,6 +123,14 @@ export class ProfilePage {
 
       // Aggiorno l'immagine profilo
       UserAvatarComponent.updateUrl(this.data.pictureUrl, this.user.data!.user.id);
+
+      // Mostro un messaggio di conferma
+      const toast = await this.toast.create({
+        message: this.language.get('Profile edited successfully'),
+        color: 'success'
+      });
+
+      await toast.present();
 
       // Esco dalla modalità modifica
       this.toggleEdit(false);

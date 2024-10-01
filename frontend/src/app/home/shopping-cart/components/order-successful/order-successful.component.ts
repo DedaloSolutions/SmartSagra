@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ModalController } from '@ionic/angular';
+import { LanguageService } from 'src/providers';
 
 @Component({
   selector: 'app-order-successful',
@@ -8,7 +9,8 @@ import { ModalController } from '@ionic/angular';
 })
 export class OrderSuccessfulComponent  implements OnInit {
 
-  constructor(public modalCtrl: ModalController) { }
+  constructor(public modalCtrl: ModalController,
+              public language: LanguageService) { }
 
   ngOnInit() {}
 

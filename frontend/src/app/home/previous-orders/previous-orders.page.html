@@ -6,7 +6,7 @@
     </ion-button>
   
     <!-- Intestazione -->
-    <h3>Ordini precedenti</h3>
+    <h3>{{ language.get('Previous orders') }}</h3>
   </div>
   
   <div id="content">
@@ -14,13 +14,13 @@
       <!-- Ordini precedenti -->
       <ng-container *ngFor="let order of orders">
         <div class="order" routerLink="../shopping-cart" [queryParams]="{ orderId: order.id }">
-          <h3>Ordine di {{ order.createdAt | date: 'EEEE dd MMMM, y' }}</h3>
+          <h3>{{ language.get('Order of') }} {{ order.createdAt | date: 'EEEE dd MMMM, y' }}</h3>
   
           <div class="plates">
             <ng-container *ngFor="let plate of user.plates">
               <div class="plate" *ngIf="(plate.id | getPlate: order.plates) != undefined">
-                <img [src]="plate.image">
-                <div class="badge">{{ (plate.id | getPlate: order.plates).amount }}</div>
+                <img [src]="plate.id | getPlateImage | async">
+                <div class="badge" *ngIf="order.id !== 0">{{ (plate.id | getPlate: order.plates).amount }}</div>
               </div>
             </ng-container>
           </div>
@@ -31,7 +31,7 @@
 
       <!-- Messaggio -->
       <div class="message" *ngIf="orders.length === 0">
-        Nessun ordine trovato
+        {{ language.get('No orders found') }}
       </div>
     </div>
   </div>

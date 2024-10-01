@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Order } from 'src/models';
-import { UserService } from 'src/providers';
+import { LanguageService, UserService } from 'src/providers';
 
 @Component({
   selector: 'app-previous-orders',
@@ -10,6 +10,11 @@ import { UserService } from 'src/providers';
 export class PreviousOrdersPage {
   orders: Order[] = [];
 
-  constructor(public user: UserService) { }
+  constructor(public language: LanguageService,
+              public user: UserService) { }
+
+  async ionViewWillEnter() {
+    this.orders = await this.user.api('GET', 'order/list');
+  }
 
 }

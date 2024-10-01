@@ -6,7 +6,7 @@
     </ion-button>
   
     <!-- Intestazione -->
-    <h3>Carrello</h3>
+    <h3>{{ language.get('Shopping cart') }}</h3>
   </div>
   
   <div id="content" [class.has-footer]="!notFound && order?.id !== 0">
@@ -19,7 +19,10 @@
               <div class="option" *ngIf="getPlate(plate.id, false)">
                 <!-- Immagine -->
                 <div class="image">
-                  <img [src]="plate.image">
+                  <img [src]="plate.id | getPlateImage | async">
+                  <div class="badge">
+                    {{ amount[plate.id] }}
+                  </div>
                 </div>
     
                 <!-- Info -->
@@ -47,18 +50,18 @@
 
         <!-- Footer -->
         <div class="footer">
-          Totale: {{ total | getPrice }}
+          {{ language.get('Total') }}: {{ total | getPrice }}
         </div>
       </ng-container>
 
       <!-- Scritta non trovata-->
       <div class="message" *ngIf="notFound">
-        Ordine non trovato
+        {{ language.get('Order not found') }}
       </div>
     </div>
   </div>
 
   <div id="footer" *ngIf="!notFound && order?.id === 0">
-    <ion-button color="light" fill="solid" shape="round" [disabled]="total === 0" (click)="submit()">Procedi all'ordine</ion-button>
+    <ion-button color="light" fill="solid" shape="round" [disabled]="total === 0" (click)="submit()">{{ language.get('Proceed to order') }}</ion-button>
   </div>
 </div>

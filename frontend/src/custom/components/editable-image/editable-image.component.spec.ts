@@ -1,19 +1,19 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { IonicModule } from '@ionic/angular';
 
-import { AvatarComponent } from './avatar.component';
+import { EditableImageComponent } from './editable-image.component';
 
-describe('AvatarComponent', () => {
-  let component: AvatarComponent;
-  let fixture: ComponentFixture<AvatarComponent>;
+describe('EditableImageComponent', () => {
+  let component: EditableImageComponent;
+  let fixture: ComponentFixture<EditableImageComponent>;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ AvatarComponent ],
+      declarations: [ EditableImageComponent ],
       imports: [IonicModule.forRoot()]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(AvatarComponent);
+    fixture = TestBed.createComponent(EditableImageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   }));

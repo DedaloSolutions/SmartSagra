@@ -9,11 +9,8 @@ import { UserService } from 'src/providers';
 })
 export class UserAvatarComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) profileId!: number | null;
-  @Input() edit: boolean = false;
 
   @Input() url: string | null = null;
-  @Output() urlChange = new EventEmitter<string | null>();
-
   @Input() defaultUrl: string = 'assets/images/avatar.svg';
 
   static cache: { [userId: number]: BehaviorSubject<string | null> } = {};
@@ -57,13 +54,7 @@ export class UserAvatarComponent implements OnChanges, OnDestroy {
       this.subscription.unsubscribe();
   }
 
-
-  updateUrl(url: string | null) {
-    this.url = url;
-    this.urlChange.emit(url);
-  }
-
-
+  
   static async getUrl(user: UserService, profileId: number): Promise<string | null> {
     // Se l'user id è presente nelle cache
     if(UserAvatarComponent.cache[profileId] != undefined)

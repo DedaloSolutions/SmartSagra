@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, ModalController } from '@ionic/angular';
 import { Order, Plate } from 'src/models';
-import { UserService } from 'src/providers';
+import { LanguageService, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
 @Component({
@@ -11,29 +11,32 @@ import { OrderSuccessfulComponent } from './components/order-successful/order-su
   styleUrls: ['./shopping-cart.page.scss'],
 })
 export class ShoppingCartPage implements OnInit {
-  order?: Order;
+  order?: Omit<Order, 'createdAt'>;
   notFound: boolean = false;
   
   constructor(private alert: AlertController,
               private route: ActivatedRoute,
               private modalCtrl: ModalController,
+              public language: LanguageService,
               public user: UserService) { }
 
   ngOnInit() {
     // Subscribe to query parameters and get them
     this.route.queryParams.subscribe(
-      (params) => {
+      async (params) => {
         // Controllo se è presente un id ordine
         const { orderId: orderIdStr } = params;
 
         // Se non è presente
-        if(orderIdStr == undefined) {
+        if(orderIdStr == undefined)
           // Inizializzo con l'ordine di corso
-          // this.order = this.user.orders.find(order => order.id === 0)!;
-        } else {
-          // Altrimenti converto l'id e cerco l'ordine
-          const orderId = Number.parseInt(orderIdStr);
-          // this.order = this.user.orders.find(({ id }) => id === orderId);
+          this.order = { id: 0, ...this.user.currentOrder };
+        else {
+          try {
+            this.order = await this.user.api('GET', 'order/' + orderIdStr);
+          } catch (exception) {
+            // TODO: Mostro un messaggio di errore, se diverso dal Not Found
+          }
 
           // Se non l'ho trovato, imposto il flag
           if(this.order == undefined)
@@ -155,9 +158,16 @@ export class ShoppingCartPage implements OnInit {
   }
 
   async submit() {
-    // TODO
+    // Mi assicuro ci sia un'ordine per l'intellisense
+    if(this.order == undefined)
+      throw new Error('Order not found');
 
+    // Effettuo la richiesta
+    await this.user.api('POST', 'order', { body: { plates: this.order.plates } });
     
+    // Rimuovo l'ordine corrente
+    this.user.currentOrder.plates = [];
+
     // Mostro il modal di conferma
     const modal = await this.modalCtrl.create({
       component: OrderSuccessfulComponent,

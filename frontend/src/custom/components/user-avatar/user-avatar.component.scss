@@ -2,10 +2,28 @@
     --radius: 64px;
     --border-width: 4px;
     --border-color: var(--ion-color-primary);
-}
+    
+    position: relative;
 
-dedalo-avatar {
-    --radius: inherit;
-    --border-width: inherit;
-    --border-color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: var(--radius);
+    height: var(--radius);
+
+    > img {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        
+        width: var(--radius);
+        height: var(--radius);
+
+        border: var(--border-width) solid var(--border-color);
+        border-radius: 50%;
+
+        object-fit: cover;  
+    }
 }

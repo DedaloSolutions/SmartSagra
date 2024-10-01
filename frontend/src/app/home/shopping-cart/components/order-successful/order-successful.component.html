@@ -1,4 +1,4 @@
-<h3>Ordine effettuato con successo!</h3>
-<h6>Potrai trovarlo nella sezione "Ordini precedenti".</h6>
+<h3>{{ language.get('Order successfully placed!') }}</h3>
+<h6>{{ language.get('You can find it in the "Previous Orders" section.') }}</h6>
 
-<ion-button routerLink="/home" (click)="modalCtrl.dismiss()">Torna alla home page</ion-button>
+<ion-button routerLink="/home" (click)="modalCtrl.dismiss()">{{ language.get('Return to home page') }}</ion-button>

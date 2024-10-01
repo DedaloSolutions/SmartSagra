@@ -3,11 +3,11 @@ import { IonPopover } from '@ionic/angular';
 import { LanguageService } from 'src/providers';
 
 @Component({
-  selector: 'dedalo-avatar',
-  templateUrl: './avatar.component.html',
-  styleUrls: ['./avatar.component.scss'],
+  selector: 'dedalo-editable-image',
+  templateUrl: './editable-image.component.html',
+  styleUrls: ['./editable-image.component.scss'],
 })
-export class AvatarComponent implements OnDestroy {
+export class EditableImageComponent implements OnDestroy {
   @ViewChild('fileInput') protected fileInput?: ElementRef;
   @ViewChild(IonPopover) protected popover?: IonPopover;
   

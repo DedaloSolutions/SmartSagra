@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
-import { AvatarComponent } from './components/avatar/avatar.component';
+import { EditableImageComponent } from './components/editable-image/editable-image.component';
 import { UserAvatarComponent } from './components/user-avatar/user-avatar.component';
 
 import { GetPlatePipe } from './pipes/get-plate/get-plate.pipe';
 import { GetPricePipe } from './pipes/get-price/get-price.pipe';
 import { GetPlatesByCategoryPipe } from './pipes/get-plates-by-category/get-plates-by-category.pipe';
+import { GetPlateImagePipe } from './pipes/get-plate-image/get-plate-image.pipe';
 
 
 @NgModule({
@@ -18,20 +19,22 @@ import { GetPlatesByCategoryPipe } from './pipes/get-plates-by-category/get-plat
         IonicModule
     ],
     declarations: [
-        AvatarComponent,
+        EditableImageComponent,
         UserAvatarComponent,
 
         GetPlatePipe,
         GetPricePipe,
-        GetPlatesByCategoryPipe
+        GetPlatesByCategoryPipe,
+        GetPlateImagePipe
     ],
     exports: [
-        AvatarComponent,
+        EditableImageComponent,
         UserAvatarComponent,
 
         GetPlatePipe,
         GetPricePipe,
-        GetPlatesByCategoryPipe
+        GetPlatesByCategoryPipe,
+        GetPlateImagePipe
     ]
 })
 export class DedaloModule { }

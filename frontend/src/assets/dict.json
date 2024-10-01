@@ -27,14 +27,33 @@
         "Email sent successfully": "Email inviata con successo",
         "We have sent an email to your inbox containing a link to create a new password.": "Abbiamo inviato un’email alla sua casella di posta contenente un link per creare una nuova password.",
         "The email may end up in your spam folder.": "È possibile che l’email venga recapitata nella cartella spam.",
+
+        "Edit profile": "Modifica profilo",
+        "Edit profile picture": "Modifica immagine profilo",
+        "Upload a new picture": "Carica",
+        "Remove the picture": "Elimina",
+        "Profile edited successfully": "Profilo aggiornato con successo",
+
+        "Order": "Ordina",
+        "Menu": "Menù",
+        "Homemade dishes prepared with love. Local ingredients.": "Piatti fatti in casa preparati con amore. Ingredienti del posto.",
+        "Search": "Cerca",
+
+        "Shopping cart": "Carrello",
+        "Total": "Totale",
+        "Order not found": "Ordine non trovato",
+        "Proceed to order": "Procedi all'ordine",
+        "Order successfully placed!": "Ordine effettuato con successo!",
+        "You can find it in the \"Previous Orders\" section.": "Potrai trovarlo nella sezione \"Ordini precedenti\".",
+        "Return to home page": "Torna alla home page",
+
+        "Previous orders": "Ordini precedenti",
+        "Order of": "Ordine del",
+        "No orders found": "Nessun ordine trovato",
         
         "Do you really want to logout?": "Sei sicuro di voler disconnetterti?",
         "No": "No",
         "Yes": "Si",
-        
-        "Edit profile picture": "Modifica immagine profilo",
-        "Upload a new picture": "Carica",
-        "Remove the picture": "Elimina",
 
         "Unknown error, retry again later": "Errore sconosciuto, riprova più tardi"
     }

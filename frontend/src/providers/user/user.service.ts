@@ -22,9 +22,12 @@ export class UserService {
 
   public socket?: Socket;
 
+
   public categories: Category[] = [];
   public plates: Plate[] = [];
 
+  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] };
+  
 
   constructor(private alert: AlertController,
               private toast: ToastController,

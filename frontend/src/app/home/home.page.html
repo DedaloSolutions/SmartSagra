@@ -11,7 +11,7 @@
                 <!-- Info -->
                 <div class="info">
                     <h3>{{ user.data?.user?.name }} {{ user.data?.user?.surname }}</h3>
-                    <span routerLink="profile">Modifica profilo</span>
+                    <span routerLink="profile">{{ language.get('Edit profile') }}</span>
                 </div>
             </div>
 
@@ -21,13 +21,13 @@
                     <!-- Ordina -->
                     <div class="option" routerLink="/home">
                         <ion-icon name="fast-food-outline"></ion-icon>
-                        <span>Ordina</span>
+                        <span>{{ language.get('Order') }}</span>
                     </div>
 
                     <!-- Ordini precedenti -->
                     <div class="option" routerLink="/home/previous-orders">
                         <ion-icon name="refresh-outline"></ion-icon>
-                        <span>Ordini precedenti</span>
+                        <span>{{ language.get('Previous orders') }}</span>
                     </div>
                 </ng-container>
 

@@ -1,25 +1,19 @@
 <div id="header">
     <ion-menu-button></ion-menu-button>
-
-    <!--
-    <ion-button color="primary" fill="outline" shape="round">
-        <ion-icon slot="icon-only" name="cart"></ion-icon>
-    </ion-button>
-    -->
 </div>
 
 <div id="sub-header">
-    <h2>Menù</h2>
-    <p>Piatti fatti in casa preparati con amore. Ingredienti del posto.</p>
+    <h2>{{ language.get('Menu') }}</h2>
+    <p>{{ language.get('Homemade dishes prepared with love. Local ingredients.') }}</p>
 
-    <ion-searchbar [animated]="true" placeholder="Cerca..." mode="ios"></ion-searchbar>
+    <ion-searchbar [animated]="true" [placeholder]="language.get('Search') + '...'" mode="ios"></ion-searchbar>
 </div>
 
 <div id="options">
    <div class="content">
         <div class="option" *ngFor="let plate of user.plates">
             <div class="image">
-                <img [src]="plate.image">
+                <img [src]="plate.id | getPlateImage | async"/>
             </div>
             
             <div class="info">
@@ -43,7 +37,7 @@
 
    <div class="footer">
         <ion-button routerLink="shopping-cart" color="light" fill="solid" shape="round" size="small">
-            Continua
+            {{ language.get('Continue') }}
             <ion-icon name="arrow-forward-outline"></ion-icon>
         </ion-button>
    </div>
