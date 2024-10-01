@@ -5,7 +5,9 @@ import { TableComponent } from '../../components/table/table.component';
   selector: '[resizable]'
 })
 export class ResizableDirective implements OnInit, OnChanges {
+  @Output() startResize = new EventEmitter<void>();
   @Output() resize = new EventEmitter<{ width: number, height: number }>();
+  @Output() endResize = new EventEmitter<void>();
 
   @Input({ alias: 'resizable' }) enabled: boolean = false;
   private resizer!: HTMLElement;
@@ -54,6 +56,9 @@ export class ResizableDirective implements OnInit, OnChanges {
     
     // Aggiorno il flag
     this.isResizing = true;
+
+    // Sollevo l'evento
+    this.startResize.emit();
   }
 
   @HostListener('document:mousemove', ['$event'])
@@ -77,7 +82,14 @@ export class ResizableDirective implements OnInit, OnChanges {
 
   @HostListener('document:mouseup', ['$event'])
   onResizeEnd() {
+    // Verifico di essere in modalità ridimensionamento
+    if(!this.isResizing)
+      return;
+
     // Aggiorno il flag
     this.isResizing = false;
+
+    // Sollevo l'evento
+    this.endResize.emit();
   }
 }

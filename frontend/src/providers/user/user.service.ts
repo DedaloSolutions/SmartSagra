@@ -22,12 +22,10 @@ export class UserService {
 
   public socket?: Socket;
 
-
+  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] };
   public categories: Category[] = [];
   public plates: Plate[] = [];
 
-  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] };
-  
 
   constructor(private alert: AlertController,
               private toast: ToastController,
@@ -66,6 +64,9 @@ export class UserService {
 
     if(this.data.user.role === 'Cashier')
       return '/home/cash-register';
+
+    if(this.data.user.role === 'Receptionist')
+      return '/home/tables';
 
     return '/home';
   }

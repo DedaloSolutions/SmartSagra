@@ -16,7 +16,7 @@
     border-radius: 16px;
 
     z-index: 9999;
-    overflow-y: auto;
+    overflow: hidden;
 
     > .option {
         display: flex;

@@ -52,6 +52,13 @@
         "No orders found": "Nessun ordine trovato",
 
         "Cash register": "Cassa",
+
+        "Manage tables": "Gestisci tavoli",
+        "Add table": "Aggiungi tavolo",
+        "Set seats": "Imposta sedie",
+        "Rotate": "Ruota",
+        "Rename": "Rinomina",
+        "Delete": "Elimina",
         
         "Do you really want to logout?": "Sei sicuro di voler disconnetterti?",
         "No": "No",

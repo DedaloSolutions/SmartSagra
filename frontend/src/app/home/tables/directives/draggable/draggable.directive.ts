@@ -4,8 +4,10 @@ import { Directive, ElementRef, EventEmitter, HostListener, Input, Output, Rende
   selector: '[draggable]'
 })
 export class DraggableDirective {
+  @Output() startDrag = new EventEmitter<void>();
   @Output() move = new EventEmitter<{ x: number, y: number }>();
-  
+  @Output() endDrag = new EventEmitter<void>();
+
   private enabled: boolean = false;
   private isDragging: boolean = false;
   private start: { x: number, y: number } = { x: 0, y: 0 };
@@ -37,7 +39,6 @@ export class DraggableDirective {
   }
 
 
-  // Inizializza lo spostamento dell'elemento
   private startDragging(x: number, y: number): void {
     // Imposto il flag per lo spostamento
     this.isDragging = true;
@@ -49,9 +50,11 @@ export class DraggableDirective {
 
     // Imposto le coordinate di partenza dello spostamento
     this.start = { x: x - left, y: y - top };
+
+    // Sollevo l'evento
+    this.startDrag.emit();
   }
 
-  // Calcola e aggiorna la posizione dell'elemento
   private moveElement(currentX: number, currentY: number): void {
     // Se non sto trascinando, non muovo l'elemento
     if(!this.isDragging)
@@ -87,14 +90,19 @@ export class DraggableDirective {
     this.move.emit({ x: left, y: top });
   }
 
-  // Termina lo spostamento dell'elemento
   private stopDragging() {
+    // Verifico di essere in modalità spostamento
+    if(!this.isDragging)
+      return;
+
     // Imposto la flag sullo spostamento a false
     this.isDragging = false;
+
+    // Sollevo l'evento
+    this.endDrag.emit();
   }
 
 
-  // Listener per l'evento mousedown (inizio dello spostamento con mouse)
   @HostListener('mousedown', ['$event'])
   onMouseDown(event: MouseEvent): void {
     if(!this.draggable)
@@ -104,7 +112,6 @@ export class DraggableDirective {
     this.startDragging(event.clientX, event.clientY);
   }
 
-  // Listener per l'evento touchstart (inizio dello spostamento su touchscreen)
   @HostListener('touchstart', ['$event'])
   onTouchStart(event: TouchEvent): void {
     if(!this.draggable)
@@ -115,13 +122,11 @@ export class DraggableDirective {
   }
 
   
-  // Listener per l'evento mousemove (spostamento con mouse)
   @HostListener('document:mousemove', ['$event'])
   onMouseMove(event: MouseEvent): void {
     this.moveElement(event.clientX, event.clientY);
   }
 
-  // Listener per l'evento touchmove (spostamento su touchscreen)
   @HostListener('document:touchmove', ['$event'])
   onTouchMove(event: TouchEvent): void {
     const touch = event.touches[0];
@@ -129,13 +134,11 @@ export class DraggableDirective {
   }
 
 
-  // Listener per l'evento mouseup (fine dello spostamento con mouse)
   @HostListener('document:mouseup')
   onMouseUp(): void {
     this.stopDragging();
   }
 
-  // Listener per l'evento touchend (fine dello spostamento su touchscreen)
   @HostListener('document:touchend')
   onTouchEnd(): void {
     this.stopDragging();

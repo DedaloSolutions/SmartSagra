@@ -40,7 +40,7 @@
                 <!-- Gestione Tavoli -->
                 <div *ngIf="user.data?.user?.role === 'Receptionist'" class="option" routerLink="/home/tables">
                     <ion-icon name="star-outline"></ion-icon>
-                    <span>Gestione Tavoli</span>
+                    <span>{{ language.get('Manage tables') }}</span>
                 </div>
 
                 <ng-container *ngIf="user.data?.user?.role === 'Waiter'">

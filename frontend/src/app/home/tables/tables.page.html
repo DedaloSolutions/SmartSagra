@@ -3,7 +3,7 @@
   <ion-menu-button></ion-menu-button>
 
   <!-- Intestazione -->
-  <h3>Gestione tavoli</h3>
+  <h3>{{ language.get('Manage tables') }}</h3>
 
   <!-- Tasto modifica -->
   <ion-button fill="clear" (click)="edit = !edit">
@@ -26,7 +26,7 @@
   <!-- Tavoli -->
   <dedalo-table
     *ngFor="let table of tables"
-    [attr.uuid]="table.uuid"
+    [attr.id]="table.id"
 
     [name]="table.name"
     [seats]="table.seats"
@@ -34,15 +34,17 @@
 
     [draggable]="edit" 
     (move)="table.position = $event"
+    (endDrag)="saveTable(table)"
     [style.top.px]="table.position.y"
     [style.left.px]="table.position.x"
 
     [resizable]="edit"
     (resize)="table.size = $event"
+    (endResize)="saveTable(table)"
     [style.--width.px]="table.size.width"
     [style.--height.px]="table.size.height"
 
-    [class.selected]="edit && selectedTable?.uuid === table.uuid"
+    [class.selected]="edit && selectedTable?.id === table.id"
     (mousedown)="$event.stopPropagation(); selectedTable = table"
   />
 </div>
