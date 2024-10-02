@@ -18,12 +18,11 @@ export class HideDirective {
     // Aggiorno il valore
     this._isActive = value;
 
-
     // Ottengo l'elemento collegato alla directive
     const textArea = this.element.nativeElement as HTMLTextAreaElement;
     
     // Se non c'è alcun testo ed è attivo
-    if(textArea.value.trim().length === 0 && this._isActive)
+    if(this._isActive && textArea.value.trim().length === 0)
       // Nascondo l'elemento
       textArea.style.display = 'none';
     else

@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
-import { PopoverController } from '@ionic/angular';
-import { Group, Plate } from 'src/models';
+import { PopoverController, ToastController } from '@ionic/angular';
+import { Group, Order, Plate, Table } from 'src/models';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
+import { ActivatedRoute } from '@angular/router';
+import { LanguageService, RestException, UserService } from 'src/providers';
 
 @Component({
   selector: 'app-table',
@@ -9,79 +11,85 @@ import { ColorPickerComponent } from './components/color-picker/color-picker.com
   styleUrls: ['./table.page.scss'],
 })
 export class TablePage {
-  seats: number = 15;
+  table?: Table | null;
 
-  groups: Group[] = [];
   selectedGroup?: Group;
-
-  plates: Array<{ id: number, name: string, status: 'New order' | 'Sent to kitchen' | 'Delivered to table', notes: string }> = [
-    { id: 1, name: 'Coperto', status: 'New order', notes: '' }
-  ]
-
+  plates?: Array<{ order: Order, plate: Plate, info: { status: 'new' | 'sent' | 'delivered', notes: string } }>;
   showOrders: boolean = false;
+
   edit: boolean = false;
   Math = Math;
 
-  constructor(private popover: PopoverController) { }
+  constructor(private popover: PopoverController,
+              private toast: ToastController,
+              private route: ActivatedRoute,
+              private language: LanguageService,
+              public user: UserService) { }
   
+  ngOnInit(): void {
+    this.route.paramMap.subscribe(
+      (params) => {
+        // Ripulisco il gruppo selezionato
+        this.selectedGroup = undefined;
+
+
+        // Estrapolo l'id
+        const idStr: string | null = params.get('id');
+
+        // Verifico sia presente
+        if(idStr === null) {
+          // Imposto il tavolo a null
+          this.table = null;
+
+          // Esco dalla funzione
+          return;
+        }
+        
+        // Converto l'id
+        const id = Number.parseInt(idStr);
+
+        // Ottengo il tavolo
+        this.table = this.user?.tables.find((table) => table.id === id)!;
+      }
+    );
+  }
+
+
   selectGroup(group: Group) {
     // Controllo di non essere in modalità modifica
     if(this.edit)
       return;
 
-    if(this.selectedGroup?.id === group.id)
+    if(this.selectedGroup?.id === group.id) {
+      // Ripulisco le variabili
       this.selectedGroup = undefined;
-    else
+      this.plates = undefined;
+    } else {
+      // Seleziono il gruppo
       this.selectedGroup = group;
-  }
 
-  selectSeat(i: number) {
-    // Controllo che ci sia un gruppo selezionato
-    if(this.selectedGroup == undefined)
-      return;
+      
+      // Costruisco i piatti del gruppo
+      const plates: Array<{ order: Order, plate: Plate, info: { status: 'new' | 'sent' | 'delivered', notes: string } }> = [];
 
-    // Controllo di essere in modalità modifica
-    if(!this.edit)
-      return;
+      // Per il gruppo attuale
+      for(const order of this.selectedGroup.orders)
+        // Per ogni piatto
+        for(const plateAmount of order.plates) {
+          // Estrapolo il piatto
+          const plate = this.user.plates.find(({ id }) => plateAmount.id === id)!;
 
+          // Per ogni istanza
+          for(const info of plateAmount.info)
+            plates.push({ order, plate, info });
+        }
 
-    // Se è già presente in qualche gruppo
-    const group = this.groups.find(group => group.seats.includes(i));
-
-    if(group != undefined && group.id !== this.selectedGroup.id) {
-      // Rimuovo il posto
-      const index = group.seats.findIndex(seatIndex => i === seatIndex);
-      group.seats.splice(index, 1);
+      // Aggiorno i piatti
+      this.plates = plates;
     }
-
-
-    // Ottengo l'indice della sedia nel gruppo selezionato
-    const index = this.selectedGroup.seats.findIndex(seatIndex => i === seatIndex);
-
-    // Se non è presente
-    if(index === -1)
-      // Lo aggiungo
-      this.selectedGroup.seats.push(i);
-    else
-      // Altrimenti lo rimuovo
-      this.selectedGroup.seats.splice(index, 1);
   }
 
-  getSeatColor(i: number) {
-    // Ottengo il gruppo
-    const group = this.groups.find(group => group.seats.includes(i));
-
-    // Se è presente il gruppo
-    if(group != undefined)
-      // Restituisco il colore
-      return group.color;
-
-    // Altrimenti restituisco undefined
-    return undefined;
-  }
-
-
-  async openColorPicker(group: Group) {
+  async setGroupColor(group: Group) {
     // Controllo di essere in modalità modifica
     if(!this.edit)
       return;
@@ -96,6 +104,106 @@ export class TablePage {
       }
     })
 
+    popover.onDidDismiss().then(
+      () => {
+        // Salvo il gruppo
+        this.saveGroup(group);
+      }
+    );
+
     await popover.present();
+  }
+
+
+  async selectSeat(i: number) {
+    // Verifico che il tavolo sia presente
+    if(this.table == undefined)
+      return;
+
+    // Controllo che ci sia un gruppo selezionato
+    if(this.selectedGroup == undefined)
+      return;
+
+    // Controllo di essere in modalità modifica
+    if(!this.edit)
+      return;
+
+    // Aggiorno il valore della sedia
+    this.table.seats[i] = ((this.table.seats[i] == null) ? this.selectedGroup.id : null);
+
+    // Salvo il tavolo
+    await this.saveTable();
+  }
+
+  getSeatColor(i: number) {
+    // Verifico che il tavolo sia presente
+    if(this.table == undefined)
+      return;
+
+    // Ottengo l'id del gruppo
+    const groupId: number | null = this.table.seats[i];
+
+    // Se non c'è alcun id, restituisco undefined
+    if(groupId == undefined)
+      return undefined;
+
+    // Ottengo il gruppo
+    const group = this.table.groups.find(({ id }) => groupId === id);
+
+    // Restituisco il colore
+    return group?.color;
+  }
+
+
+  async saveTable() {
+    // Verifico che sia presente il tavolo
+    if(this.table == undefined)
+      return;
+
+    try {
+      // Aggiorno il tavolo
+      this.user.api('PATCH', 'table/' + this.table.id, { body: { ...this.table, id: undefined, groups: undefined } });
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+  async saveGroup(group: Group) {
+    try {
+      // Aggiorno il gruppo
+      this.user.api('PATCH', 'group/' + group.id, { body: { ...group, id: undefined, orders: undefined } });
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+  async saveOrder(order: Order) {
+    try {
+      // Aggiorno l'ordine
+      this.user.api('PATCH', 'order/' + order.id, { body: { ...order, id: undefined, group: undefined } });
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
   }
 }

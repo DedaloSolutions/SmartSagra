@@ -32,12 +32,27 @@ export class BottomSliderComponent {
 
 
   ngAfterViewInit() {
-    // Ottengo la posizione dell'elemento minima e massima
-    this.maxTop = this.element!.nativeElement.clientHeight - this.sliderHeader!.nativeElement.clientHeight;
-    this.minTop = this.element!.nativeElement.clientHeight - this.slider!.nativeElement.clientHeight;
+    // Imposto lo slider al di fuori
+    this.currentTop = window.innerHeight;
 
-    // Imposto il top per l'elemento
-    this.currentTop = this.maxTop;
+    const interval = setInterval(
+      () => {
+        // Ottengo la posizione dell'elemento minima e massima
+        this.maxTop = this.element!.nativeElement.clientHeight - this.sliderHeader!.nativeElement.clientHeight;
+        this.minTop = this.element!.nativeElement.clientHeight - this.slider!.nativeElement.clientHeight;
+
+        // Se non c'è nessun top significa che la pagina non è carica
+        if(this.maxTop === 0)
+          return;
+
+        // Imposto il top per l'elemento
+        this.currentTop = this.maxTop;
+
+        // Cancello l'intervallo
+        clearInterval(interval);
+      }
+    )
+    
   }
 
   togglePanel() {

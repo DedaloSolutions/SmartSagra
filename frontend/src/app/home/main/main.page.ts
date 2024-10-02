@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Order, Plate } from 'src/models';
+import { Order, Plate, PlateAmount } from 'src/models';
 import { LanguageService, UserService } from 'src/providers';
 
 @Component({
@@ -23,7 +23,7 @@ export class MainPage {
     }
   })
 
-  private getPlate(plateId: number): { id: number, amount: number } {
+  private getPlate(plateId: number): PlateAmount {
     // Cerco il piatto nell'ordine
     let plate = this.user.currentOrder.plates.find(({ id }) => id === plateId);
 
@@ -32,7 +32,8 @@ export class MainPage {
       // Lo inizializzo
       plate = {
         id: plateId,
-        amount: 0
+        amount: 0,
+        info: []
       }
 
       // Lo inserisco nell'ordine
@@ -49,6 +50,7 @@ export class MainPage {
 
     // Lo decremento
     plate.amount = Math.max(0, plate.amount - 1);
+    plate.info.pop();
 
     // Se l'ammontare è zero
     if(plate.amount === 0) {
@@ -64,6 +66,7 @@ export class MainPage {
 
     // Lo incremento
     plate.amount = Math.min(99, plate.amount + 1);
+    plate.info.push({ status: 'new', notes: '' });
   }
 
 }

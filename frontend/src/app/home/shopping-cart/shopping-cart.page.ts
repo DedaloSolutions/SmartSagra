@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
-import { Order, Plate } from 'src/models';
+import { Order, Plate, PlateAmount } from 'src/models';
 import { LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
@@ -58,9 +58,9 @@ export class ShoppingCartPage implements OnInit {
     }
   })
 
-  getPlate(plateId: number, createIfMissing: true): { id: number, amount: number }
-  getPlate(plateId: number, createIfMissing: false): { id: number, amount: number } | undefined
-  getPlate(plateId: number, createIfMissing: boolean): { id: number, amount: number } | undefined {
+  getPlate(plateId: number, createIfMissing: true): PlateAmount
+  getPlate(plateId: number, createIfMissing: false): PlateAmount | undefined
+  getPlate(plateId: number, createIfMissing: boolean): PlateAmount | undefined {
     // Se non è presente l'ordine
     if(this.order == undefined)
       throw new Error('Order not found');
@@ -73,7 +73,8 @@ export class ShoppingCartPage implements OnInit {
       // Lo inizializzo
       plate = {
         id: plateId,
-        amount: 0
+        amount: 0,
+        info: []
       }
 
       // Lo inserisco nell'ordine
@@ -125,6 +126,7 @@ export class ShoppingCartPage implements OnInit {
 
     // Lo decremento
     plate.amount = Math.max(0, plate.amount - 1);
+    plate.info.pop();
 
     // Se l'ammontare è zero
     if(plate.amount === 0) {
@@ -141,6 +143,7 @@ export class ShoppingCartPage implements OnInit {
 
     // Lo incremento
     plate.amount = Math.min(99, plate.amount + 1);
+    plate.info.push({ status: 'new', notes: '' });
   }
 
   get total() {

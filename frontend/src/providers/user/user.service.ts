@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, Order, Plate, User } from 'src/models';
+import { Category, Order, Plate, Table, User } from 'src/models';
 import { RestException } from './RestException';
 import { AlertController, ToastController } from '@ionic/angular';
 import { LanguageService } from '../language/language.service';
@@ -23,9 +23,10 @@ export class UserService {
   public socket?: Socket;
 
   public readonly placeId: number = 1;
-  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] };
-  public categories: Category[] = [];
-  public plates: Plate[] = [];
+  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato solo da User o Cashier
+  public categories: Category[] = []; // Usato da Cashier
+  public plates: Plate[] = []; // Usato da User, Cashier, Waiter
+  public tables: Table[] = []; // Usato da Waiter
 
 
   constructor(private alert: AlertController,
@@ -68,6 +69,9 @@ export class UserService {
 
     if(this.data.user.role === 'Receptionist')
       return '/home/tables';
+
+    if(this.data.user.role === 'Waiter')
+      return '/home/table/' + this.tables[0].id;
 
     return '/home';
   }
@@ -155,6 +159,10 @@ export class UserService {
   private async postLogin(): Promise<void> {
     this.categories = await this.api('GET', 'category/list');
     this.plates = await this.api('GET', 'plate/list');
+
+    // Se l'utente è un cameriere
+    if(this.data!.user.role === 'Waiter')
+      this.tables = await this.api('GET', 'table/list');
   }
 
   /**

@@ -29,7 +29,7 @@ const routes: Routes = [
         canActivate: [ LoggedGuard('User') ]
       },
       {
-        path: 'table',
+        path: 'table/:id',
         loadChildren: () => import('./table/table.module').then( m => m.TablePageModule),
         canActivate: [ LoggedGuard('Waiter', 'Receptionist', 'Administrator') ]
       },

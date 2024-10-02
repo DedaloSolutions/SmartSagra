@@ -10,28 +10,44 @@ export class AutogrowDirective implements OnInit {
 
   // Imposta l'altezza iniziale del componente
   ngOnInit() {
-    this.adjustHeight();
+    this.adjustHeight();  
   }
+
 
   // Al modificare dell'input aggiusto l'altezza
   @HostListener('input', [])
   onInput(): void {
+    // Controllo se la direttiva è attiva
+    if(!this.isActive)
+      return;
+
     this.adjustHeight();
   }
 
   // Regola l'altezza dell'area di testo in modo che corrisponda al suo scrollHeight
   private adjustHeight(): void {
-    // Controllo se la direttiva è attiva
-    if(!this.isActive)
-      return;
-
     // Ottengo l'elemento collegato alla directive
     const textArea = this.element.nativeElement as HTMLTextAreaElement;
     
     // Reimposto l'altezza in modo che torni alla dimensione originale
     textArea.style.height = 'auto';
     
-    // Imposta l'altezza per eliminare lo scroll
-    textArea.style.height = textArea.scrollHeight + 'px';
+    // Ottengo l'altezza attuale
+    const currentHeight = textArea.scrollHeight;
+
+    // Creo l'intervallo
+    const interval = setInterval(
+      () => {
+        // Se l'altezza non è cambiata, esco dalla funzione
+        if(currentHeight === textArea.scrollHeight)
+          return;
+
+        // Annullo l'intervallo
+        clearInterval(interval);
+
+        // Imposta l'altezza per eliminare lo scroll
+        textArea.style.height = (textArea.scrollHeight + 2) + 'px';
+      }
+    )
   }
 }

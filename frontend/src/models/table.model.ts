@@ -8,5 +8,5 @@ export default interface Table {
     position: { x: number, y: number },
     size: { width: number, height: number },
 
-    groups?: Group[]
+    groups: Group[]
 }

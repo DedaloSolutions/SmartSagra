@@ -9,8 +9,6 @@ import { TablePageRoutingModule } from './table-routing.module';
 import { TablePage } from './table.page';
 import { BottomSliderComponent } from './components/bottom-slider/bottom-slider.component';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
-
-import { ToCollectionPipe } from './pipes/to-collection/to-collection.pipe';
 import { CheckboxComponent } from './components/checkbox/checkbox.component';
 
 import { AutogrowDirective } from './directives/autogrow/autogrow.directive';
@@ -28,8 +26,6 @@ import { HideDirective } from './directives/hide/hide.directive';
     BottomSliderComponent,
     ColorPickerComponent,
     CheckboxComponent,
-
-    ToCollectionPipe,
 
     AutogrowDirective,
     HideDirective

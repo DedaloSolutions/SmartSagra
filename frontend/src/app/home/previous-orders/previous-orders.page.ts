@@ -28,9 +28,6 @@ export class PreviousOrdersPage {
       });
 
       await toast.present();
-
-      // Esco dalla funzione
-      return;
     }
   }
 

@@ -6,104 +6,114 @@
       <ion-menu-button></ion-menu-button>
       
       <!-- Intestazione -->
-      <h3>Tavolo 32</h3>
+      <h3>{{ table?.name || '' }}</h3>
 
       <!-- Tasto ordinazioni -->
-      <ion-button fill="clear" (click)="showOrders = !showOrders">
+      <ion-button fill="clear" *ngIf="table != undefined" (click)="showOrders = !showOrders">
         <ion-icon slot="icon-only" name="fast-food-outline"></ion-icon>
       </ion-button>
     </div>
 
     <div id="slots" [class.show-slot]="showOrders">
-      <!-- Tavolo -->
-      <div class="main">
-        <!-- Posti a sinistra -->
-        <div class="seats">
-          <ng-container *ngFor="let i of (seats | toCollection)">
-            <div
-              *ngIf="i % 2 === 0"
-              (click)="selectSeat(i)"
-              
-              class="seat"
-              [class.clickable]="edit"
-
-              [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'"
-              [style.backgroundColor]="getSeatColor(i)"
-              [style.borderColor]="getSeatColor(i)"
-            ></div>
-          </ng-container>
-        </div>
-
+      <ng-container *ngIf="table != undefined">
         <!-- Tavolo -->
-        <div class="table"></div>
+        <div class="main">
+          <!-- Posti a sinistra -->
+          <div class="seats">
+            <ng-container *ngFor="let groupId of table.seats; let i = index">
+              <div
+                *ngIf="i % 2 === 0"
+                (click)="selectSeat(i)"
+                
+                class="seat"
+                [class.clickable]="edit"
 
-        <!-- Posti a destra -->
-        <div class="seats">
-          <ng-container *ngFor="let i of (seats | toCollection)">
-            <div
-              *ngIf="i % 2 !== 0"
-              (click)="selectSeat(i)"
-
-              class="seat"
-              [class.clickable]="edit"
-
-              [style.height]="'calc((var(--table-height) / ' + Math.ceil(seats / 2) + ') - var(--margin))'"
-              [style.backgroundColor]="getSeatColor(i)"
-              [style.borderColor]="getSeatColor(i)"
-            ></div>
-          </ng-container>
-        </div>
-      </div>
-
-      <!-- Ordini -->
-      <div class="slotted">
-        <div class="box">
-          <div class="header">
-            <h3>Ordine</h3>
+                [style.height]="'calc((var(--table-height) / ' + Math.ceil(table.seats.length / 2) + ') - var(--margin))'"
+                [style.backgroundColor]="getSeatColor(i)"
+                [style.borderColor]="getSeatColor(i)"
+              ></div>
+            </ng-container>
           </div>
 
-          <div class="content">
-            <div class="row" *ngFor="let plate of plates">
-              <div class="info">
-                <h4>{{ plate.name }}</h4>
+          <!-- Tavolo -->
+          <div class="table"></div>
 
-                <ion-button
-                  *ngIf="plate.status === 'New order'"
-                  (click)="plate.status = 'Sent to kitchen'"
-                  [disabled]="!edit"
+          <!-- Posti a destra -->
+          <div class="seats">
+            <ng-container *ngFor="let groupId of table.seats; let i = index">
+              <div
+                *ngIf="i % 2 !== 0"
+                (click)="selectSeat(i)"
 
-                  color="light"
-                  size="small"
-                  shape="round"
-                >Invia alla cucina</ion-button>
+                class="seat"
+                [class.clickable]="edit"
 
-                <ion-button
-                  *ngIf="plate.status === 'Sent to kitchen'"
-                  (click)="plate.status = 'Delivered to table'"
-                  [disabled]="!edit"
+                [style.height]="'calc((var(--table-height) / ' + Math.ceil(table.seats.length / 2) + ') - var(--margin))'"
+                [style.backgroundColor]="getSeatColor(i)"
+                [style.borderColor]="getSeatColor(i)"
+              ></div>
+            </ng-container>
+          </div>
+        </div>
 
-                  color="light"
-                  size="small"
-                  shape="round"
-                >Consegnato</ion-button>
-              </div>
+        <!-- Ordini -->
+        <div class="slotted">
+          <div class="box">
+            <div class="header">
+              <h3>Ordine</h3>
+            </div>
 
-              <span>{{ plate.status === 'New order' ? 'Nuovo ordine' : (plate.status == 'Sent to kitchen' ? 'Inviato alla cucina' : 'Consegnato al tavolo') }}</span>
+            <div class="content" [class.message]="selectedGroup == undefined">
+              <ng-container *ngIf="selectedGroup != undefined">
+                <div class="row" *ngFor="let plate of plates">
+                  <div class="info">
+                    <h4>{{ plate.plate.name }}</h4>
+  
+                    <ion-button
+                      *ngIf="plate.info.status === 'new'"
+                      (click)="plate.info.status = 'sent'; saveOrder(plate.order);"
+                      [disabled]="!edit"
+  
+                      color="light"
+                      size="small"
+                      shape="round"
+                    >Invia alla cucina</ion-button>
+  
+                    <ion-button
+                      *ngIf="plate.info.status === 'sent'"
+                      (click)="plate.info.status = 'delivered'; saveOrder(plate.order);"
+                      [disabled]="!edit"
+  
+                      color="light"
+                      size="small"
+                      shape="round"
+                    >Consegnato</ion-button>
+                  </div>
+  
+                  <span>{{ plate.info.status === 'new' ? 'Nuovo ordine' : (plate.info.status == 'sent' ? 'Inviato alla cucina' : 'Consegnato al tavolo') }}</span>
+  
+                  <textarea
+                    [(ngModel)]="plate.info.notes"
+                    [autogrow]="true"
+                    [hide]="!edit"
+  
+                    [rows]="1"
+                    [readonly]="!edit"
+                    [placeholder]="'Inserisci le note qui...'"
+                    [style.cursor]="edit ? 'default' : 'unset'"
 
-              <textarea
-                [(ngModel)]="plate.notes"
-                [autogrow]="edit"
-                [hide]="!edit"
+                    (blur)="saveOrder(plate.order);"
+                  ></textarea>
+                </div>
+              </ng-container>
 
-                [rows]="1"
-                [readonly]="!edit"
-                [placeholder]="'Inserisci le note qui...'"
-                [style.cursor]="edit ? 'default' : 'unset'"
-              ></textarea>
+              <ng-container *ngIf="selectedGroup == undefined">
+                <span>Seleziona un gruppo per continuare</span>
+              </ng-container>
             </div>
           </div>
         </div>
-      </div>
+      </ng-container>
     </div>
   </div>
 
@@ -117,9 +127,9 @@
   </div>
 
   <div part="slider-content">
-    <div class="group" [class.selected]="group.id === selectedGroup?.id" (click)="selectGroup(group)" [class.clickable]="!edit" *ngFor="let group of groups">
-      <div class="color-box" [class.clickable]="edit" (click)="openColorPicker(group)" [style]="'background-color: ' + group.color + ';'"></div>
-      <input type="text" [(value)]="group.name" [readonly]="!edit">
+    <div class="group" [class.selected]="group.id === selectedGroup?.id" (click)="selectGroup(group)" [class.clickable]="!edit" *ngFor="let group of (table?.groups || [])">
+      <div class="color-box" [class.clickable]="edit" (click)="setGroupColor(group)" [style]="'background-color: ' + group.color + ';'"></div>
+      <input type="text" [(ngModel)]="group.name" [readonly]="!edit" (blur)="saveGroup(group)">
     </div>
   </div>
 </dedalo-bottom-slider>
