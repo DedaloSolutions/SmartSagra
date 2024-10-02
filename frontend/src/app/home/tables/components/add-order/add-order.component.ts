@@ -1,9 +1,12 @@
-import { Component, OnInit } from '@angular/core';
-import { ModalController } from '@ionic/angular';
+import { Component } from '@angular/core';
+import { ModalController, ToastController } from '@ionic/angular';
+import { Order } from 'src/models';
+import { LanguageService, RestException, UserService } from 'src/providers';
 
-interface SimpleOrder {
+interface PendingOrder {
   id: number | null,
-  status: 'invalid' | 'waiting' | 'checking' | 'valid'
+  status: 'invalid' | 'waiting' | 'checking' | 'valid',
+  order?: Omit<Order, 'id'>
 }
 
 @Component({
@@ -12,28 +15,61 @@ interface SimpleOrder {
   styleUrls: ['./add-order.component.scss'],
 })
 export class AddOrderComponent {
-  orders: SimpleOrder[] = [{ id: null, status: 'waiting' }];
+  orders: PendingOrder[] = [{ id: null, status: 'waiting' }];
 
-  constructor(public modalCtrl: ModalController) { }
+  constructor(private toast: ToastController,
+              public modalCtrl: ModalController,
+              public language: LanguageService,
+              private user: UserService) { }
 
 
   /**
    * Controlla se il codice di un'ordine è valido
-   * @param order L'ordine da controllare
+   * @param pendingOrder L'ordine da controllare
    */
-  async check(order: SimpleOrder) {
+  async check(pendingOrder: PendingOrder) {
     // Se sto già controllando, ignoro la funzione
-    if(order.status === 'checking')
+    if(pendingOrder.status === 'checking')
       return;
 
     // Aggiorno il flag
-    order.status = 'checking';
+    pendingOrder.status = 'checking';
 
-    // TODO: Eseguo la richiesta per verificare se il codice è corretto
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    // Elimino l'ordine precedentemente caricato, se presente
+    pendingOrder.order = undefined;
 
-    // Imposto il nuovo stato
-    order.status = (Math.random() < 0.5) ? 'valid' : 'invalid';
+    try {
+      // Eseguo la richiesta per ottenere l'ordine
+      const order: Order = await this.user.api('GET', 'order/' + pendingOrder.id);
+
+      // Se nessun gruppo è selezionato, l'ordine è valido
+      if(order.group == undefined) {
+        // Salvo l'ordine e aggiorno lo stato
+        pendingOrder.order = order;
+        pendingOrder.status = 'valid';
+      } else
+        // Aggiorno lo stato
+        pendingOrder.status = 'invalid';
+    } catch (exception) {
+      // Se l'errore è 404
+      if(exception instanceof RestException && exception.message === 'Order not found') {
+        // Aggiorno lo stato
+        pendingOrder.status = 'invalid';
+
+        // Esco dalla funzione
+        return;
+      }
+
+      // Altrimenti mostro un messaggio d'errore
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
   }
 
   /**
@@ -56,10 +92,10 @@ export class AddOrderComponent {
    * Conferma l'aggiunta e chiude il modal
    */
   submit() {
-    // Estrapolo gli id degli ordini
-    const ids = this.orders.filter(({ id }) => id !== null).map(({ id }) => id);
+    // Estrapolo gli ordini
+    const orders = this.orders.filter(({ order }) => order != undefined).map(({ order }) => order) as Order[];
 
     // Chiudo il modal
-    this.modalCtrl.dismiss(ids);
+    this.modalCtrl.dismiss(orders);
   }
 }

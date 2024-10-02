@@ -1,8 +1,9 @@
-import { Component, HostListener, Input, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnInit, QueryList, Renderer2, ViewChild, ViewChildren } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
-import { Table } from 'src/models';
+import { Order, Table } from 'src/models';
 import { AddOrderComponent } from './components/add-order/add-order.component';
 import { LanguageService, RestException, UserService } from 'src/providers';
+import { TableComponent } from './components/table/table.component';
 
 @Component({
   selector: 'app-tables',
@@ -12,8 +13,12 @@ import { LanguageService, RestException, UserService } from 'src/providers';
 export class TablesPage {
   @Input() edit: boolean = false;
 
+  @ViewChildren(TableComponent) tableElements?: QueryList<TableComponent>;
   tables: Table[] = [];
   selectedTable?: Table;
+
+  currentOrders?: Order[];
+
 
   contextOptionsWithoutTable = [
     {
@@ -25,9 +30,9 @@ export class TablesPage {
           const table = await this.user.api('POST', 'table', {
             body: {
               name: 'Nuovo tavolo',
-              seats: 8,
               rotated: false,
-    
+              seats: [null, null, null, null, null, null, null, null],
+
               position: { x: 10, y: 10 },
               size: { width: 200, height: 300 }
             }
@@ -63,7 +68,7 @@ export class TablesPage {
               min: 0,
               name: 'seats',
               label: 'Numero di posti',
-              value: this.selectedTable!.seats
+              value: this.selectedTable!.seats.length
             }
           ],
           buttons: [
@@ -79,7 +84,34 @@ export class TablesPage {
               return;
 
             // Imposto i nuovi posti a sedere
-            this.selectedTable!.seats = Number.parseInt(seats);
+            const arr = this.selectedTable!.seats;
+            const length = Number.parseInt(seats);
+
+            // Se la nuova lunghezza è minore della lunghezza attuale dell'array
+            if(length < arr.length)
+              // Ritaglio l'array
+              arr.splice(length);
+            else if(length > arr.length) {
+              // Altrimenti, se la lunghezza è maggiore della lunghezza attuale dell'array
+              const oldLength = arr.length;
+
+              // Imposto la nuova dimensione e riempio con null
+              arr.length = length;
+              arr.fill(null, oldLength);
+            }
+
+            // Trovo il componente per richiamare ngOnChanges
+            if(this.tableElements != undefined) 
+              for(const tableElement of this.tableElements) {
+                // Se il componente è il corrente
+                if(this.selectedTable!.id === tableElement.id) {
+                  // Aggiorno il componente
+                  tableElement.ngOnChanges();
+
+                  // Esco dal ciclo
+                  break;
+                }
+              }
 
             // Salvo il tavolo
             this.saveTable(this.selectedTable!);
@@ -173,6 +205,7 @@ export class TablesPage {
   constructor(private alert: AlertController,
               private toast: ToastController,
               private modalCtrl: ModalController,
+              private renderer: Renderer2,
               public language: LanguageService,
               private user: UserService) {}
 
@@ -185,6 +218,72 @@ export class TablesPage {
     this.selectedTable = undefined;
   }
 
+
+  async click(table: Table) {
+    // Se nessun ordine è selezionato
+    if(this.currentOrders == undefined) {
+      // Seleziono il tavolo
+      this.selectedTable = table;
+
+      // Esco dalla funzione
+      return;
+    }
+
+
+    // Ottengo il componente
+    let component: TableComponent | undefined = undefined;
+
+    if(this.tableElements == undefined)
+      return;
+
+    for(const tableElement of this.tableElements) {
+      if(tableElement.id === table.id) {
+        component = tableElement;
+        break;
+      }
+    }
+
+    if(component == undefined)
+      return;
+
+    // Verifico se il tavolo è disponibile
+    if(!component.element.nativeElement.classList.contains('clickable'))
+      return;
+
+    try {
+      // Ottengo un colore a caso
+      const colors: string[] = ["rgba(255, 99, 132, 1)", "rgba(54, 162, 235, 1)", "rgba(255, 206, 86, 1)", "rgba(75, 192, 192, 1)", "rgba(153, 102, 255, 1)", "rgba(255, 159, 64, 1)", "rgba(46, 204, 113, 1)", "rgba(52, 152, 219, 1)", "rgba(231, 76, 60, 1)", "rgba(241, 196, 15, 1)"];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+
+      // Eseguo la richiesta per creare il gruppo
+      await this.user.api('POST', 'group', {
+        body: {
+          name: 'Nuovo gruppo',
+          color,
+          ordersId: this.currentOrders.map(({ id }) => id),
+          tableId: table.id
+        }
+      });
+
+      // Rimuovo tutte le classi ai tavoli
+      for(const tableElement of this.tableElements) {
+        this.renderer.removeClass(tableElement.element.nativeElement, 'disabled');
+        this.renderer.removeClass(tableElement.element.nativeElement, 'clickable');
+      }
+
+      // Rimuovo l'ordine corrente
+      this.currentOrders = undefined;
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
 
   async saveTable(table: Table) {
     try {
@@ -214,8 +313,39 @@ export class TablesPage {
     });
 
     modal.onDidDismiss().then(
-      ({ data }: { data?: number[] }) => {
-        // TODO
+      ({ data: orders }: { data?: Order[] }) => {
+        // Se gli ordini non sono specificati
+        if(orders == undefined)
+          // Esco dalla funzione
+          return;
+
+        // Dichiaro l'id del coperto
+        const idPlace = 1;
+
+        // Conto quanti coperti sono presenti in tutti gli ordini
+        const nPeople = orders.reduce(
+          (sum, order) => {
+            return sum + (order.plates.find(({ id }) => id === idPlace)?.amount || 0);
+          },
+        0);
+
+        // Per ogni tavolo
+        if(this.tableElements == undefined)
+          return;
+
+        for(const tableElement of this.tableElements) {
+          const availableSeats = tableElement.seats.length - tableElement.occupatedSeats;
+
+          if(nPeople > availableSeats)
+            // Non disponibile
+            this.renderer.addClass(tableElement.element.nativeElement, 'disabled');
+          else
+            // Disponibile
+            this.renderer.addClass(tableElement.element.nativeElement, 'clickable');
+        }
+
+        // Imposto gli ordini nella variabile globale
+        this.currentOrders = orders;
       }
     )
 

@@ -11,10 +11,7 @@ import { ColorPickerComponent } from './components/color-picker/color-picker.com
 export class TablePage {
   seats: number = 15;
 
-  groups: Group[] = [
-    { id: 1, name: 'Gruppo 1', color: 'rgba(160, 196, 255, 1)', seats: [0, 2] },
-    { id: 2, name: 'Gruppo 2', color: 'rgba(255, 214, 165, 1)', seats: [] },
-  ]
+  groups: Group[] = [];
   selectedGroup?: Group;
 
   plates: Array<{ id: number, name: string, status: 'New order' | 'Sent to kitchen' | 'Delivered to table', notes: string }> = [
@@ -100,13 +97,5 @@ export class TablePage {
     })
 
     await popover.present();
-  }
-
-
-  value: boolean = false;
-
-  test(event: boolean) {
-    console.log(event);
-    this.value = event;
   }
 }

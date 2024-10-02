@@ -22,6 +22,7 @@ export class UserService {
 
   public socket?: Socket;
 
+  public readonly placeId: number = 1;
   public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] };
   public categories: Category[] = [];
   public plates: Plate[] = [];

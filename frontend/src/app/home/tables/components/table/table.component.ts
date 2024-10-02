@@ -1,4 +1,6 @@
 import { Component, ElementRef, Input, OnChanges, Renderer2, SimpleChanges, ViewChild } from '@angular/core';
+import { Group, Order } from 'src/models';
+import { UserService } from 'src/providers';
 
 @Component({
   selector: 'dedalo-table',
@@ -6,41 +8,52 @@ import { Component, ElementRef, Input, OnChanges, Renderer2, SimpleChanges, View
   styleUrls: ['./table.component.scss']
 })
 export class TableComponent implements OnChanges {
+  @Input({ required: true }) id!: number;
   @Input({ required: true }) name!: string;
-  @Input({ required: true }) seats!: number;
   @Input({ required: true }) rotated!: boolean;
+  @Input({ required: true }) seats!: Array<number | null>;
+  @Input({ required: true }) groups?: Group[];
 
+  constructor(public element: ElementRef,
+              private renderer: Renderer2,
+              private user: UserService) { }
 
-  constructor(private element: ElementRef,
-              private renderer: Renderer2) { }
+  ngOnChanges(): void {
+    // Aggiorno la proprietà CSS per i posti a sedere
+    this.element.nativeElement.style.setProperty('--seats', (this.seats.length) + (this.seats.length % 2 === 0 ? 0 : 1));
 
-  ngOnChanges(changes: SimpleChanges): void {
-    const { seats, rotated } = changes;
-
-    // Se seats è stato modificato, aggiorno la proprietà CSS
-    if(seats != undefined)
-      this.element.nativeElement.style.setProperty('--seats', (this.seats) + (this.seats % 2 === 0 ? 0 : 1));
-
-    // Se rotated è stato modificato, aggiorno la classe CSS
-    if(rotated != undefined) {
-      if(this.rotated)
-        this.renderer.addClass(this.element.nativeElement, 'rotated');
-      else
-        this.renderer.removeClass(this.element.nativeElement, 'rotated');
-    }
+    // Aggiorno la classe CSS per la rotazione
+    if(this.rotated)
+      this.renderer.addClass(this.element.nativeElement, 'rotated');
+    else
+      this.renderer.removeClass(this.element.nativeElement, 'rotated');
   }
 
 
-  getSeats(mode: 'even' | 'odd') {
-    const seats: number[] = [];
+  get occupatedSeats(): number {
+    if(this.groups == undefined)
+      return Number.NaN;
 
-    for(let i=0; i<this.seats; i++) {
-      if((mode === 'even' && i%2 === 0) || (mode === 'odd' && i%2 !== 0))
-        continue;
+    // Ottengo tutti gli ordini
+    const orders = this.groups.reduce(
+      (arr, group) => {
+        return [ ...arr, ...group.orders ];
+      },
+    [] as Order[]);
 
-      seats.push(i);
-    }
+    // Conto quanti coperti sono presenti
+    const nPeople = orders.reduce(
+      (sum, order) => {
+        return sum + (order.plates.find(({ id }) => id === this.user.placeId)?.amount || 0);
+      },
+    0);
 
-    return seats;
+    // Restituisco il numero di persone
+    return nPeople;
+  }
+
+  getSeats(): boolean[] {
+    const occupatedSeats = this.occupatedSeats;
+    return Array.from({ length: this.seats.length }).map((_, i) => i < occupatedSeats);
   }
 }

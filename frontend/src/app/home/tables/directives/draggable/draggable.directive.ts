@@ -11,6 +11,7 @@ export class DraggableDirective {
   private enabled: boolean = false;
   private isDragging: boolean = false;
   private start: { x: number, y: number } = { x: 0, y: 0 };
+  private offset: { x: number, y: number } = { x: 0, y: 0 };
 
   constructor(private element: ElementRef,
               private renderer: Renderer2) { }
@@ -49,7 +50,8 @@ export class DraggableDirective {
     const top = Number.parseInt(style.top);
 
     // Imposto le coordinate di partenza dello spostamento
-    this.start = { x: x - left, y: y - top };
+    this.start = { x, y };
+    this.offset = { x: left, y: top };
 
     // Sollevo l'evento
     this.startDrag.emit();
@@ -65,8 +67,8 @@ export class DraggableDirective {
     const elementRect = this.element.nativeElement.getBoundingClientRect();
 
     // Calcolo la nuova posizione dell'elemento
-    let left = currentX - this.start.x;
-    let top = currentY - this.start.y;
+    let left = currentX - (this.start.x - this.offset.x);
+    let top = currentY - (this.start.y - this.offset.y);
 
     // Mi assicuro che la coordinata x sia positivo e non faccia fuoriuscire l'elemento dal suo contenitore
     if(left < 0) {
@@ -90,7 +92,7 @@ export class DraggableDirective {
     this.move.emit({ x: left, y: top });
   }
 
-  private stopDragging() {
+  private stopDragging(x: number, y: number) {
     // Verifico di essere in modalità spostamento
     if(!this.isDragging)
       return;
@@ -98,8 +100,17 @@ export class DraggableDirective {
     // Imposto la flag sullo spostamento a false
     this.isDragging = false;
 
-    // Sollevo l'evento
-    this.endDrag.emit();
+
+    // Calcolo i valori assoluti di quanto le coordinate si siano spostate
+    const deltaX = Math.abs(this.start.x - x);
+    const deltaY = Math.abs(this.start.y - y);
+
+    // Verifico se almeno una delle due coordinate esce dalla soglia
+    const threshold: number = 10;
+
+    if(deltaX > threshold || deltaY > threshold) 
+      // Sollevo l'evento
+      this.endDrag.emit();
   }
 
 
@@ -134,13 +145,14 @@ export class DraggableDirective {
   }
 
 
-  @HostListener('document:mouseup')
-  onMouseUp(): void {
-    this.stopDragging();
+  @HostListener('document:mouseup', ['$event'])
+  onMouseUp(event: MouseEvent): void {
+    this.stopDragging(event.clientX, event.clientY);
   }
 
-  @HostListener('document:touchend')
-  onTouchEnd(): void {
-    this.stopDragging();
+  @HostListener('document:touchend', ['$event'])
+  onTouchEnd(event: TouchEvent): void {
+    const touch = event.touches[0];
+    this.stopDragging(touch.clientX, touch.clientY);
   }
 }
