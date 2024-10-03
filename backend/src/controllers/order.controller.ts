@@ -25,7 +25,11 @@ export default class OrderController {
             // Ottengo gli ordini
             const orders = await Order.find({
                 ...(page == undefined ? {} : { take: 50, skip: page * 50 }),
-                relations: ['plates', 'group']
+                relations: ['plates', 'group'],
+                where: {
+                    // Ottengo solo gli ordini che riguardano l'utente che effettua la richiesta
+                    ...(res.locals.session?.user?.roleName === 'User' ? { userId: res.locals.session?.userId } : {})
+                }
             });
 
             // Restituisco gli ordini
@@ -55,7 +59,11 @@ export default class OrderController {
             // Ottengo l'ordine
             const order = await Order.findOne({
                 relations: ['plates', 'group'],
-                where: { id }
+                where: {
+                    id,
+                    // Ottengo solo gli ordini che riguardano l'utente che effettua la richiesta
+                    ...(res.locals.session?.user?.roleName === 'User' ? { userId: res.locals.session?.userId } : {})
+                }
             });
 
             // Mi assicuro di averlo trovato
@@ -107,6 +115,7 @@ export default class OrderController {
 
             // Inizializzo l'ordine
             const order = new Order();
+            order.user = res.locals.session!.user;
             order.plates = plates.map(
                 ({ id: plateId, amount, info }) => {
                     const plate = new PlateAmount();
@@ -182,8 +191,12 @@ export default class OrderController {
 
             // Ottengo l'ordine
             const order = await Order.findOne({
-                relations: ['plates', 'group'],
-                where: { id }
+                relations: ['plates', 'group', 'group.table', 'group.table.users'],
+                where: {
+                    id,
+                    // Se la richiesta viene da un Cameriere, ottengo solo gli ordini associati al cameriere
+                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { group: { table: { users: res.locals.session!.user } } } : {})
+                }
             });
 
             // Mi assicuro di averlo trovato

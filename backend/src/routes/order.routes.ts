@@ -1,14 +1,14 @@
 import { Router } from "express";
 import { OrderController } from "../controllers";
-import { verifyToken } from "../middlewares";
+import { verifyRole, verifyToken } from "../middlewares";
 
 const router = Router();
 
-router.get('/list', OrderController.getList);
-router.get('/list/:page', OrderController.getList);
-router.get('/:id', OrderController.get);
-router.post('/', OrderController.insert);
-router.patch('/:id', OrderController.update);
-router.delete('/:id', OrderController.delete);
+router.get('/list', verifyToken('accessToken'), verifyRole('User'), OrderController.getList);
+router.get('/list/:page', verifyToken('accessToken'), verifyRole('User'), OrderController.getList);
+router.get('/:id', verifyToken('accessToken'), verifyRole('User', 'Receptionist'), OrderController.get);
+router.post('/', verifyToken('accessToken'), verifyRole('User', 'Cashier'), OrderController.insert);
+router.patch('/:id', verifyToken('accessToken'), verifyRole('Waiter'), OrderController.update);
+// router.delete('/:id', verifyToken('accessToken'), OrderController.delete);
 
 export default router;

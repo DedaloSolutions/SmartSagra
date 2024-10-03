@@ -100,6 +100,7 @@ export default class GroupController {
     
             // Verifico che tutti gli ordini esistano
             const ordersFromDatabase = (ordersId.length === 0) ? [] : await Order.find({
+                relations: ['plates'],
                 where: ordersId.map(id => ({ id }))
             });
     
@@ -142,12 +143,16 @@ export default class GroupController {
     
             // Ottengo il gruppo
             const group = await Group.findOne({
-                relations: ['orders', 'table'],
-                where: { id }
+                relations: ['orders', 'table', 'table.users'],
+                where: {
+                    id,
+                    // Se la richiesta proviene da un cameriere, verifico che sia un gruppo associato al suo tavolo
+                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { table: { users: res.locals.session!.user }} : {})
+                }
             });
     
             // Verifico di averlo trovato
-            if (!group)
+            if(group == undefined)
                 throw new RestException('Group not found', undefined, 404);
     
             // Estrapolo il body
@@ -194,6 +199,7 @@ export default class GroupController {
     
                     // Verifico che gli ordini esistano
                     const ordersFromDatabase = (ordersId.length === 0) ? [] : await Order.find({
+                        relations: ['plates'],
                         where: ordersId.map(id => ({ id }))
                     });
     
@@ -248,7 +254,12 @@ export default class GroupController {
 
             // Ottengo il gruppo
             const group = await Group.findOne({
-                where: { id }
+                relations: ['table', 'table.users'],
+                where: {
+                    id,
+                    // Se la richiesta proviene da un cameriere, verifico che sia un gruppo associato al suo tavolo
+                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { table: { users: res.locals.session!.user }} : {})
+                }
             });
 
             // Verifico di averlo trovato

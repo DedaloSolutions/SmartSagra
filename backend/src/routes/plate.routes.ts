@@ -1,14 +1,14 @@
 import { Router } from "express";
 import { PlateController } from "../controllers";
-import { parseMultipart, verifyToken } from "../middlewares";
+import { parseMultipart, verifyRole, verifyToken } from "../middlewares";
 
 const router = Router();
 
-router.get('/list', PlateController.getList);
-router.get('/list/:page', PlateController.getList);
-router.get('/:id', PlateController.get);
-router.post('/', parseMultipart, PlateController.insert);
-router.patch('/:id', parseMultipart, PlateController.update);
-router.delete('/:id', PlateController.delete);
+router.get('/list', verifyToken('accessToken'), PlateController.getList);
+router.get('/list/:page', verifyToken('accessToken'), PlateController.getList);
+router.get('/:id', verifyToken('accessToken'), PlateController.get);
+router.post('/', parseMultipart, verifyToken('accessToken'), verifyRole('Cashier'), PlateController.insert);
+router.patch('/:id', parseMultipart, verifyToken('accessToken'), verifyRole('Cashier'), PlateController.update);
+router.delete('/:id', verifyToken('accessToken'), verifyRole('Cashier'), PlateController.delete);
 
 export default router;

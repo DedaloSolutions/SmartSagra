@@ -1,6 +1,7 @@
 import { BaseEntity, Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import PlateAmount from "./plate-amount.model";
 import Group from "./group.model";
+import User from "./user.model";
 
 @Entity()
 export default class Order extends BaseEntity {
@@ -15,6 +16,14 @@ export default class Order extends BaseEntity {
 
     @OneToMany(() => PlateAmount, (plate) => plate.order)
     plates: PlateAmount[];
+
+
+    @Column()
+    userId: number;
+
+    @ManyToOne(() => User)
+    @JoinColumn({ name: 'userId' })
+    user: User;
 
 
     @Column({ nullable: true, default: null })

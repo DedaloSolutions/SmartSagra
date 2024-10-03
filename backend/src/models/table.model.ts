@@ -1,5 +1,6 @@
-import { BaseEntity, Column, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { BaseEntity, Column, DeleteDateColumn, Entity, JoinTable, ManyToMany, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import Group from "./group.model";
+import User from "./user.model";
 
 @Entity()
 export default class Table extends BaseEntity {
@@ -36,6 +37,10 @@ export default class Table extends BaseEntity {
 
     @OneToMany(() => Group, (group) => group.table)
     groups: Group[];
+
+    @ManyToMany(() => User)
+    @JoinTable({ name: 'fk_waiter_table' })
+    users: User[];
 
 
     toJSON() {
