@@ -7,7 +7,7 @@
   <h3 class="center" *ngIf="currentOrders != undefined">{{ language.get('Select a table') }}</h3>
 
   <!-- Tasto modifica -->
-  <ion-button fill="clear" *ngIf="currentOrders == undefined" (click)="edit = !edit">
+  <ion-button fill="clear" *ngIf="user.data?.user?.role === 'Administrator' && currentOrders == undefined" (click)="edit = !edit">
     <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
   </ion-button>
 

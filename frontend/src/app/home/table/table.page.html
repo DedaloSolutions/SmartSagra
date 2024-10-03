@@ -4,8 +4,13 @@
     <!-- Intestazione -->
     <div id="header">
       <!-- Tasto menu -->
-      <ion-menu-button mode="md"></ion-menu-button>
+      <ion-menu-button *ngIf="user.data?.user?.role !== 'Administrator'" mode="md"></ion-menu-button>
       
+      <!-- Tasto indietro -->
+      <ion-button *ngIf="user.data?.user?.role === 'Administrator'" color="dark" fill="clear" routerLink="/home/tables">
+        <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+      </ion-button>
+
       <!-- Intestazione -->
       <h3>{{ table?.name || '' }}</h3>
 
@@ -128,7 +133,7 @@
     </div>
   </div>
 
-  <div part="slider-header" *ngIf="table != undefined" swipe (previous)="changeGroup('previous')" (next)="changeGroup('next')">
+  <div part="slider-header" swipe (previous)="changeGroup('previous')" (next)="changeGroup('next')">
     <h3>{{ selectedGroup == undefined ? this.language.get('Groups') : selectedGroup.name }}</h3>
     
     <ion-button fill="clear" shape="round" (click)="edit = !edit;" (mouseup)="$event.stopPropagation();" (mousedown)="$event.stopPropagation();">

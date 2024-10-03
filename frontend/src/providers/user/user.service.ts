@@ -73,6 +73,9 @@ export class UserService {
     if(this.data.user.role === 'Waiter')
       return '/home/table/' + this.tables[0].id;
 
+    if(this.data.user.role === 'Administrator')
+      return '/home/users';
+
     return '/home';
   }
 
@@ -159,8 +162,8 @@ export class UserService {
   private async postLogin(): Promise<void> {
     this.plates = await this.api('GET', 'plate/list');
 
-    // Se l'utente è un cassiere
-    if(this.data!.user.role === 'Cashier')
+    // Se l'utente è un cassiere o un'amministratore
+    if(['Cashier', 'Administrator'].includes(this.data!.user.role))
       this.categories = await this.api('GET', 'category/list');
       
     // Se l'utente è un cameriere

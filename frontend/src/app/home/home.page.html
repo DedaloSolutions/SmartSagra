@@ -17,6 +17,7 @@
 
             <!-- Opzioni -->
             <div class="options">
+                <!-- Ordini e ordini precedenti -->
                 <ng-container *ngIf="user.data?.user?.role === 'User'">
                     <!-- Ordina -->
                     <div class="option" routerLink="/home">
@@ -31,14 +32,20 @@
                     </div>
                 </ng-container>
 
+                <!-- Gestione utenti -->
+                <div *ngIf="user.data?.user?.role === 'Administrator'" class="option" routerLink="/home/users">
+                    <ion-icon name="people-outline"></ion-icon>
+                    <span>{{ language.get('Manage users') }}</span>
+                </div>
+
                 <!-- Cassa -->
-                <div *ngIf="user.data?.user?.role === 'Cashier'" class="option" routerLink="/home/cash-register">
+                <div *ngIf="['Cashier', 'Administrator'].includes(user.data?.user?.role || 'User')" class="option" routerLink="/home/cash-register">
                     <ion-icon name="cash-outline"></ion-icon>
                     <span>{{ language.get('Cash register') }}</span>
                 </div>
 
                 <!-- Gestione Tavoli -->
-                <div *ngIf="user.data?.user?.role === 'Receptionist'" class="option" routerLink="/home/tables">
+                <div *ngIf="['Receptionist', 'Administrator'].includes(user.data?.user?.role || 'User')" class="option" routerLink="/home/tables">
                     <ion-icon name="star-outline"></ion-icon>
                     <span>{{ language.get('Manage tables') }}</span>
                 </div>
@@ -55,13 +62,13 @@
                 <!-- Cambia password -->
                 <div class="option last">
                     <ion-icon name="key-outline"></ion-icon>
-                    <span>Cambia password</span>
+                    <span>{{ language.get('Change password') }}</span>
                 </div>
 
                 <!-- Logout -->
                 <div class="option" (click)="user.logout()">
                     <ion-icon name="log-out-outline"></ion-icon>
-                    <span>Esci</span>
+                    <span>{{ language.get('Logout') }}</span>
                 </div>
             </div>
         </div>

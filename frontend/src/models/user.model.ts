@@ -1,4 +1,4 @@
-type Roles = 'User' | 'Waiter' | 'Cashier' | 'Receptionist';
+type Roles = 'User' | 'Waiter' | 'Cashier' | 'Receptionist' | 'Administrator';
 
 export default interface User<T extends Roles = Roles> {
     id: number,

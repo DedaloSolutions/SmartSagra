@@ -28,7 +28,7 @@ export class TablePage {
   
   ngOnInit(): void {
     this.route.paramMap.subscribe(
-      (params) => {
+      async (params) => {
         // Ripulisco il gruppo selezionato
         this.selectedGroup = undefined;
 
@@ -48,11 +48,31 @@ export class TablePage {
         // Converto l'id
         const id = Number.parseInt(idStr);
 
-        // Ottengo il tavolo
-        this.table = this.user?.tables.find((table) => table.id === id)!;
+        if(this.user.data?.user?.role === 'Administrator')
+          try {
+            // Ottengo il tavolo
+            this.table = await this.user.api('GET', 'table/' + id);
+          } catch (exception) {
+            // Ignoro nel caso fosse un 404
+            if(exception instanceof RestException && exception.message === 'Table not found')
+              return;
+
+            // Creo un toast di errore
+            const toast = await this.toast.create({
+              message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+              duration: 1500,
+              color: 'danger'
+            });
+
+            await toast.present();
+          }
+        else
+          // Ottengo il tavolo
+          this.table = await this.user.api('GET', 'table/' + id);
       }
     );
   }
+
 
   changeGroup(direction: 'previous' | 'next') {
     // Verifico che il tavolo sia presente

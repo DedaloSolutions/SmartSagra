@@ -4,6 +4,7 @@ import { Group, Order, Table } from 'src/models';
 import { AddOrderComponent } from './components/add-order/add-order.component';
 import { LanguageService, RestException, UserService } from 'src/providers';
 import { TableComponent } from './components/table/table.component';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-tables',
@@ -55,6 +56,15 @@ export class TablesPage {
   ]
 
   contextOptionsWithTable = [
+    ...(this.user.data?.user?.role !== 'Administrator' ? [] : [
+      {
+        text: this.language.get('Open table'),
+        icon: 'open',
+        callback: () => {
+          this.router.navigate(['home', 'table', this.selectedTable!.id]);
+        }
+      }
+    ]),
     { 
       text: this.language.get('Set seats'),
       icon: 'build',
@@ -206,8 +216,9 @@ export class TablesPage {
               private toast: ToastController,
               private modalCtrl: ModalController,
               private renderer: Renderer2,
+              private router: Router,
               public language: LanguageService,
-              private user: UserService) {}
+              public user: UserService) {}
 
   async ionViewWillEnter() {
     this.tables = await this.user.api('GET', 'table/list');

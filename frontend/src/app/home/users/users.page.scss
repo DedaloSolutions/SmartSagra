@@ -1,0 +1,42 @@
+:host {
+    > #header {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+
+        width: 100%;
+        height: 56px;
+
+        background-color: var(--ion-color-primary);
+        color: var(--ion-color-primary-contrast);
+
+        > h3 {
+            margin: 0 auto 0 0;
+
+            @media screen and (min-width: 1200px) {
+                margin-left: 12px;
+            }
+        }
+    }
+
+    > #content {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 100%;
+        height: calc(100% - 56px);
+
+        > .box {
+            width: 80%;
+            height: 85%;
+
+            background-color: var(--ion-color-primary);
+            color: var(--ion-color-primary-contrast);
+
+            border-radius: 16px;
+
+            overflow-y: auto;
+        }
+    }
+}

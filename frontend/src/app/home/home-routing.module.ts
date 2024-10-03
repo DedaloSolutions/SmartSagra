@@ -43,6 +43,11 @@ const routes: Routes = [
         loadChildren: () => import('./cash-register/cash-register.module').then( m => m.CashRegisterPageModule),
         canActivate: [ LoggedGuard('Cashier', 'Administrator') ]
       },
+      {
+        path: 'users',
+        loadChildren: () => import('./users/users.module').then( m => m.UsersPageModule),
+        canActivate: [ LoggedGuard('Administrator') ]
+      },
     ]
   },
 ];

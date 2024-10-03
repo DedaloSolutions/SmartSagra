@@ -29,7 +29,11 @@
                 }
 
                 > ion-button {
-                    color: var(--ion-color-primary-contrast);
+                    --color: var(--ion-color-primary-contrast);
+
+                    &:nth-child(1) {
+                        font-size: 1.2em;
+                    }
                 }
             }
 
