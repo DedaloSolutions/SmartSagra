@@ -27,6 +27,10 @@
                         margin-left: 12px;
                     }
                 }
+
+                > ion-button {
+                    color: var(--ion-color-primary-contrast);
+                }
             }
 
             > #slots {

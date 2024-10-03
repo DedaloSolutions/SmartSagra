@@ -13,6 +13,7 @@ import { CheckboxComponent } from './components/checkbox/checkbox.component';
 
 import { AutogrowDirective } from './directives/autogrow/autogrow.directive';
 import { HideDirective } from './directives/hide/hide.directive';
+import { SwipeDirective } from './directives/swipe/swipe.directive';
 
 @NgModule({
   imports: [
@@ -28,7 +29,8 @@ import { HideDirective } from './directives/hide/hide.directive';
     CheckboxComponent,
 
     AutogrowDirective,
-    HideDirective
+    HideDirective,
+    SwipeDirective
   ]
 })
 export class TablePageModule {}

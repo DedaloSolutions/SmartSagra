@@ -54,6 +54,23 @@ export class TablePage {
     );
   }
 
+  changeGroup(direction: 'previous' | 'next') {
+    // Verifico che il tavolo sia presente
+    if(this.table == undefined)
+      return;
+
+    // Ottengo l'indice del gruppo corrente
+    let index = this.table.groups.findIndex((group) => group.id === this.selectedGroup?.id);
+
+    // Aggiorno l'indice secondo la direzione
+    if(direction === 'previous')
+        index = (index - 1 + this.table.groups.length) % this.table.groups.length;
+    else
+        index = (index + 1) % this.table.groups.length;
+    
+    // Ottengo il gruppo e aggiorno il gruppo selezionato
+    this.selectedGroup = this.table.groups[index];
+}
 
   selectGroup(group: Group) {
     // Controllo di non essere in modalità modifica
