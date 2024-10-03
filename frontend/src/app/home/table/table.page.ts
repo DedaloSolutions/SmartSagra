@@ -23,7 +23,7 @@ export class TablePage {
   constructor(private popover: PopoverController,
               private toast: ToastController,
               private route: ActivatedRoute,
-              private language: LanguageService,
+              public language: LanguageService,
               public user: UserService) { }
   
   ngOnInit(): void {

@@ -34,6 +34,10 @@
         "Remove the picture": "Elimina",
         "Profile edited successfully": "Profilo aggiornato con successo",
 
+        "Do you really want to logout?": "Sei sicuro di voler disconnetterti?",
+        "No": "No",
+        "Yes": "Si",
+
         "Order": "Ordina",
         "Menu": "Menù",
         "Homemade dishes prepared with love. Local ingredients.": "Piatti fatti in casa preparati con amore. Ingredienti del posto.",
@@ -60,11 +64,35 @@
         "Rotate": "Ruota",
         "Rename": "Rinomina",
         "Delete": "Elimina",
-        
-        "Do you really want to logout?": "Sei sicuro di voler disconnetterti?",
-        "No": "No",
-        "Yes": "Si",
 
+        "Add order": "Aggiungi ordine",
+        "Below you will find an": "Di seguito trovi un",
+        "input field": "campo di inserimento",
+        "where you can enter the": "dove potrai inserire il",
+        "order identification code": "codice identificativo dell’ordine",
+        "This code is located on the": "Questo codice si trova sul",
+        "back of the customer's receipt": "retro dello scontrino fiscale del cliente",
+        "If you have multiple receipts, you can enter them all:": "Se hai più scontrini, puoi inserirli tutti:",
+        "after": "dopo",
+        "filling out": "aver compilato",
+        "the first field": "il primo campo",
+        "a new field will appear": "apparirà automaticamente un nuovo campo",
+        "automatically to enter another code.": "per inserire un altro codice.",
+        "Continue entering codes until you have added all your receipts.": "Continua a inserire i codici fino a quando avrai aggiunto tutti i tuoi scontrini.", 
+        "Order number": "Numero ordine",
+        "Add": "Aggiungi",
+
+        "Table not found": "Tavolo non trovato",
+        "Order ": "Ordine",
+        "Send to kitchen": "Invia alla cucina",
+        "Delivered": "Consegnato",
+        "New": "Nuovo",
+        "Sent to kitchen": "Inviato alla cucina",
+        "Delivered to the table": "Consegnato al tavolo",
+        "Enter notes here": "Inserisci le note qui",
+        "Select a group to continue": "Seleziona un gruppo per continuare",
+        "Groups": "Gruppo",
+        
         "Unknown error, retry again later": "Errore sconosciuto, riprova più tardi"
     }
 }

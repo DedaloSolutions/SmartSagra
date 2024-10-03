@@ -32,6 +32,11 @@ export class AddOrderComponent {
     if(pendingOrder.status === 'checking')
       return;
 
+    if(pendingOrder.id === null) {
+      pendingOrder.status = 'invalid';
+      return;
+    }
+    
     // Aggiorno il flag
     pendingOrder.status = 'checking';
 

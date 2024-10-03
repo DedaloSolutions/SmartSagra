@@ -157,9 +157,12 @@ export class UserService {
    * Effettua le operazioni successive ad un login avvenuto con successo
    */
   private async postLogin(): Promise<void> {
-    this.categories = await this.api('GET', 'category/list');
     this.plates = await this.api('GET', 'plate/list');
 
+    // Se l'utente è un cassiere
+    if(this.data!.user.role === 'Cashier')
+      this.categories = await this.api('GET', 'category/list');
+      
     // Se l'utente è un cameriere
     if(this.data!.user.role === 'Waiter')
       this.tables = await this.api('GET', 'table/list');

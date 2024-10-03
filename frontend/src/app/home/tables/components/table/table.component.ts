@@ -12,7 +12,7 @@ export class TableComponent implements OnChanges {
   @Input({ required: true }) name!: string;
   @Input({ required: true }) rotated!: boolean;
   @Input({ required: true }) seats!: Array<number | null>;
-  @Input({ required: true }) groups?: Group[];
+  @Input({ required: true }) groups!: Group[];
 
   constructor(public element: ElementRef,
               private renderer: Renderer2,

@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, Input, OnInit, QueryList, Renderer2, ViewChild, ViewChildren } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
-import { Order, Table } from 'src/models';
+import { Group, Order, Table } from 'src/models';
 import { AddOrderComponent } from './components/add-order/add-order.component';
 import { LanguageService, RestException, UserService } from 'src/providers';
 import { TableComponent } from './components/table/table.component';
@@ -256,7 +256,7 @@ export class TablesPage {
       const color = colors[Math.floor(Math.random() * colors.length)];
 
       // Eseguo la richiesta per creare il gruppo
-      await this.user.api('POST', 'group', {
+      const group: Group = await this.user.api('POST', 'group', {
         body: {
           name: 'Nuovo gruppo',
           color,
@@ -264,6 +264,9 @@ export class TablesPage {
           tableId: table.id
         }
       });
+
+      // Aggiungo il gruppo al tavolo
+      component.groups.push(group);
 
       // Rimuovo tutte le classi ai tavoli
       for(const tableElement of this.tableElements) {
