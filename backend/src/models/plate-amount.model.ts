@@ -7,6 +7,9 @@ export default class PlateAmount extends BaseEntity {
     @Column()
     amount: number;
 
+    @Column({ type: 'json' })
+    info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }>;
+
 
     @PrimaryColumn()
     orderId: number;
@@ -26,7 +29,8 @@ export default class PlateAmount extends BaseEntity {
     toJSON() {
         return {
             id: this.plateId,
-            amount: this.amount
+            amount: this.amount,
+            info: this.info
         }
     }
 }

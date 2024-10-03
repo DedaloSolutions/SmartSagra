@@ -70,10 +70,10 @@ export default class OrderController {
         }
     }
 
-    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
-            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number }>, groupId?: number };
+            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId?: number };
 
             // Valido il body
             // Plates
@@ -84,7 +84,13 @@ export default class OrderController {
             const invalid = plates.some(
                 (plate) => {
                     return (!('id' in plate) || (Number.isNaN(plate.id) || plate.id < 1)) ||
-                        (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1));
+                        (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1)) ||
+                        (!('info' in plate) || !Array.isArray(plate.info) || plate.info.length !== plate.amount || plate.info.some(
+                            (info) => {
+                                return (!('status' in info) || typeof info.status !== 'string' || !['new', 'sent', 'delivered'].includes(info.status)) ||
+                                       (!('notes' in info) || typeof info.notes !== 'string');
+                            }
+                        ));
                 }
             );
 
@@ -102,10 +108,11 @@ export default class OrderController {
             // Inizializzo l'ordine
             const order = new Order();
             order.plates = plates.map(
-                ({ id: plateId, amount }) => {
+                ({ id: plateId, amount, info }) => {
                     const plate = new PlateAmount();
                     plate.plateId = plateId;
                     plate.amount = amount;
+                    plate.info = info;
                     return plate;
                 }
             );
@@ -157,7 +164,7 @@ export default class OrderController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { plates?: Array<{ id: number, amount: number }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { plates?: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -184,7 +191,7 @@ export default class OrderController {
                 throw new RestException('Order not found', undefined, 404);
 
             // Estrapolo il body
-            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number }>, groupId: number };
+            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId: number };
 
             // Inizializzo una variabile per la transazione
             let transaction: Transaction | undefined = undefined;
@@ -215,7 +222,13 @@ export default class OrderController {
                     const invalid = plates.some(
                         (plate) => {
                             return (!('id' in plate) || (Number.isNaN(plate.id) || plate.id < 1)) ||
-                                (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1));
+                                (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1)) ||
+                                (!('info' in plate) || !Array.isArray(plate.info) || plate.info.length !== plate.amount || plate.info.some(
+                                    (info) => {
+                                        return (!('status' in info) || typeof info.status !== 'string' || !['new', 'sent', 'delivered'].includes(info.status)) ||
+                                            (!('notes' in info) || typeof info.notes !== 'string');
+                                    }
+                                ));
                         }
                     );
 
@@ -241,13 +254,15 @@ export default class OrderController {
                         if(existingPlate != undefined) {
                             // Se esiste già, aggiorno l'ammontare
                             existingPlate.amount = plate.amount;
+                            existingPlate.info = plate.info;
                             await transaction.manager.save(existingPlate);
                         } else {
                             // Altrimenti creo una nuova entità
                             const newPlate = PlateAmount.create({
-                                plateId: plate.id,
-                                orderId: order.id,
                                 amount: plate.amount,
+                                info: plate.info,
+                                plateId: plate.id,
+                                orderId: order.id
                             });
 
                             // Salvo l'entità

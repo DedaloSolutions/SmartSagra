@@ -1,4 +1,5 @@
-import { BaseEntity, Column, DeleteDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { BaseEntity, Column, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import Group from "./group.model";
 
 @Entity()
 export default class Table extends BaseEntity {
@@ -9,10 +10,10 @@ export default class Table extends BaseEntity {
     name: string;
 
     @Column()
-    seats: number;
-
-    @Column()
     rotated: boolean;
+
+    @Column({ type: 'json' })
+    seats: Array<number | null>;
 
 
     @Column()
@@ -33,6 +34,10 @@ export default class Table extends BaseEntity {
     deletedAt: Date;
 
 
+    @OneToMany(() => Group, (group) => group.table)
+    groups: Group[];
+
+
     toJSON() {
         return {
             id: this.id,
@@ -40,7 +45,9 @@ export default class Table extends BaseEntity {
             seats: this.seats,
             rotated: this.rotated,
             position: { x: this.positionX, y: this.positionY },
-            size: { width: this.width, height: this.height }
+            size: { width: this.width, height: this.height },
+
+            groups: (this.groups == undefined) ? undefined : this.groups
         }
     }
 }

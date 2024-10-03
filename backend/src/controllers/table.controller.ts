@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { Session, Table } from '../models';
+import { Group, Session, Table } from '../models';
 
 export default class TableController {
 
@@ -23,7 +23,8 @@ export default class TableController {
 
             // Ottengo i tavoli
             const tables = await Table.find({
-                ...(page === undefined ? {} : { take: 50, skip: page * 50 })
+                ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
+                relations: ['groups', 'groups.orders', 'groups.orders.plates']
             });
 
             // Restituisco i tavoli
@@ -45,10 +46,13 @@ export default class TableController {
                 throw new RestException('Invalid id', undefined, 400);
 
             // Ottengo il tavolo
-            const table = await Table.findOne({ where: { id } });
+            const table = await Table.findOne({
+                relations: ['groups', 'groups.orders'],
+                where: { id }
+            });
 
             // Verifico di aver trovato il tavolo
-            if (!table)
+            if(table == undefined)
                 throw new RestException('Table not found', undefined, 404);
 
             // Restituisco il tavolo
@@ -59,25 +63,33 @@ export default class TableController {
         }
     }
 
-    static insert = async (req: Request & { body: { name: string, seats: number, rotated: boolean, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, rotated: boolean, seats: Array<number | null>, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo i parametri dal body
-            const { name, seats, rotated, position, size } = req.body;
+            const { name, rotated, seats, position, size } = req.body as { name: string, seats: Array<number | null>, rotated: boolean, position: { x: number, y: number }, size: { width: number, height: number } };
     
             // Valido i parametri
-    
             // Nome
             if(name == undefined || name.trim().length === 0)
                 throw new RestException('Invalid name', undefined, 400);
-    
-            // Numero di posti
-            if(!Number.isInteger(seats) || seats <= 0)
-                throw new RestException('Invalid number of seats', undefined, 400);
     
             // Rotazione
             if(typeof rotated !== 'boolean')
                 throw new RestException('Invalid rotated', undefined, 400);
     
+
+            // Posti
+            if(seats == undefined || !Array.isArray(seats) || seats.some(groupId => groupId !== null && (Number.isNaN(groupId) || groupId < 1)))
+                throw new RestException('Invalid status of seats', undefined, 400);
+
+            // Rimuovo i duplicati e i null e cerco i gruppi
+            const groupIds = Array.from(new Set(seats)).filter(groupId => groupId !== null) as number[];
+            const groups = (groupIds.length === 0) ? [] : await Group.find({ where: groupIds.map((id) => ({ id })) });
+    
+            if(groupIds.length !== groups.length)
+                throw new RestException('Invalid status of seats', undefined, 400);
+
+            
             // Posizione
             if(position == undefined || typeof position.x !== 'number' || typeof position.y !== 'number')
                 throw new RestException('Invalid position', undefined, 400);
@@ -95,9 +107,9 @@ export default class TableController {
             // Creo una nuova istanza di Table
             const table = new Table();
             table.name = name;
-            table.seats = seats;
             table.rotated = rotated;
-    
+            table.seats = seats;
+
             // Posizione
             table.positionX = position.x;
             table.positionY = position.y;
@@ -117,7 +129,7 @@ export default class TableController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { name?: string, seats?: number, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, seatsLength?: number, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -135,8 +147,9 @@ export default class TableController {
                 throw new RestException('Table not found', undefined, 404);
 
             // Aggiorno i campi del tavolo con validazione
-            const { name, seats, rotated, position, size } = req.body as { name?: string, seats?: number, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } };
+            const { name, seats, rotated, position, size } = req.body as { name?: string, seats?: Array<number | null>, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } };
 
+            // Nome
             if(name !== undefined) {
                 if(name.trim().length === 0)
                     throw new RestException('Invalid name', undefined, 400);
@@ -144,18 +157,27 @@ export default class TableController {
                 table.name = name;
             }
 
-            if(seats !== undefined) {
-                if(!Number.isInteger(seats) || seats <= 0)
-                    throw new RestException('Invalid number of seats', undefined, 400);
-
-                table.seats = seats;
-            }
-
+            // Rotazione
             if(rotated !== undefined) {
                 if(typeof rotated !== 'boolean')
                     throw new RestException('Invalid rotated value', undefined, 400);
 
                 table.rotated = rotated;
+            }
+
+            // Posti
+            if(seats !== undefined) {
+                if(!Array.isArray(seats) || seats.some(groupId => groupId !== null && (Number.isNaN(groupId) || groupId < 1)))
+                    throw new RestException('Invalid status of seats', undefined, 400);
+
+                // Rimuovo i duplicati e i null e cerco i gruppi
+                const groupIds = Array.from(new Set(seats)).filter(groupId => groupId !== null) as number[];
+                const groups = (groupIds.length === 0) ? [] : await Group.find({ where: groupIds.map((id) => ({ id })) });
+        
+                if(groupIds.length !== groups.length)
+                    throw new RestException('Invalid status of seats', undefined, 400);
+
+                table.seats = seats;
             }
 
             // Posizione
