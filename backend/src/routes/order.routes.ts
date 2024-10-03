@@ -6,9 +6,9 @@ const router = Router();
 
 router.get('/list', verifyToken('accessToken'), verifyRole('User'), OrderController.getList);
 router.get('/list/:page', verifyToken('accessToken'), verifyRole('User'), OrderController.getList);
-router.get('/:id', verifyToken('accessToken'), verifyRole('User', 'Receptionist'), OrderController.get);
-router.post('/', verifyToken('accessToken'), verifyRole('User', 'Cashier'), OrderController.insert);
-router.patch('/:id', verifyToken('accessToken'), verifyRole('Waiter'), OrderController.update);
+router.get('/:id', verifyToken('accessToken'), verifyRole('User', 'Receptionist', 'Administrator'), OrderController.get);
+router.post('/', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'Administrator'), OrderController.insert);
+router.patch('/:id', verifyToken('accessToken'), verifyRole('Waiter', 'Administrator'), OrderController.update);
 // router.delete('/:id', verifyToken('accessToken'), OrderController.delete);
 
 export default router;

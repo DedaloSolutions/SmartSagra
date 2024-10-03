@@ -24,7 +24,10 @@ export default class TableController {
             // Ottengo i tavoli
             const tables = await Table.find({
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
-                relations: ['users', 'groups', 'groups.orders', 'groups.orders.plates'],
+                relations: [
+                    'users',
+                    ...(['Waiter', 'Administrator'].includes(res.locals.session!.user!.roleName) ? ['groups', 'groups.orders', 'groups.orders.plates'] : [])
+                ],
                 where: {
                     // Se la richiesta viene da un Cameriere, ottengo solo i tavoli associati al cameriere
                     ...(res.locals.session?.user?.roleName === 'Waiter' ? { users: res.locals.session!.user } : {})
@@ -51,7 +54,10 @@ export default class TableController {
 
             // Ottengo il tavolo
             const table = await Table.findOne({
-                relations: ['users', 'groups', 'groups.orders'],
+                relations: [
+                    'users',
+                    ...(['Waiter', 'Administrator'].includes(res.locals.session!.user!.roleName) ? ['groups', 'groups.orders', 'groups.orders.plates'] : [])
+                ],
                 where: {
                     id,
                     // Se la richiesta viene da un Cameriere, ottengo solo i tavoli associati al cameriere

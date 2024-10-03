@@ -7,8 +7,8 @@ const router = Router();
 router.get('/list', verifyToken('accessToken'), PlateController.getList);
 router.get('/list/:page', verifyToken('accessToken'), PlateController.getList);
 router.get('/:id', verifyToken('accessToken'), PlateController.get);
-router.post('/', parseMultipart, verifyToken('accessToken'), verifyRole('Cashier'), PlateController.insert);
-router.patch('/:id', parseMultipart, verifyToken('accessToken'), verifyRole('Cashier'), PlateController.update);
-router.delete('/:id', verifyToken('accessToken'), verifyRole('Cashier'), PlateController.delete);
+router.post('/', parseMultipart, verifyToken('accessToken'), verifyRole('Administrator'), PlateController.insert);
+router.patch('/:id', parseMultipart, verifyToken('accessToken'), verifyRole('Administrator'), PlateController.update);
+router.delete('/:id', verifyToken('accessToken'), verifyRole('Administrator'), PlateController.delete);
 
 export default router;
