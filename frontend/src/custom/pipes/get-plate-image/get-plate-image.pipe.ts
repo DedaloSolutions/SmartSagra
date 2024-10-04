@@ -18,7 +18,7 @@ export class GetPlateImagePipe implements PipeTransform {
       GetPlateImagePipe.cache[id] = new BehaviorSubject<string>(defaultUrl);
     
       // Ottengo l'immagine
-      this.user.api('GET', 'user/' + id + '/picture', { blob: true, reject: false }).then(
+      this.user.api('GET', 'plate/' + id + '/picture', { blob: true, reject: false }).then(
         (blob: Blob | null) => {
           // Controllo se ho ottenuto un blob
           if(blob === null)

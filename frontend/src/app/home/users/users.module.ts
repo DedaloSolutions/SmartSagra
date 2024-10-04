@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IonicModule } from '@ionic/angular';
-
 import { UsersPageRoutingModule } from './users-routing.module';
+import { DedaloModule } from 'src/custom/dedalo.module';
 
 import { UsersPage } from './users.page';
 
@@ -13,6 +13,7 @@ import { UsersPage } from './users.page';
     CommonModule,
     FormsModule,
     IonicModule,
+    DedaloModule,
     UsersPageRoutingModule
   ],
   declarations: [UsersPage]

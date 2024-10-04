@@ -20,6 +20,7 @@
           <th>{{ language.get('Name') }}</th>
           <th>{{ language.get('Surname') }}</th>
           <th>{{ language.get('Email') }}</th>
+          <th>{{ language.get('Role') }}</th>
           <th></th>
         </tr>
       </thead>
@@ -28,7 +29,14 @@
         <tr *ngFor="let user of users; let i = index">
           <!-- Immagine profilo -->
           <td class="auto-width">
-            <img src="https://via.placeholder.com/50" alt="Profilo Utente">
+            <dedalo-editable-image
+              class="round"
+              [edit]="true"
+              [showOverlay]="false"
+              
+              [url]="user.id | getUserImage | async"
+              (urlChange)="updateUserPicture(user, $event)"
+            />
           </td>
 
           <!-- Proprietà -->
@@ -42,11 +50,26 @@
             {{ $any(user)[propertyKey] }}
           </td>
 
+          <td [class.clickable]="userService.data?.user?.id !== user.id" (click)="updateUserRole(user, $event)">
+            {{ language.get(user.role) }}
+          </td>
+
           <!-- Icone -->
           <td>
             <div class="icons">
-              <ion-icon name="key" (click)="resetPassword(user)"></ion-icon>
-              <ion-icon name="close" style="font-size: 1.8em;" (click)="deleteUser(user)"></ion-icon>
+              <ion-icon
+                name="key"
+                (click)="resetPassword(user)"
+              />
+
+              <ion-icon
+                name="close"
+
+                [class.disabled]="userService.data?.user?.id === user.id"
+                style="font-size: 1.8em;"
+                
+                (click)="deleteUser(user)"
+              />
             </div>
           </td>
         </tr>
@@ -54,3 +77,21 @@
     </table>
   </div>
 </div>
+
+<ion-popover #popover trigger="role" mode="ios">
+  <ng-template>
+    <ion-content>
+      <ion-list>
+        <ion-item
+          *ngFor="let role of ['Cashier', 'Receptionist', 'Waiter']"
+          
+          [button]="true"
+          [detail]="false"
+          (click)="popover.dismiss(role)"
+        >
+          {{ language.get(role) }}
+        </ion-item>
+      </ion-list>
+    </ion-content>
+  </ng-template>
+</ion-popover>

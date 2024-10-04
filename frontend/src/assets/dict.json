@@ -69,6 +69,10 @@
         "New password generated": "Nuova password generata",
         "The new password for the user": "La nuova password per l'utente",
         "is": "è",
+        "Role": "Ruolo",
+        "Cashier": "Cassiere",
+        "Receptionist": "Receptionist",
+        "Waiter": "Cameriere",
 
         "Manage tables": "Gestisci tavoli",
         "Select a table": "Seleziona un tavolo",

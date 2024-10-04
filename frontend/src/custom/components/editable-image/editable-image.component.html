@@ -1,13 +1,13 @@
 <input type="file" accept="image/*" class="ion-hide" #fileInput (change)="selectPicture($event)">
 
-<div id="avatar">
+<div id="avatar" (click)="showPopover($event)">
   <img alt="avatar" [src]="url || defaultUrl" *ngIf="url !== undefined"/>
   <ion-skeleton-text [animated]="true" *ngIf="url === undefined"></ion-skeleton-text>
 </div>
 
-<div id="avatar-overlay" [class.show]="edit" (click)="showPopover($event)">
+<div id="avatar-overlay" *ngIf="showOverlay" [class.show]="edit">
   <ion-icon name="camera-outline"></ion-icon>
-  <span>{{ language.get('Edit profile picture') }}</span>
+  <span>{{ labelOverlay }}</span>
 </div>
 
 <ion-popover mode="ios" side="right" alignment="center" size="auto" [dismissOnSelect]="true">

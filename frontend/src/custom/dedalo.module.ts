@@ -10,6 +10,7 @@ import { GetPlatePipe } from './pipes/get-plate/get-plate.pipe';
 import { GetPricePipe } from './pipes/get-price/get-price.pipe';
 import { GetPlatesByCategoryPipe } from './pipes/get-plates-by-category/get-plates-by-category.pipe';
 import { GetPlateImagePipe } from './pipes/get-plate-image/get-plate-image.pipe';
+import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
 
 
 @NgModule({
@@ -25,7 +26,8 @@ import { GetPlateImagePipe } from './pipes/get-plate-image/get-plate-image.pipe'
         GetPlatePipe,
         GetPricePipe,
         GetPlatesByCategoryPipe,
-        GetPlateImagePipe
+        GetPlateImagePipe,
+        GetUserImagePipe
     ],
     exports: [
         EditableImageComponent,
@@ -34,7 +36,8 @@ import { GetPlateImagePipe } from './pipes/get-plate-image/get-plate-image.pipe'
         GetPlatePipe,
         GetPricePipe,
         GetPlatesByCategoryPipe,
-        GetPlateImagePipe
+        GetPlateImagePipe,
+        GetUserImagePipe
     ]
 })
 export class DedaloModule { }

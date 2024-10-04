@@ -18,8 +18,10 @@ export class EditableImageComponent implements OnDestroy {
   @Output() urlChange: EventEmitter<string | null> = new EventEmitter();
   @Input() defaultUrl: string = 'assets/images/avatar.svg';
 
-  constructor(public language: LanguageService) { }
+  @Input() labelOverlay: string = this.language.get('Edit profile picture');
+  @Input() showOverlay: boolean = true;
 
+  constructor(public language: LanguageService) { }
 
   ngOnDestroy() {
     // Se è necessario, rimuovo l'url presente
