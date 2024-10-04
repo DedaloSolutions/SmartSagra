@@ -13,6 +13,44 @@
 
 <div id="content">
   <div class="box">
-    
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>{{ language.get('Name') }}</th>
+          <th>{{ language.get('Surname') }}</th>
+          <th>{{ language.get('Email') }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Righe -->
+        <tr *ngFor="let user of users; let i = index">
+          <!-- Immagine profilo -->
+          <td class="auto-width">
+            <img src="https://via.placeholder.com/50" alt="Profilo Utente">
+          </td>
+
+          <!-- Proprietà -->
+          <td
+            *ngFor="let propertyKey of ['name', 'surname', 'email']"
+
+            [contentEditable]="$any(editable)[i][propertyKey] || false"
+            (click)="$any(editable)[i][propertyKey] = true;"
+            (blur)="$any(editable)[i][propertyKey] = false; updateUser(user, $any(propertyKey), $any($event).srcElement)"
+          >
+            {{ $any(user)[propertyKey] }}
+          </td>
+
+          <!-- Icone -->
+          <td>
+            <div class="icons">
+              <ion-icon name="key" (click)="resetPassword(user)"></ion-icon>
+              <ion-icon name="close" style="font-size: 1.8em;" (click)="deleteUser(user)"></ion-icon>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </div>
