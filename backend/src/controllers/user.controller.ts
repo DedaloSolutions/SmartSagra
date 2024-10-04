@@ -178,8 +178,8 @@ export default class UserController {
             const users = await User.find({
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
                 where: {
-                    // id: Not(res.locals.session.userId),
-                    // role: Not('User')
+                    id: Not(res.locals.session.userId),
+                    role: Not('User')
                 }
             });
 
