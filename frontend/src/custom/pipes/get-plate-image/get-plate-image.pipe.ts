@@ -9,6 +9,8 @@ import { UserService } from 'src/providers';
 export class GetPlateImagePipe implements PipeTransform {
   static cache: { [plateId: number]: BehaviorSubject<string> } = {};
 
+  constructor(private user: UserService) { }
+
   transform(id: number, defaultUrl: string = 'assets/images/default-food.svg'): Observable<string> {
     // Se non esiste il subject
     if(GetPlateImagePipe.cache[id] == undefined) {
@@ -16,7 +18,19 @@ export class GetPlateImagePipe implements PipeTransform {
       GetPlateImagePipe.cache[id] = new BehaviorSubject<string>(defaultUrl);
     
       // Ottengo l'immagine
-      // GetPlateImagePipe.cache[id].next(...);  
+      this.user.api('GET', 'user/' + id + '/picture', { blob: true, reject: false }).then(
+        (blob: Blob | null) => {
+          // Controllo se ho ottenuto un blob
+          if(blob === null)
+            return;
+          
+          // Ottengo l'url dell'immagine
+          const url = URL.createObjectURL(blob);
+
+          // Aggiorno l'url
+          GetPlateImagePipe.cache[id].next(url);  
+        }
+      )
     }
 
     // Restituisco il subject
