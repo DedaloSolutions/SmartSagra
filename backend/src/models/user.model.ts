@@ -92,6 +92,13 @@ export default class User extends BaseEntity {
             if(!/[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]/.test(password))
                 throw new RestException('The new password must contain at least one special character', 'password', 400);
         }
+
+        // Ruolo
+        const roleName = (options?.role == undefined) ? 'User' : options.role;
+        const role = await Role.findOneBy({ name: roleName });
+
+        if(role == undefined)
+            throw new RestException('Role not found', undefined, 404);
         
 
         // Inizializzo una transazione
@@ -107,7 +114,7 @@ export default class User extends BaseEntity {
             user.name = name;
             user.surname = surname;
             user.email = email;
-            user.roleName = 'User' || options?.role;
+            user.role = role;
             
             while(true) {
                 try {
@@ -179,14 +186,22 @@ export default class User extends BaseEntity {
         }
     }
 
-    async update({ name, surname, email, picture }: { name?: string, surname?: string, email?: string, picture?: '' | File }, transaction?: Transaction) {
+    async update({ name, surname, email, picture }: { name?: string, surname?: string, email?: string, picture?: '' | File }, options?: { transaction?: Transaction, role?: string }) {
         // Nome
-        if(name != undefined && name.trim().length > 0)
+        if(name != undefined) {
+            if(name.trim().length === 0)
+                throw new RestException('Missing name', undefined, 400);
+
             this.name = name;
+        }
 
         // Cognome
-        if(surname != undefined && surname.trim().length > 0)
+        if(surname != undefined) {
+            if(surname.trim().length === 0)
+                throw new RestException('Missing surname', undefined, 400);
+
             this.surname = surname;
+        }
 
         // Email
         if(email != undefined) {
@@ -196,9 +211,19 @@ export default class User extends BaseEntity {
             this.email = email;
         }
 
+        // Ruolo
+        if(options?.role != undefined) {
+            const role = await Role.findOneBy({ name: options.role });
+
+            if(role == undefined)
+                throw new RestException('Role not found', undefined, 404);
+
+            this.role = role;
+        }
+
         // Inizializzo una transazione
-        const commitAfter: boolean = (transaction == undefined);
-        transaction = (transaction == undefined) ? await getTransaction() : transaction;
+        const commitAfter: boolean = (options?.transaction == undefined);
+        const transaction = (options?.transaction == undefined) ? await getTransaction() : options.transaction;
 
         // Destrutturo la transazione
         const { manager: entityManager, commit, rollback } = transaction;
@@ -271,7 +296,7 @@ export default class User extends BaseEntity {
         }
     }
 
-    async changePassword(newPassword: string, transaction?: Transaction) {
+    async changePassword(newPassword: string, transaction?: Transaction, validate: boolean = true) {
         // Inizializzo una transazione
         const commitAfter: boolean = (transaction == undefined);
         transaction = (transaction == undefined) ? await getTransaction() : transaction;
@@ -290,24 +315,26 @@ export default class User extends BaseEntity {
             
 
             // Valido la nuova password
-            for(const password of this.passwords)
-                if(bcrypt.compareSync(newPassword, password.hash))
-                    throw new RestException('Avoid using a password similar to the last five you used', 'newPassword', 400);
+            if(validate) {
+                for(const password of this.passwords)
+                    if(bcrypt.compareSync(newPassword, password.hash))
+                        throw new RestException('Avoid using a password similar to the last five you used', 'newPassword', 400);
 
-            if(newPassword.length < 8)
-                throw new RestException('The new password must contain at least 8 characters', 'newPassword', 400);
+                if(newPassword.length < 8)
+                    throw new RestException('The new password must contain at least 8 characters', 'newPassword', 400);
 
-            if(!/[A-Z]/.test(newPassword))
-                throw new RestException('The new password must contain at least one capital letter', 'newPassword', 400);
-            
-            if(!/[a-z]/.test(newPassword))
-                throw new RestException('The new password must contain at least one lowercase letter', 'newPassword', 400);
-            
-            if(!/\d/.test(newPassword))
-                throw new RestException('The new password must contain at least one number', 'newPassword', 400);
+                if(!/[A-Z]/.test(newPassword))
+                    throw new RestException('The new password must contain at least one capital letter', 'newPassword', 400);
+                
+                if(!/[a-z]/.test(newPassword))
+                    throw new RestException('The new password must contain at least one lowercase letter', 'newPassword', 400);
+                
+                if(!/\d/.test(newPassword))
+                    throw new RestException('The new password must contain at least one number', 'newPassword', 400);
 
-            if(!/[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]/.test(newPassword))
-                throw new RestException('The new password must contain at least one special character', 'newPassword', 400);
+                if(!/[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]/.test(newPassword))
+                    throw new RestException('The new password must contain at least one special character', 'newPassword', 400);
+            }
 
             // Inserisco la nuova password
             const password = new Password();

@@ -7,22 +7,39 @@ import { getTransaction } from "../common/Transaction";
 
 import jwt from 'jsonwebtoken';
 
-export default (type?: 'refreshToken' | 'accessToken'): RequestHandler => {
+export default (type?: 'refreshToken' | 'accessToken', needValidToken: boolean = true): RequestHandler => {
     return async (req: { headers: { uuid?: string | string[], authorization?: string | string[] }}, res: { locals: { session?: Session }, status?: (state: number) => void, json: (response: any) => void }, next: (...args: any[]) => any) => {
         try {
             // Estrapolo il device token dai headers
             const uuid = Array.isArray(req.headers['uuid']) ? req.headers['uuid'][0] : req.headers['uuid'];
     
             // Controllo che l'uuid sia presente
-            if(uuid == undefined)
-                throw new RestException('Missing uuid', undefined, 400);
+            if(uuid == undefined) {
+                // Se è necessaria l'autenticazione, sollevo l'eccezione
+                if(needValidToken)
+                    throw new RestException('Missing uuid', undefined, 400);
 
+                // Altrimenti continuo lo stack
+                next();
+
+                // Esco dalla funzione
+                return;
+            }
 
             // Estrapolo il refresh token dai headers
             let token = Array.isArray(req.headers['authorization']) ? req.headers['authorization'][0] : req.headers['authorization'];
     
-            if(token == undefined)
-                throw new RestException('Missing token', undefined, 400);
+            if(token == undefined) {
+                // Se è necessaria l'autenticazione, sollevo l'eccezione
+                if(needValidToken)
+                    throw new RestException('Missing token', undefined, 400);
+
+                // Altrimenti continuo lo stack
+                next();
+
+                // Esco dalla funzione
+                return;
+            }
     
             if(token.startsWith('Bearer '))
                 token = token.substring('Bearer '.length);
@@ -46,9 +63,17 @@ export default (type?: 'refreshToken' | 'accessToken'): RequestHandler => {
                     sessionId = payload.id;
                 } catch (exception) {
                     // Se è stato specificata la natura del token
-                    if(type === 'accessToken')
-                        // Sollevo un'eccezione
-                        throw new RestException('Invalid token', undefined, 401);
+                    if(type === 'accessToken') {
+                        // Se è necessaria l'autenticazione, sollevo l'eccezione
+                        if(needValidToken)
+                            throw new RestException('Invalid token', undefined, 401);
+
+                        // Altrimenti continuo lo stack
+                        next();
+
+                        // Esco dalla funzione
+                        return;
+                    }
                 }
             }
 
@@ -73,9 +98,17 @@ export default (type?: 'refreshToken' | 'accessToken'): RequestHandler => {
             });
 
             // Controllo di aver trovato una sessione
-            if(session == undefined)
-                throw new RestException('Invalid token', undefined, 401);
+            if(session == undefined) {
+                // Se è necessaria l'autenticazione, sollevo l'eccezione
+                if(needValidToken)
+                    throw new RestException('Invalid token', undefined, 401);
 
+                // Altrimenti continuo lo stack
+                next();
+
+                // Esco dalla funzione
+                return;
+            }
             
             // Verifico l'autenticazione a due fattori e aggiorno la sessione
             const transaction = await getTransaction();

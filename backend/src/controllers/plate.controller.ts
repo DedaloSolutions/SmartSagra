@@ -5,8 +5,10 @@ import { File } from 'formidable';
 import { Category, Plate, Session } from '../models';
 import { getTransaction } from '../common/Transaction';
 
+import mime from 'mime';
 import * as fs from 'fs';
 import path from "path";
+
 
 export default class PlateController {
 
@@ -68,6 +70,49 @@ export default class PlateController {
 
             // Restituisco il piatto
             res.json(plate);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static getPicture = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id
+            const { id: idStr } = req.params;
+            let id: number = Number.NaN;
+
+            // Se la pagina è presente
+            if(idStr != undefined) {
+                // Converto l'id
+                id = Number.parseInt(idStr);
+
+                // Controllo sia un id valido
+                if(Number.isNaN(id) || id < 1)
+                    throw new RestException('Invalid id', undefined, 400);
+            }
+
+            // Ottengo il piatto
+            const plate = await Plate.findOne({ where: { id } });
+
+            // Verifico di aver trovato il piatto
+            if(plate == undefined)
+                throw new RestException('Plate not found', undefined, 404);
+
+
+            // Costruisco il percorso dell'immagine
+            const fullPath = path.join(process.env.PLATE_PICTURES_FOLDER!, plate.id.toString());
+
+            // Controllo se l'immagine esiste
+            if(!fs.existsSync(fullPath))
+                throw new RestException('No picture found', undefined, 404);
+            
+            // Restituisco il file
+            const buffer = fs.readFileSync(fullPath);
+            const mimeType = mime.lookup(fullPath)
+        
+            res.set('Content-Type', mimeType || 'application/octet-stream');
+            res.end(buffer);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);

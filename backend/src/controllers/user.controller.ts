@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 import { File } from 'formidable';
 
-import { QueryFailedError } from 'typeorm';
+import { Not, QueryFailedError } from 'typeorm';
 import { Device, Session, User, Password } from '../models';
 import { getTransaction } from '../common/Transaction';
 
@@ -158,16 +158,70 @@ export default class UserController {
     }
 
 
-    static get = async (req: Request, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
         try {
-            // Ottengo l'utente
-            const { session: { user } } = res.locals;
+            // Estrapolo la pagina
+            const { page: pageStr } = req.params;
+            let page: number | undefined = undefined;
 
-            // Restituisco l'utente
-            res.json(user);
+            // Se la pagina è presente
+            if (pageStr != undefined) {
+                // Converto la pagina
+                page = Number.parseInt(pageStr);
+
+                // Controllo sia una pagina valida
+                if(Number.isNaN(page) || page < 0)
+                    throw new RestException('Invalid page number', undefined, 400);
+            }
+
+            // Ottengo gli utenti
+            const users = await User.find({
+                ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
+                where: {
+                    // id: Not(res.locals.session.userId),
+                    // role: Not('User')
+                }
+            });
+
+            // Restituisco gli utenti
+            res.json(users);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
-            return next(exception);
+            next(exception);
+        }
+    }
+    
+    static get = async (req: Request & { params: { id?: string } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id dai parametri
+            const { id: idStr } = req.params;
+            let target: User | null = res.locals.session!.user;
+
+            // Se è presente un id
+            if(idStr != undefined) {
+                // Lo converto in un numero
+                const id = Number.parseInt(idStr);
+
+                // Verifico sia valido
+                if(id < 0 || Number.isNaN(id))
+                    throw new RestException('Invalid user id', undefined, 400);
+
+                // Se è diverso dall'utente loggato
+                if(id !== res.locals.session!.user.id) {
+                    // Carico l'utente richiesto
+                    target = await User.findOneBy({ id });
+                
+                    // Verifico di averlo trovato
+                    if(target == undefined)
+                        throw new RestException('User not found', undefined, 404);
+                }
+            }
+
+            // Restituisco l'utente
+            res.json(target);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
         }
     }
 
@@ -187,7 +241,7 @@ export default class UserController {
                     throw new RestException('Invalid user id', undefined, 400);
 
                 // Se è diverso dall'utente loggato
-                if(target.id !== id) {
+                if(id !== res.locals.session!.user.id) {
                     // Carico l'utente richiesto
                     target = await User.findOneBy({ id });
                 
@@ -217,13 +271,19 @@ export default class UserController {
     }
 
 
-    static registration = async (req: Request & { body: { name: string, surname: string, email: string, password: string, picture: File | '' } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+    static registration = async (req: Request & { body: { name: string, surname: string, email: string, role: string, password: string, picture: File | '' } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
-            const { name, surname, email, password, picture } = req.body as { name: string, surname: string, email: string, password: string, picture: File | '' };
+            const { name, surname, email, role, password, picture } = req.body as { name: string, surname: string, email: string, role: string, password: string, picture: File | '' };
 
+            // Se è specificato un ruolo
+            if(role != undefined)
+                // Se l'utente che ha effettuoato la richiesta non è un'amministratore
+                if(res.locals.session?.user.roleName !== 'Administrator')
+                    throw new RestException('You cannot choose the user\'s role', undefined, 400);
+            
             // Aggiungo l'utente
-            const user = await User.add({ name, surname, email, password, picture }, { generatePassword: (password == undefined) });
+            const user = await User.add({ name, surname, email, password, picture }, { generatePassword: (password == undefined), role });
 
             // Termino la richiesta
             res.json(user);
@@ -234,11 +294,11 @@ export default class UserController {
     }
     
 
-    static update = async (req: Request & { params: { id?: string }, body: { name?: string, surname?: string, email?: string, picture: File | '' } }, res: Response, next: NextFunction) => {
+    static update = async (req: Request & { params: { id?: string }, body: { name?: string, surname?: string, email?: string, role?: string, picture: File | '' } }, res: Response, next: NextFunction) => {
         try {
             // Estrapolo il corpo della richiesta
             const { id: idStr } = req.params;
-            const { name, surname, email, picture } = req.body as { name?: string, surname?: string, email?: string, picture: File | '' };
+            const { name, surname, email, role, picture } = req.body as { name?: string, surname?: string, email?: string, role?: string, picture: File | '' };
 
             // Estrapolo l'utente
             let target: User | null = res.locals.session!.user;
@@ -263,8 +323,18 @@ export default class UserController {
                 }
             }
 
+            // Se è specificato un ruolo
+            if(role != undefined) {
+                // Se l'utente che ha effettuoato la richiesta non è un'amministratore
+                if(res.locals.session?.user.roleName !== 'Administrator')
+                    throw new RestException('You cannot edit a user\'s role', undefined, 400);
+
+                if(target!.id === res.locals.session?.user.id)
+                    throw new RestException('You cannot edit yourself role', undefined, 400);
+            }
+
             // Aggiorno l'utente
-            await target!.update({ name, surname, email, picture });
+            await target!.update({ name, surname, email, picture }, { role });
 
             // Restituisco l'utente
             res.json(target);
@@ -322,7 +392,7 @@ export default class UserController {
                     throw new RestException('Invalid current password', 'currentPassword', 401);
 
             // Cambio la password
-            await target.changePassword(newPassword);
+            await target.changePassword(newPassword, undefined, (target.id === res.locals.session!.user.id));
 
             // Restituisco 204 No Content
             res.status(204).end();
@@ -458,6 +528,46 @@ export default class UserController {
                 // Rimbalzo l'eccezione
                 throw exception;
             }
+
+            // Restituisco 204 No Content
+            res.status(204).end();
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+
+    static delete = async (req: Request & { params: { id: string } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id dai parametri
+            const { id: idStr } = req.params;
+
+            // Se è presente un id
+            if(idStr == undefined)
+                throw new RestException('Missing user id', undefined, 400);
+
+            // Lo converto in un numero
+            const id = Number.parseInt(idStr);
+
+            // Verifico sia valido
+            if(id < 0 || Number.isNaN(id))
+                throw new RestException('Invalid user id', undefined, 400);
+
+            // Se è diverso dall'utente loggato
+            if(id === res.locals.session!.user.id)
+                throw new RestException('You cannot delete yourself', undefined, 400);
+
+
+            // Carico l'utente richiesto
+            const user = await User.findOneBy({ id });
+        
+            // Verifico di averlo trovato
+            if(user == undefined)
+                throw new RestException('User not found', undefined, 404);
+
+            // Elimino l'utente
+            await user.softRemove();
 
             // Restituisco 204 No Content
             res.status(204).end();
