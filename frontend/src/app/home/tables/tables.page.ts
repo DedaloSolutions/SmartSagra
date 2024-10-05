@@ -5,6 +5,7 @@ import { AddOrderComponent } from './components/add-order/add-order.component';
 import { LanguageService, RestException, UserService } from 'src/providers';
 import { TableComponent } from './components/table/table.component';
 import { Router } from '@angular/router';
+import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 
 @Component({
   selector: 'app-tables',
@@ -12,6 +13,9 @@ import { Router } from '@angular/router';
   styleUrls: ['./tables.page.scss'],
 })
 export class TablesPage {
+  @ViewChild(ContextMenuComponent) contextMenu?: ContextMenuComponent;
+  contextUserList: boolean = false;
+
   @Input() edit: boolean = false;
 
   @ViewChildren(TableComponent) tableElements?: QueryList<TableComponent>;
@@ -19,188 +23,6 @@ export class TablesPage {
   selectedTable?: Table;
 
   currentOrders?: Order[];
-
-
-  contextOptionsWithoutTable = [
-    {
-      text: this.language.get('Add table'),
-      icon: 'add',
-      callback: async () => {
-        try {
-          // Eseguo la richiesta per un nuovo tavolo
-          const table = await this.user.api('POST', 'table', {
-            body: {
-              name: 'Nuovo tavolo',
-              rotated: false,
-              seats: [null, null, null, null, null, null, null, null],
-
-              position: { x: 10, y: 10 },
-              size: { width: 200, height: 300 }
-            }
-          });
-
-          // Inserisco il nuovo tavolo
-          this.tables.push(table);
-        } catch (exception) {
-          // Creo un toast di errore
-          const toast = await this.toast.create({
-            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-            duration: 1500,
-            color: 'danger'
-          });
-
-          await toast.present();
-        }
-      }
-    }
-  ]
-
-  contextOptionsWithTable = [
-    { 
-      text: this.language.get('Set seats'),
-      icon: 'build',
-      callback: async () => {
-        const alert = await this.alert.create({
-          header: 'Inserisci il numero di sedie',
-          mode: 'ios',
-          inputs: [
-            {
-              type: 'number',
-              min: 0,
-              name: 'seats',
-              label: 'Numero di posti',
-              value: this.selectedTable!.seats.length
-            }
-          ],
-          buttons: [
-            { role: 'cancel', text: 'Annulla' },
-            { role: 'confirm', text: 'Conferma' }
-          ]
-        });
-
-        alert.onDidDismiss().then(
-          ({ role, data: { values: { seats }} }) => {
-            // Verifico che sia stato confermato l'alert
-            if(role !== 'confirm')
-              return;
-
-            // Imposto i nuovi posti a sedere
-            const arr = this.selectedTable!.seats;
-            const length = Number.parseInt(seats);
-
-            // Se la nuova lunghezza è minore della lunghezza attuale dell'array
-            if(length < arr.length)
-              // Ritaglio l'array
-              arr.splice(length);
-            else if(length > arr.length) {
-              // Altrimenti, se la lunghezza è maggiore della lunghezza attuale dell'array
-              const oldLength = arr.length;
-
-              // Imposto la nuova dimensione e riempio con null
-              arr.length = length;
-              arr.fill(null, oldLength);
-            }
-
-            // Trovo il componente per richiamare ngOnChanges
-            if(this.tableElements != undefined) 
-              for(const tableElement of this.tableElements) {
-                // Se il componente è il corrente
-                if(this.selectedTable!.id === tableElement.id) {
-                  // Aggiorno il componente
-                  tableElement.ngOnChanges();
-
-                  // Esco dal ciclo
-                  break;
-                }
-              }
-
-            // Salvo il tavolo
-            this.saveTable(this.selectedTable!);
-          }
-        );
-
-        await alert.present();
-      }
-    },
-    { 
-      text: this.language.get('Rotate'),
-      icon: 'refresh',
-      callback: () => {
-        // Imposto il tavolo come ruotato
-        this.selectedTable!.rotated = !this.selectedTable!.rotated;
-
-        // Aggiorno il tavolo
-        this.saveTable(this.selectedTable!);
-      }
-    },
-    {
-      text: this.language.get('Rename'),
-      icon: 'text',
-      callback: async () => {
-        const alert = await this.alert.create({
-          header: 'Inserisci il nome del tavolo',
-          mode: 'ios',
-          inputs: [
-            {
-              type: 'text',
-              name: 'name',
-              label: 'Nome',
-              value: this.selectedTable!.name
-            }
-          ],
-          buttons: [
-            { role: 'cancel', text: 'Annulla' },
-            { role: 'confirm', text: 'Conferma' }
-          ]
-        });
-
-        alert.onDidDismiss().then(
-          ({ role, data: { values: { name }} }) => {
-            // Verifico che l'alert sia stato confermato
-            if(role !== 'confirm')
-              return;
-
-            // Aggiorno il nome
-            this.selectedTable!.name = name;
-
-            // Salvo il tavolo
-            this.saveTable(this.selectedTable!);
-          }
-        );
-
-        await alert.present();
-      }
-    },
-    { 
-      text: this.language.get('Delete'),
-      icon: 'trash',
-      callback: async () => {
-        // Trovo il tavolo
-        const index = this.tables.findIndex(({ id }) => this.selectedTable!.id == id);
-
-        if(index === -1)
-          return;
-
-        try {
-          // Effettuo la richiesta per eliminarlo
-          const table = this.tables[index];
-          await this.user.api('DELETE', 'table/' + table.id);
-        } catch (exception) {
-          // Creo un toast di errore
-          const toast = await this.toast.create({
-            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-            duration: 1500,
-            color: 'danger'
-          });
-
-          await toast.present();
-        }
-        
-        // Elimino il tavolo dall'array
-        this.tables.splice(index, 1);
-      }
-    },
-  ]
 
 
   constructor(private alert: AlertController,
@@ -362,5 +184,228 @@ export class TablesPage {
     )
 
     await modal.present();
+  }
+
+
+  contextOptionsWithoutTable = [
+    {
+      text: this.language.get('Add table'),
+      icon: 'add',
+      callback: async () => {
+        try {
+          // Eseguo la richiesta per un nuovo tavolo
+          const table = await this.user.api('POST', 'table', {
+            body: {
+              name: 'Nuovo tavolo',
+              rotated: false,
+              seats: [null, null, null, null, null, null, null, null],
+
+              position: { x: 10, y: 10 },
+              size: { width: 200, height: 300 }
+            }
+          });
+
+          // Inserisco il nuovo tavolo
+          this.tables.push(table);
+        } catch (exception) {
+          // Creo un toast di errore
+          const toast = await this.toast.create({
+            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+            duration: 1500,
+            color: 'danger'
+          });
+
+          await toast.present();
+        }
+
+        // Restituisco true per chiudere il menu
+        return true;
+      }
+    }
+  ]
+
+  contextOptionsWithTable = [
+    {
+      text: this.language.get('Manage waiters'),
+      icon: 'people',
+      callback: () => {
+        // Imposto il flag
+        this.contextUserList = true;
+
+        // Imposto la promise
+        this.contextMenu?.onDidDismiss().then(
+          () => {
+            // Imposto il flag
+            this.contextUserList = false;
+          }
+        );
+
+        // Restituisco false per prevenire la chiusura del menu
+        return false;
+      }
+    },
+    { 
+      text: this.language.get('Set seats'),
+      icon: 'build',
+      callback: async () => {
+        const alert = await this.alert.create({
+          header: 'Inserisci il numero di sedie',
+          mode: 'ios',
+          inputs: [
+            {
+              type: 'number',
+              min: 0,
+              name: 'seats',
+              label: 'Numero di posti',
+              value: this.selectedTable!.seats.length
+            }
+          ],
+          buttons: [
+            { role: 'cancel', text: 'Annulla' },
+            { role: 'confirm', text: 'Conferma' }
+          ]
+        });
+
+        alert.onDidDismiss().then(
+          ({ role, data: { values: { seats }} }) => {
+            // Verifico che sia stato confermato l'alert
+            if(role !== 'confirm')
+              return;
+
+            // Imposto i nuovi posti a sedere
+            const arr = this.selectedTable!.seats;
+            const length = Number.parseInt(seats);
+
+            // Se la nuova lunghezza è minore della lunghezza attuale dell'array
+            if(length < arr.length)
+              // Ritaglio l'array
+              arr.splice(length);
+            else if(length > arr.length) {
+              // Altrimenti, se la lunghezza è maggiore della lunghezza attuale dell'array
+              const oldLength = arr.length;
+
+              // Imposto la nuova dimensione e riempio con null
+              arr.length = length;
+              arr.fill(null, oldLength);
+            }
+
+            // Trovo il componente per richiamare ngOnChanges
+            if(this.tableElements != undefined) 
+              for(const tableElement of this.tableElements) {
+                // Se il componente è il corrente
+                if(this.selectedTable!.id === tableElement.id) {
+                  // Aggiorno il componente
+                  tableElement.ngOnChanges();
+
+                  // Esco dal ciclo
+                  break;
+                }
+              }
+
+            // Salvo il tavolo
+            this.saveTable(this.selectedTable!);
+          }
+        );
+
+        await alert.present();
+
+        // Restituisco true per chiudere il menu
+        return true;
+      }
+    },
+    { 
+      text: this.language.get('Rotate'),
+      icon: 'refresh',
+      callback: () => {
+        // Imposto il tavolo come ruotato
+        this.selectedTable!.rotated = !this.selectedTable!.rotated;
+
+        // Aggiorno il tavolo
+        this.saveTable(this.selectedTable!);
+
+        // Restituisco true per chiudere il menu
+        return true;
+      }
+    },
+    {
+      text: this.language.get('Rename'),
+      icon: 'text',
+      callback: async () => {
+        const alert = await this.alert.create({
+          header: 'Inserisci il nome del tavolo',
+          mode: 'ios',
+          inputs: [
+            {
+              type: 'text',
+              name: 'name',
+              label: 'Nome',
+              value: this.selectedTable!.name
+            }
+          ],
+          buttons: [
+            { role: 'cancel', text: 'Annulla' },
+            { role: 'confirm', text: 'Conferma' }
+          ]
+        });
+
+        alert.onDidDismiss().then(
+          ({ role, data: { values: { name }} }) => {
+            // Verifico che l'alert sia stato confermato
+            if(role !== 'confirm')
+              return;
+
+            // Aggiorno il nome
+            this.selectedTable!.name = name;
+
+            // Salvo il tavolo
+            this.saveTable(this.selectedTable!);
+          }
+        );
+
+        await alert.present();
+
+        // Restituisco true per chiudere il menu
+        return true;
+      }
+    },
+    { 
+      text: this.language.get('Delete'),
+      icon: 'trash',
+      callback: async () => {
+        // Trovo il tavolo
+        const index = this.tables.findIndex(({ id }) => this.selectedTable!.id == id);
+
+        if(index === -1)
+          return true;
+
+        try {
+          // Effettuo la richiesta per eliminarlo
+          const table = this.tables[index];
+          await this.user.api('DELETE', 'table/' + table.id);
+        } catch (exception) {
+          // Creo un toast di errore
+          const toast = await this.toast.create({
+            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+            duration: 1500,
+            color: 'danger'
+          });
+
+          await toast.present();
+        }
+        
+        // Elimino il tavolo dall'array
+        this.tables.splice(index, 1);
+
+        // Restituisco true per chiudere il menu
+        return true;
+      }
+    }
+  ]
+
+  async contextOptionClick(option: { callback: () => Promise<boolean> | boolean }) {
+    // Se il callback restituisce true
+    if(await option.callback())
+      // Chiudo il menu
+      this.contextMenu?.close();
   }
 }

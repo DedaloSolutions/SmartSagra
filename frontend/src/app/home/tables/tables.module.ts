@@ -15,6 +15,7 @@ import { AddOrderComponent } from './components/add-order/add-order.component';
 import { DraggableDirective } from './directives/draggable/draggable.directive';
 import { ResizableDirective } from './directives/resizable/resizable.directive';
 import { DabounceDirective } from './directives/dabounce/dabounce.directive';
+import { UserListComponent } from './components/user-list/user-list.component';
 
 @NgModule({
   imports: [
@@ -29,6 +30,7 @@ import { DabounceDirective } from './directives/dabounce/dabounce.directive';
     ContextMenuComponent,
     TableComponent,
     AddOrderComponent,
+    UserListComponent,
 
     DraggableDirective,
     ResizableDirective,

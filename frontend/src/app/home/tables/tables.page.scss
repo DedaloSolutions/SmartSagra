@@ -41,6 +41,36 @@
         background-color: var(--ion-color-light);
         color: var(--ion-color-light-contrast);
             
+        > dedalo-context-menu {
+            > .option {
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+        
+                width: 100%;
+                height: 32px;
+        
+                padding: 16px 8px;
+        
+                font-size: 1.2em;
+        
+                cursor: pointer;
+        
+                > ion-icon {
+                    margin-right: 6px;
+                    font-size: 1.2em;
+                }
+        
+                > span {
+                    flex-grow: 1;
+                }
+        
+                &:hover {
+                    background-color: rgba(var(--ion-color-primary-rgb), 0.45);
+                }
+            }
+        }
+
         > dedalo-table {
             &.selected {
                 border: thin solid var(--ion-color-primary);

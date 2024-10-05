@@ -5,13 +5,12 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input
   templateUrl: './context-menu.component.html',
   styleUrls: ['./context-menu.component.scss'],
 })
-export class ContextMenuComponent<T> implements OnInit, AfterViewInit {
-  @Input() options: Array<{ text: string, icon: string, callback: () => void }> = [];
-
+export class ContextMenuComponent implements OnInit, AfterViewInit {
   private visible = false;
   private size = { width: 0, height: 0 };
   private offset = { x: 0, y: 48 }
   
+  private onDismissCallbacks: Array<() => void> = [];
 
   constructor(private element: ElementRef, private renderer: Renderer2) {}
 
@@ -22,7 +21,7 @@ export class ContextMenuComponent<T> implements OnInit, AfterViewInit {
     // Aggiungo il listener all'elemento parent
     this.renderer.listen(this.element.nativeElement.parentElement, 'contextmenu',
       (event) => {
-        this.openMenu(event);
+        this.open(event);
       }
     );
   }
@@ -40,7 +39,7 @@ export class ContextMenuComponent<T> implements OnInit, AfterViewInit {
   }
 
 
-  openMenu(event: MouseEvent) {
+  open(event: MouseEvent) {
     // Prevengo il comportamento di default del click destro
     event.preventDefault();
 
@@ -80,10 +79,29 @@ export class ContextMenuComponent<T> implements OnInit, AfterViewInit {
     this.visible = true;
   }
 
-  closeMenu() {
+  onDidDismiss(): Promise<void> {
+    // Creo una promise
+    const promise = new Promise<void>(
+      (resolve) => {
+        // Aggiungo il callback all'array
+        this.onDismissCallbacks.push(resolve);
+      }
+    );
+
+    // Restituisco la promise
+    return promise;
+  }
+
+  close() {
     // Nascondo il menu contestuale
     this.visible = false;
     this.renderer.setStyle(this.element.nativeElement, 'display', 'none');
+
+    // Richiamo tutti i callback
+    for(const resolve of this.onDismissCallbacks)
+      resolve();
+
+    this.onDismissCallbacks = [];
   }
 
 
@@ -95,21 +113,12 @@ export class ContextMenuComponent<T> implements OnInit, AfterViewInit {
 
     // Se il click è fuori dal menu, lo chiudo
     if(event.target !== this.element.nativeElement && !this.element.nativeElement.contains(event.target)) {
-      this.closeMenu();
+      this.close();
     }
   }
 
   @HostListener('mousedown', ['$event'])
   onMouseDown(event: MouseEvent) {
     event.stopPropagation();
-  }
-
-
-  select({ callback }: { callback: () => void }) {
-    // Richiamo il callback
-    callback();
-
-    // Chiudo il menu
-    this.closeMenu();
   }
 }

@@ -24,10 +24,30 @@
 
 <div id="content">
   <!-- Menu contestuali -->
-  <ng-container *ngIf="edit">
-    <dedalo-context-menu *ngIf="selectedTable == undefined" [options]="contextOptionsWithoutTable"/>
-    <dedalo-context-menu *ngIf="selectedTable != undefined" [options]="contextOptionsWithTable"/>    
-  </ng-container>
+  <dedalo-context-menu #context *ngIf="edit">
+    <!-- Opzioni con tavolo non selezionato -->
+    <ng-container *ngIf="selectedTable === undefined">
+      <div class="option" *ngFor="let option of contextOptionsWithoutTable" (click)="contextOptionClick(option)">
+        <ion-icon [name]="option.icon"></ion-icon>
+        <span>{{ option.text }}</span>
+      </div>
+    </ng-container>
+
+    <!-- Opzioni con tavolo selezionato -->
+    <ng-container *ngIf="selectedTable !== undefined">
+      <ng-container *ngIf="!contextUserList">
+        <div class="option" *ngFor="let option of contextOptionsWithTable" (click)="contextOptionClick(option)">
+          <ion-icon [name]="option.icon"></ion-icon>
+          <span>{{ option.text }}</span>
+        </div>
+      </ng-container>
+  
+      <!-- Lista utenti -->
+      <ng-container *ngIf="contextUserList">
+        <dedalo-user-list></dedalo-user-list>
+      </ng-container>
+    </ng-container>
+  </dedalo-context-menu>
 
   <!-- Tavoli -->
   <dedalo-table
