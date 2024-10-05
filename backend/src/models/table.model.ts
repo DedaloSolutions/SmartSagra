@@ -52,7 +52,7 @@ export default class Table extends BaseEntity {
             position: { x: this.positionX, y: this.positionY },
             size: { width: this.width, height: this.height },
 
-            groups: (this.groups == undefined) ? undefined : this.groups
+            groups: (this.groups == undefined) ? [] : this.groups
         }
     }
 }

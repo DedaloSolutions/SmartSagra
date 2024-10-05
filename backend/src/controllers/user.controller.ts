@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 import { File } from 'formidable';
 
-import { Not, QueryFailedError } from 'typeorm';
+import { FindOptionsWhere, ILike, Not, QueryFailedError } from 'typeorm';
 import { Device, Session, User, Password } from '../models';
 import { getTransaction } from '../common/Transaction';
 
@@ -158,7 +158,7 @@ export default class UserController {
     }
 
 
-    static getList = async (req: Request & { params: { page?: string } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string }, query: { q?: string, role?: 'Cashier' | 'Receptionist' | 'Waiter' } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
         try {
             // Estrapolo la pagina
             const { page: pageStr } = req.params;
@@ -174,13 +174,35 @@ export default class UserController {
                     throw new RestException('Invalid page number', undefined, 400);
             }
 
+            // Estrapolo il ruolo
+            const { role } = req.query;
+
+            // Se è presente, lo valido
+            if(role != undefined) 
+                if(!['Cashier', 'Receptionist', 'Waiter'].includes(role))
+                    throw new RestException('Invalid role', undefined, 400);
+            
+            // Costruisco le condizioni di ricerca
+            let where: FindOptionsWhere<User> | FindOptionsWhere<User>[] = {
+                id: Not(res.locals.session.userId),
+                roleName: (role == undefined) ? Not('User') : role
+            };
+
+            // Estrapolo la query di ricerca
+            const { q } = req.query;
+        
+            // Se la query è presente, la inserisco nelle condizioni di ricerca
+            if(q != undefined)
+                where = [
+                    { ...where, name: ILike(`%${q}%`) },
+                    { ...where, surname: ILike(`%${q}%`) },
+                    { ...where, email: ILike(`%${q}%`) },
+                ];
+        
             // Ottengo gli utenti
             const users = await User.find({
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
-                where: {
-                    id: Not(res.locals.session.userId),
-                    role: Not('User')
-                }
+                where
             });
 
             // Restituisco gli utenti

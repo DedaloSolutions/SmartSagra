@@ -54,7 +54,6 @@ export default class User extends BaseEntity {
     @OneToMany(() => Session, (session) => session.user)
     sessions: Session[];
 
-
     
     static async add({ name, surname, email, password, picture }: { name: string, surname: string, email: string, password?: string, picture?: File | '' }, options?: { transaction?: Transaction, generatePassword?: boolean, role?: string }): Promise<User> {      
         // Nome
@@ -205,6 +204,9 @@ export default class User extends BaseEntity {
 
         // Email
         if(email != undefined) {
+            if(email.trim().length === 0)
+                throw new RestException('Missing email', undefined, 400);
+
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
                 throw new RestException('Invalid email format', 'email', 400);
 
@@ -361,7 +363,6 @@ export default class User extends BaseEntity {
         }
     }
     
-
 
     toJSON() {
         return {
