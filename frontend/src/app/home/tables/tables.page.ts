@@ -56,15 +56,6 @@ export class TablesPage {
   ]
 
   contextOptionsWithTable = [
-    ...(this.user.data?.user?.role !== 'Administrator' ? [] : [
-      {
-        text: this.language.get('Open table'),
-        icon: 'open',
-        callback: () => {
-          this.router.navigate(['home', 'table', this.selectedTable!.id]);
-        }
-      }
-    ]),
     { 
       text: this.language.get('Set seats'),
       icon: 'build',
@@ -233,9 +224,16 @@ export class TablesPage {
   async click(table: Table) {
     // Se nessun ordine è selezionato
     if(this.currentOrders == undefined) {
-      // Seleziono il tavolo
-      this.selectedTable = table;
-
+      // Se sono in modalità modifica
+      if(this.edit)
+        // Seleziono il tavolo
+        this.selectedTable = table;
+      else
+        // Se è l'amministratore a cliccare
+        if(this.user.data?.user.role === 'Administrator')
+          // Navigo verso il tavolo
+          this.router.navigate(['home', 'table', table.id]);
+        
       // Esco dalla funzione
       return;
     }
