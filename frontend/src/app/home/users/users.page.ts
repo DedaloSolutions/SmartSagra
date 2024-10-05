@@ -13,7 +13,10 @@ export class UsersPage {
   @ViewChild(IonPopover) protected popover?: IonPopover;
 
   users: User[] = [];
-  editable: Array<{[K in keyof User]?: boolean}> = [];
+  q?: string;
+  page: number = 0;
+
+  tmpUser?: Partial<Omit<User, 'id'> & { pictureUrl?: string }>;
 
   constructor(private alert: AlertController,
               private toast: ToastController,
@@ -21,8 +24,133 @@ export class UsersPage {
               public userService: UserService) { }
 
   async ionViewWillEnter() {
-    this.users = await this.userService.api('GET', 'user/list');
-    this.editable = this.users.map(() => ({}));
+    this.load(true);
+  }
+
+
+  async load(startOver: boolean = false, event?: { target: { complete: () => void, disabled: boolean } }) {
+    try {
+      // Se devo iniziare dall'inizio
+      if(startOver) {
+        // Inizializzo la pagina a 0
+        this.page = 0;
+      
+        // Inizializzo l'array degli utenti
+        this.users = [];
+      }
+
+      // Ottengo gli utenti
+      const users: User[] = await this.userService.api('GET', 'user/list/' + this.page, { query: { ...(this.q == undefined || this.q.trim().length === 0) ? {} : { q: this.q } } });
+
+      // Se ho trovato qualche utente
+      if(users.length > 0) {
+        // Incremento la pagina corrente
+        this.page++;
+
+        // Aggiungo i nuovi utenti
+        this.users.push(...users);
+      } else
+        // Disabilito l'infinite scroll
+        if(event != undefined)
+          event.target.disabled = true;
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    } finally {
+      // Termino l'evento, se presente
+      event?.target.complete();
+    }
+  }
+
+
+  async addUser() {
+    // Controllo che l'utente temporaneo sia presente
+    if(this.tmpUser == undefined)
+      return;
+
+    try {
+      // Valido l'utente
+      const { name, surname, email, role, pictureUrl } = this.tmpUser;
+
+      // Nome
+      if(name == undefined || name.trim().length === 0)
+        throw new RestException(400, 'Missing name');
+
+      // Cognome
+      if(surname == undefined || surname.trim().length === 0)
+        throw new RestException(400, 'Missing surname');
+
+      // Email
+      if(email == undefined || email.trim().length === 0)
+        throw new RestException(400, 'Missing email');
+
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+        throw new RestException(400, 'Invalid email format');
+
+      // Ruolo
+      if(role == undefined)
+        throw new RestException(400, 'Missing role');
+
+      // Costruisco il body 
+      const body = new FormData();
+      body.set('name', name);
+      body.set('surname', surname);
+      body.set('email', email);
+      body.set('role', role);
+
+      if(pictureUrl != undefined)
+        body.set('picture', await (await fetch(pictureUrl)).blob());
+
+      // Effettuo la richiesta
+      const user: User = await this.userService.api('POST', 'user', { body });
+
+      // Aggiungo l'utente all'array
+      this.users.unshift(user);
+
+      // Elimino l'utente temporaneo
+      this.tmpUser = undefined;
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+  async selectUserRole(event: MouseEvent) {
+    // Verifico che il popover sia presente
+    if(this.popover == undefined)
+      return;
+
+    // Verifico che l'utente temporaneo sia inizializzato
+    if(this.tmpUser == undefined)
+      return;
+
+    // Apro il popover
+    this.popover.present(event);
+
+    // Quando il popover viene chiusto
+    this.popover.onDidDismiss().then(
+      async ({ data: role }) => {
+        // Se non è stato selezionato nessun ruolo
+        if(role == undefined)
+          // Esco dalla funzione
+          return;
+
+        // Aggiorno il valore nell'oggetto
+        this.tmpUser!.role = role;
+      }
+    )
   }
 
 
@@ -30,6 +158,10 @@ export class UsersPage {
     try {
       // Estrapolo il valore
       const value = element.innerText;
+
+      // Se il valore non è cambiatto
+      if(value === user[propertyKey])
+        return;
 
       // Effettuo la richiesta
       await this.userService.api('PATCH', 'user/' + user.id, { body: { [propertyKey]: value } });
@@ -230,7 +362,5 @@ export class UsersPage {
 
     await alert.present();
   }
-
-
 
 }

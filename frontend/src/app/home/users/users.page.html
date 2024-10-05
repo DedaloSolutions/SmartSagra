@@ -6,78 +6,135 @@
   <h3>{{ language.get('Manage users') }}</h3>
 
   <!-- Tasto aggiunta -->
-  <ion-button fill="clear">
+  <ion-button fill="clear" [disabled]="tmpUser != undefined" (click)="tmpUser = {}">
     <ion-icon slot="icon-only" name="add"></ion-icon>
   </ion-button>
 </div>
 
 <div id="content">
-  <div class="box">
-    <table>
-      <thead>
-        <tr>
-          <th></th>
-          <th>{{ language.get('Name') }}</th>
-          <th>{{ language.get('Surname') }}</th>
-          <th>{{ language.get('Email') }}</th>
-          <th>{{ language.get('Role') }}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <!-- Righe -->
-        <tr *ngFor="let user of users; let i = index">
-          <!-- Immagine profilo -->
-          <td class="auto-width">
-            <dedalo-editable-image
-              class="round"
-              [edit]="true"
-              [showOverlay]="false"
-              
-              [url]="user.id | getUserImage | async"
-              (urlChange)="updateUserPicture(user, $event)"
-            />
-          </td>
+  <!-- Barra di ricerca -->
+  <div class="search-bar">
+    <ion-searchbar [animated]="true" [debounce]="300" (ionInput)="load(true)" [(ngModel)]="q" [placeholder]="language.get('Search') + '...'" mode="ios"></ion-searchbar>
+  </div>
 
-          <!-- Proprietà -->
-          <td
-            *ngFor="let propertyKey of ['name', 'surname', 'email']"
+  <!-- Utenti -->
+  <div class="box ion-content-scroll-host" role="feed">
+    <!-- Utente vuoto -->
+    <div class="row empty" role="article" *ngIf="tmpUser != undefined">
+      <!-- Immagine profilo -->
+      <dedalo-editable-image
+        class="round"
+        [edit]="true"
+        [showOverlay]="false"
 
-            [contentEditable]="$any(editable)[i][propertyKey] || false"
-            (click)="$any(editable)[i][propertyKey] = true;"
-            (blur)="$any(editable)[i][propertyKey] = false; updateUser(user, $any(propertyKey), $any($event).srcElement)"
+        [url]="null"
+        (urlChange)="tmpUser.pictureUrl = $event || undefined"
+      />
+
+      <!-- Icone -->
+      <div class="icons">
+        <span (click)="selectUserRole($event)">{{ language.get(tmpUser.role || 'Select role') }}</span>
+
+        <ion-icon
+          name="checkmark"
+          class="success"
+          style="width: calc(1.05em * 2)"
+          (click)="addUser()"
+        />
+      </div>
+
+      <!-- Informazioni anagrafiche -->
+      <div class="info">
+        <h3>
+          <!-- Nome -->
+          <span
+            [contentEditable]="true"
+
+            [class.placeholder]="tmpUser.name == undefined"
+            (focus)="tmpUser.name == undefined ? tmpUser.name = '' : undefined"
+            (blur)="($any($event).srcElement.innerText.trim().length === 0) ? (tmpUser.name = undefined) : (tmpUser.name = $any($event).srcElement.innerText)"
           >
-            {{ $any(user)[propertyKey] }}
-          </td>
+            {{ (tmpUser.name == undefined) ? language.get('Name') : tmpUser.name }}
+          </span>
 
-          <td [class.clickable]="userService.data?.user?.id !== user.id" (click)="updateUserRole(user, $event)">
-            {{ language.get(user.role) }}
-          </td>
+          <!-- Cognome -->
+          <span
+            [contentEditable]="true"
 
-          <!-- Icone -->
-          <td>
-            <div class="icons">
-              <ion-icon
-                name="key"
-                (click)="resetPassword(user)"
-              />
+            [class.placeholder]="tmpUser.surname == undefined"
+            (focus)="tmpUser.surname == undefined ? tmpUser.surname = '' : undefined"
+            (blur)="($any($event).srcElement.innerText.trim().length === 0) ? (tmpUser.surname = undefined) : (tmpUser.surname = $any($event).srcElement.innerText)"
+          >
+            {{ (tmpUser.surname == undefined) ? language.get('Surname') : tmpUser.surname }}
+          </span>
+        </h3>
 
-              <ion-icon
-                name="close"
+        <!-- Email -->
+        <span
+          [contentEditable]="true"
 
-                [class.disabled]="userService.data?.user?.id === user.id"
-                style="font-size: 1.8em;"
-                
-                (click)="deleteUser(user)"
-              />
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          [class.placeholder]="tmpUser.email == undefined"
+          (focus)="tmpUser.email == undefined ? tmpUser.email = '' : undefined"
+          (blur)="($any($event).srcElement.innerText.trim().length === 0) ? (tmpUser.email = undefined) : (tmpUser.email = $any($event).srcElement.innerText)"
+        >
+          {{ (tmpUser.email == undefined) ? language.get('Email') : tmpUser.email }}
+        </span>
+      </div>
+    </div>
+
+
+    <!-- Utenti -->
+    <div class="row" role="article" *ngFor="let user of users">
+      <!-- Immagine profilo -->
+      <dedalo-editable-image
+        class="round"
+        [edit]="true"
+        [showOverlay]="false"
+
+        [url]="user.id | getUserImage | async"
+        (urlChange)="updateUserPicture(user, $event)"
+      />
+
+      <!-- Icone -->
+      <div class="icons">
+        <span (click)="updateUserRole(user, $event)">{{ language.get(user.role) }}</span>
+
+        <ion-icon
+          name="key"
+          class="warning"
+          (click)="resetPassword(user)"
+        />
+
+        <ion-icon
+          name="close"
+          
+          class="danger"
+          [class.disabled]="userService.data?.user?.id === user.id"
+          style="font-size: 1.8em;"
+          
+          (click)="deleteUser(user)"
+        />
+      </div>
+
+      <!-- Informazioni anagrafiche -->
+      <div class="info">
+        <h3>
+          <span [contentEditable]="true" (blur)="updateUser(user, 'name', $any($event).srcElement)">{{ user.name }}</span>
+          <span [contentEditable]="true" (blur)="updateUser(user, 'surname', $any($event).srcElement)">{{ user.surname }}</span>
+        </h3>
+
+        <span [contentEditable]="true" (blur)="updateUser(user, 'email', $any($event).srcElement)">{{ user.email }}</span>
+      </div>
+    </div>
+
+    <!-- Infinite scroll -->
+    <ion-infinite-scroll (ionInfinite)="load(false, $event)">
+      <ion-infinite-scroll-content></ion-infinite-scroll-content>
+    </ion-infinite-scroll>
   </div>
 </div>
 
+<!-- Popover Ruoli -->
 <ion-popover #popover trigger="role" mode="ios">
   <ng-template>
     <ion-content>

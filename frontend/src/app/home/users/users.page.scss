@@ -17,19 +17,40 @@
                 margin-left: 12px;
             }
         }
+        
+        > ion-button {
+            --color: var(--ion-color-primary-contrast);
+        }
     }
 
     > #content {
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: space-evenly;
+        flex-direction: column;
 
         width: 100%;
         height: calc(100% - 56px);
 
+        overflow: hidden;
+
+        > .search-bar {
+            width: 80%;
+            max-width: 500px;
+            height: 36px;
+
+            margin-bottom: 16px;
+
+            > ion-searchbar {
+                --background: var(--ion-color-primary);
+                --color: var(--ion-color-primary-contrast);
+            }
+        }
+
         > .box {
-            max-width: calc(100% - 24px);
-            height: 85%;
+            width: 80%;
+            max-width: 500px;
+            height: calc(85% - (36px + 16px));
 
             padding: 12px;
 
@@ -40,102 +61,140 @@
 
             overflow-y: auto;
 
-            > table {
-                width: 100%;
-                margin-bottom: 20px;
-            
-                border-collapse: collapse;
-                
-                > thead {
-                    > tr {
-                        > th {
-                            padding: 12px;
-                            background-color: rgba(var(--ion-color-light-rgb), 0.8);
-                            text-align: left;
+            > .row {
+                position: relative;
 
-                            &:first-child {
-                                border-top-left-radius: 16px;
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+
+                width: calc(100% - (2 * 8px));
+                height: auto;
+
+                margin: 8px;
+                padding: 8px;
+
+                background-color: var(--ion-color-light);
+                color: var(--ion-color-light-contrast);
+
+                border-radius: 16px;
+
+                &:hover {
+                    background-color: var(--ion-color-light-shade);
+                }
+
+                &.empty {
+                    > .info {
+                        span {
+                            min-width: 30px;
+                        }
+                    }
+                }
+
+                
+                > .icons {
+                    position: absolute;
+                    top: 0;
+                    right: 0;
+
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-end;
+
+                    width: auto;
+                    height: calc(1.6em + (2 * 8px));
+
+                    padding: 8px;
+
+                    font-size: clamp(0.9em, 2vw, 1em);
+
+                    > span {
+                        margin-right: 6px;
+                        padding: 4px;
+                    
+                        background-color: rgba(var(--ion-color-primary-rgb), 0.6);
+                        color: var(--ion-color-primary-contrast);
+                    
+                        text-align: center;
+                        font-size: 0.8em;
+                        font-weight: bolder;
+                    
+                        border: 2px solid var(--ion-color-primary);
+                        border-radius: 6px;
+
+                        transition: background-color 0.2s ease-in-out;
+                        cursor: pointer;
+
+                        &:hover {
+                            background-color: var(--ion-color-primary);
+                        }
+                    }
+
+                    > ion-icon {
+                        font-size: 1.6em;
+                        cursor: pointer;
+
+                        transition: color 0.2s ease-in-out;
+
+                        &:hover {
+                            &.warning {
+                                color: var(--ion-color-warning);
                             }
 
-                            &:last-child {
-                                border-top-right-radius: 16px;
+                            &.danger {
+                                color: var(--ion-color-danger);
+                            }
+
+                            &.success {
+                                color: var(--ion-color-success);
                             }
                         }
                     }
                 }
 
-                > tbody {
-                    > tr {
-                        &:hover {
-                            background-color: rgba(var(--ion-color-medium-rgb), 0.15);
+                > dedalo-editable-image {
+                    --border-width: 0;
 
+                    margin-right: 4px;
+                    cursor: pointer;
+                }
+
+                > .info {
+                    width: auto;
+                    height: 100%;
+
+                    flex-grow: 1;
+
+                    > h3 {
+                        margin: 0 0 4px 0;
+                        font-size: clamp(1em, 4vw, 1.3em);
+                    }
+
+                    span {
+                        display: inline-block;
+                        padding: 4px;
+
+                        &.placeholder {
+                            color: var(--ion-color-medium);
                         }
 
-                        > td {
-                            padding: 8px;
-                            text-align: left;
+                        &:focus-within {
+                            outline-color: var(--ion-color-primary);
+                        }
+                    }
 
-                            border: thin solid rgba(var(--ion-color-light-rgb), 0.8);
+                    > span {
+                        font-size: clamp(0.7em, 3vw, 1em);
+                    }
+                }
 
-                            &.auto-width {
-                                white-space: nowrap;
-                                width: 1%;
-                            }
-
-                            &:not(.clickable) {
-                                cursor: default;
-                            }
-                            
-                            &.clickable {
-                                cursor: pointer;
-                            }
-
-
-                            &:first-child {
-                                border-top-style: none;
-                            }
-
-                            &:focus-visible {
-                                outline-style: none;
-                            }
-
-                            > dedalo-editable-image {
-                                --radius: 50px;
-                                --border-width: 0;
-
-                                cursor: pointer;
-                            }
-                    
-                            > div {
-                                &.icons {
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: space-evenly;
-
-                                    width: 100%;
-                                    height: 100%;
-
-                                    > ion-icon {
-                                        font-size: 1.6em;
-                                        transition: color 0.2s ease-in-out;
-
-                                        &:not(.disabled) {
-                                            cursor: pointer;
-                                            
-                                            &:hover {
-                                                &:nth-child(1) {
-                                                    color: var(--ion-color-warning-tint);
-                                                }
+                @media only screen and (max-width: 600px) {
+                    > dedalo-editable-image {
+                        --radius: calc(50px + 1.6em);
+                    }
     
-                                                &:nth-child(2) {
-                                                    color: var(--ion-color-danger);
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    > .info {
+                        margin-top: 1.6em;
                     }
                 }
             }

@@ -31,7 +31,9 @@
         > ion-searchbar {
             max-width: 500px;
             margin: 12px 0;
+            
             --background: var(--ion-color-primary);
+            --color: var(--ion-color-primary-contrast);
         }
     }
 

@@ -63,7 +63,9 @@
         "Manage users": "Gestisci utenti",
         "Missing name": "Inserisci un nome",
         "Missing surname": "Inserisci un cognome",
+        "Missing email": "Inserisci un'email",
         "Invalid email format": "Email non valida",
+        "Missing role": "Seleziona un ruolo",
         "Are you sure to delete the user": "Sei sicuro di voler eliminare l'utente",
         "Are you sure to generate a new password for the user": "Sei sicuro di voler generare una nuova password per l'utente",
         "New password generated": "Nuova password generata",
@@ -73,6 +75,7 @@
         "Cashier": "Cassiere",
         "Receptionist": "Receptionist",
         "Waiter": "Cameriere",
+        "Select role": "Seleziona ruolo",
 
         "Manage tables": "Gestisci tavoli",
         "Select a table": "Seleziona un tavolo",

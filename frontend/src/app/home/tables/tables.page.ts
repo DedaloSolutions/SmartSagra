@@ -272,7 +272,7 @@ export class TablesPage {
           name: 'Nuovo gruppo',
           color,
           ordersId: this.currentOrders.map(({ id }) => id),
-          tableId: table.id
+          tableId: table.id,
         }
       });
 
