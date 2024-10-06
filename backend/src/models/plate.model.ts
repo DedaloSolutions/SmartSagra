@@ -9,7 +9,7 @@ export default class Plate extends BaseEntity {
     @Column()
     name: string;
 
-    @Column()
+    @Column({ type: 'float' })
     price: number;
 
     @DeleteDateColumn()

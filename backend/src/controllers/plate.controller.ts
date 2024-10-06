@@ -122,7 +122,7 @@ export default class PlateController {
     static insert = async (req: Request & { body: { name: string, price: number, picture?: File | '', categoryId: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
-            const { name, price: priceStr, picture, categoryId: categoryIdStr } = req.body as { name: string, price: string, picture?: File | '', categoryId: string };
+            const { name, price: priceStr, picture, categoryId } = req.body as { name: string, price: string, picture?: File | '', categoryId: number };
 
             // Valido il body
             // Nome
@@ -139,10 +139,8 @@ export default class PlateController {
                 throw new RestException('Invalid price', undefined, 400);
 
             // Categoria
-            if(categoryIdStr == undefined)
+            if(categoryId == undefined)
                 throw new RestException('Missing category id', undefined, 400);
-
-            const categoryId = Number.parseInt(categoryIdStr);
 
             if(Number.isNaN(categoryId) || categoryId < 0)
                 throw new RestException('Invalid category id');
@@ -229,7 +227,7 @@ export default class PlateController {
                 throw new RestException('Plate not found', undefined, 404);
     
             // Estrapolo il body
-            const { name, price: priceStr, picture, categoryId: categoryIdStr } = req.body as { name?: string, price?: string, picture?: File | '', categoryId?: string };
+            const { name, price, picture, categoryId: categoryIdStr } = req.body as { name?: string, price?: number, picture?: File | '', categoryId?: string };
     
             // Valido e aggiorno il nome
             if(name != undefined) {
@@ -240,9 +238,7 @@ export default class PlateController {
             }
     
             // Valido e aggiorno il prezzo
-            if(priceStr != undefined) {
-                const price = Number.parseInt(priceStr);
-
+            if(price != undefined) {
                 if(Number.isNaN(price) || price < 0)
                     throw new RestException('Invalid price', undefined, 400);
 
