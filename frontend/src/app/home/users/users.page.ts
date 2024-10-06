@@ -235,6 +235,10 @@ export class UsersPage {
             // Esco dalla funzione
             return;
 
+          // Se il ruolo selezionato è uguale a quello attuale
+          if(role === user.role)
+            return;
+
           // Effettuo la richiesta
           await this.userService.api('PATCH', 'user/' + user.id, { body: { role } });
     

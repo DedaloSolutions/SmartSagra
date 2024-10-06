@@ -2,9 +2,14 @@
   <ion-searchbar [animated]="true" [debounce]="300" (ionInput)="load(true)" [(ngModel)]="q" [placeholder]="language.get('Search') + '...'" mode="ios"></ion-searchbar>
 </div>
 
-<div id="content" role="feed">
+<div id="content" class="ion-content-scroll-host" role="feed">
   <div class="user" [class.selected]="isSelected(user)" (click)="click(user)" role="article" *ngFor="let user of users">
     <img [src]="(user.id | getUserImage | async) || 'assets/images/avatar.svg'">
     <h3>{{ user.name }} {{ user.surname }}</h3>
   </div>
+
+  <!-- Infinite scroll -->
+  <ion-infinite-scroll (ionInfinite)="load(false, $event)">
+    <ion-infinite-scroll-content></ion-infinite-scroll-content>
+  </ion-infinite-scroll>
 </div>
