@@ -44,7 +44,7 @@
   
       <!-- Lista utenti -->
       <ng-container *ngIf="contextUserList">
-        <dedalo-user-list></dedalo-user-list>
+        <dedalo-user-list [(selectedUsers)]="selectedTable.users"></dedalo-user-list>
       </ng-container>
     </ng-container>
   </dedalo-context-menu>

@@ -11,7 +11,7 @@ export class GetUserImagePipe implements PipeTransform {
 
   constructor(private user: UserService) { }
 
-  transform(id: number, defaultUrl: string = 'assets/images/avatar.svg'): Observable<string | null> {
+  transform(id: number): Observable<string | null> {
     // Se non esiste il subject
     if(UserAvatarComponent.cache[id] == undefined) {
       // Ne inizializzo uno

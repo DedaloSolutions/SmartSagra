@@ -1,4 +1,5 @@
 import Group from "./group.model";
+import User from "./user.model";
 
 export default interface Table {
     id: number,
@@ -8,5 +9,6 @@ export default interface Table {
     position: { x: number, y: number },
     size: { width: number, height: number },
 
-    groups: Group[]
+    groups: Group[],
+    users: User[]
 }

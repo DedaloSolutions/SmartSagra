@@ -201,7 +201,9 @@ export class TablesPage {
               seats: [null, null, null, null, null, null, null, null],
 
               position: { x: 10, y: 10 },
-              size: { width: 200, height: 300 }
+              size: { width: 200, height: 300 },
+
+              usersId: []
             }
           });
 
@@ -232,11 +234,34 @@ export class TablesPage {
         // Imposto il flag
         this.contextUserList = true;
 
+        // Conservo il riferimento al tavolo
+        const table = this.selectedTable!;
+
+        // Conservo una copia per valore
+        const users = JSON.parse(JSON.stringify(table.users));
+
         // Imposto la promise
         this.contextMenu?.onDidDismiss().then(
-          () => {
+          async () => {
             // Imposto il flag
             this.contextUserList = false;
+
+            try {
+              // Effettuo la richiesta per aggiornare il tavolo
+              await this.user.api('PATCH', 'table/' + table.id, { body: { userIds: table.users.map(({ id }) => id) } });
+            } catch (exception) {
+              // Imposto nuovamente il valore precedente alla modifica
+              table.users = users;
+
+              // Creo un toast di errore
+              const toast = await this.toast.create({
+                message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+                duration: 1500,
+                color: 'danger'
+              });
+
+              await toast.present();
+            }
           }
         );
 
