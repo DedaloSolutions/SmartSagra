@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { Group, Session, Table } from '../models';
+import { Group, Session, Table, User } from '../models';
 
 export default class TableController {
 
@@ -77,10 +77,10 @@ export default class TableController {
         }
     }
 
-    static insert = async (req: Request & { body: { name: string, rotated: boolean, seats: Array<number | null>, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { name: string, rotated: boolean, seats: Array<number | null>, position: { x: number, y: number }, size: { width: number, height: number }, userIds: number[] } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo i parametri dal body
-            const { name, rotated, seats, position, size } = req.body as { name: string, seats: Array<number | null>, rotated: boolean, position: { x: number, y: number }, size: { width: number, height: number } };
+            const { name, rotated, seats, position, size, userIds } = req.body as { name: string, seats: Array<number | null>, rotated: boolean, position: { x: number, y: number }, size: { width: number, height: number }, userIds: number[] };
     
             // Valido i parametri
             // Nome
@@ -117,6 +117,21 @@ export default class TableController {
 
             if((Number.isNaN(size.width) || size.width <= 0) || (Number.isNaN(size.height) || size.height <= 0))
                 throw new RestException('Invalid size', undefined, 400);
+
+
+            // Utenti
+            if(userIds == undefined || !Array.isArray(userIds) || userIds.some(userId => Number.isNaN(userId) || userId < 1))
+                throw new RestException('Invalid usersIds', undefined, 400);
+
+            // Ottengo gli utenti dal database
+            const users = (userIds.length === 0) ? [] : await User.find({
+                where: userIds.map(id => ({ id, roleName: 'Waiter' }))
+            });
+
+            // Controllo se gli utenti esistono
+            if(users.length !== userIds.length)
+                throw new RestException('Users not found', undefined, 404);
+            
     
             // Creo una nuova istanza di Table
             const table = new Table();
@@ -131,6 +146,9 @@ export default class TableController {
             // Dimensioni
             table.width = size.width;
             table.height = size.height;
+
+            // Utenti
+            table.users = users;
     
             // Salvo il tavolo
             await table.save();
@@ -143,7 +161,7 @@ export default class TableController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { name?: string, seatsLength?: number, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, rotated?: boolean, seats?: Array<number | null>, position: { x: number, y: number }, size: { width: number, height: number }, usersId?: number[] } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -161,7 +179,7 @@ export default class TableController {
                 throw new RestException('Table not found', undefined, 404);
 
             // Aggiorno i campi del tavolo con validazione
-            const { name, seats, rotated, position, size } = req.body as { name?: string, seats?: Array<number | null>, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number } };
+            const { name, seats, rotated, position, size, userIds } = req.body as { name?: string, seats?: Array<number | null>, rotated?: boolean, position: { x: number, y: number }, size: { width: number, height: number }, userIds?: number[] };
 
             // Nome
             if(name !== undefined) {
@@ -216,6 +234,24 @@ export default class TableController {
 
                 table.width = size.width;
                 table.height = size.height;
+            }
+
+            // Utenti
+            if(userIds != undefined) {
+                if(!Array.isArray(userIds) || userIds.some(userId => Number.isNaN(userId) || userId < 1))
+                    throw new RestException('Invalid usersIds', undefined, 400);
+
+                // Ottengo gli utenti dal database
+                const users = (userIds.length === 0) ? [] : await User.find({
+                    where: userIds.map(id => ({ id, roleName: 'Waiter' }))
+                });
+
+                // Controllo se gli utenti esistono
+                if(users.length !== userIds.length)
+                    throw new RestException('Users not found', undefined, 404);
+
+                // Imposto gli utenti
+                table.users = users;
             }
 
             // Salvo le modifiche
