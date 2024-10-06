@@ -17,12 +17,16 @@
                 margin-left: 12px;
             }
         }
+
+        > ion-button {
+            --color: var(--ion-color-primary-contrast);
+        }
     }
 
     > #container {
         display: flex;
-        align-items: center;
-        justify-content: center;
+        align-items: stretch;
+        justify-content: stretch;
 
         width: 100%;
         height: calc(100% - 48px);
@@ -31,99 +35,180 @@
 
         background-color: var(--ion-color-primary);
         color: var(--ion-color-primary-contrast);
+        
+        &.disabled {
+            > #main {
+                min-width: 100%;
+            }
+        }
+
+        > #main, > #sidebar {
+            min-width: 100%;
+            height: 100%;
+
+            transition: all 0.5s ease-in-out;
+
+            > .box {
+                width: calc(100% - (2 * 16px));
+                height: calc(100% - (2 * 16px));
+
+                margin: 16px;
+                padding: 16px 0;
+
+                background-color: var(--ion-color-light);
+                color: var(--ion-color-light-contrast);
+
+                border-radius: 16px;
+            }
+        }
 
         > #main {
-            width: calc(70% - (6px + 12px));
-            height: calc(100% - (2 * 12px));
+            > .box {
+                > h5 {
+                    width: calc(100% - (2 * 16px));
+                    height: auto;
+    
+                    margin: 0 16px 4px 16px;
+                    padding: 4px;
 
-            padding: 16px 0;
-            margin: 12px 6px 12px 12px;
-            
-            background-color: var(--ion-color-light);
-            color: var(--ion-color-light-contrast);
-
-            border-radius: 16px;
-            overflow-y: auto;
-
-            > h5 {
-                width: calc(100% - (2 * 16px));
-                height: auto;
-
-                margin: 0 16px;
-            }
-
-            > .plates {
-                display: flex;
-                align-items: center;
-                justify-content: flex-start;
-                flex-wrap: wrap;
-
-                width: 100%;
-                height: auto;
-
-                padding: 0 8px;
-                margin-bottom: 16px;
-
-
-                > .plate {
-                    width: 170px;
-                    aspect-ratio: 1;
-
-                    margin: 8px;
-
-                    background-color: var(--ion-color-primary);
-                    color: var(--ion-color-primary-contrast);
-
-                    cursor: pointer;
-                    
-                    border-radius: 16px;
-
-                    overflow-y: hidden;
-
-                    > img {
-                        width: 100%;
-                        height: 60%;
-
-                        object-fit: cover;
+                    &[contentEditable='true'] {
+                        border: thin solid var(--ion-color-primary);
                     }
 
-                    > div {
-                        width: 100%;
-                        height: calc(40% - 12px);
+                    &:focus-within {
+                        outline-style: none;
+                    }
 
-                        padding: 0 4px;
-                        margin-bottom: 12px;
-
-                        overflow: hidden;
-
-                        > .name {
+                    border-radius: 8px;
+                }
+    
+                > .plates {
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-start;
+                    flex-wrap: wrap;
+    
+                    width: 100%;
+                    height: auto;
+    
+                    padding: 0 8px;
+                    margin-bottom: 16px;
+    
+                    > .plate {
+                        width: 200px;
+                        aspect-ratio: 1;
+    
+                        margin: 8px;
+    
+                        background-color: var(--ion-color-primary);
+                        color: var(--ion-color-primary-contrast);
+                        
+                        border-radius: 16px;
+    
+                        overflow-y: hidden;
+    
+                        > dedalo-editable-image {
                             width: 100%;
-                            height: auto;
+                            height: 60%;
+    
+                            object-fit: cover;
 
-                            white-space: nowrap;
-                            overflow: hidden;
-                            text-overflow: ellipsis;
+                            --border-width: 0;
                         }
-
-                        > .amount {
-                            display: flex;
-                            align-items: center;
-                            justify-content: flex-end;
-
+    
+                        > div {
                             width: 100%;
-                            height: auto;
+                            height: calc(40% - 12px);
+    
+                            padding: 0 4px;
+                            margin-bottom: 12px;
+    
+                            overflow: hidden;
+    
+                            > .name {
+                                display: block;
 
-                            > input {
-                                width: 30px;
-                                margin: 0 4px 4px 4px;
-                                text-align: center;
+                                width: 100%;
+                                height: auto;
+
+                                margin-top: 6px;
+                                padding: 4px;
+
+                                &[contentEditable='true'] {
+                                    border: thin solid var(--ion-color-light);
+                                }
+
+                                &:focus-within {
+                                    outline-style: none;
+                                }
+
+                                white-space: nowrap;
+                                overflow: hidden;
+                                text-overflow: ellipsis;
+
+                                border-radius: 8px;
+                            }
     
-                                appearance: textfield;
-                                -moz-appearance: textfield;
+                            > .amount {
+                                display: flex;
+                                align-items: center;
+                                justify-content: flex-end;
     
-                                &::-webkit-inner-spin-button {
-                                    -webkit-appearance: none;
-                                    margin: 0;
+                                width: 100%;
+                                height: auto;
+    
+                                > input {
+                                    width: 30px;
+                                    margin: 0 4px 4px 4px;
+                                    text-align: center;
+        
+                                    appearance: textfield;
+                                    -moz-appearance: textfield;
+        
+                                    &::-webkit-inner-spin-button {
+                                        -webkit-appearance: none;
+                                        margin: 0;
+                                    }
+                                }
+                            }
+
+                            > .price {
+                                display: flex;
+                                align-items: center;
+                                justify-content: flex-end;
+
+                                width: 100%;
+                                height: auto;
+
+                                margin: 5px 0;
+                                padding-right: 2px;
+
+                                > input {
+                                    max-width: 100%;
+                                    width: 40px;
+
+                                    margin-right: 4px;
+    
+                                    text-align: center;
+    
+                                    background-color: var(--ion-color-primary);
+                                    color: var(--ion-color-primary-contrast);
+    
+                                    border: thin solid var(--ion-color-light);
+                                    border-radius: 8px;
+    
+                                    appearance: textfield;
+                                    -moz-appearance: textfield;
+    
+                                    &::-webkit-inner-spin-button {
+                                        -webkit-appearance: none;
+                                        margin: 0;
+                                    }
+    
+    
+                                    &:focus-within {
+                                        outline-style: none;
+                                    }
                                 }
                             }
                         }
@@ -133,94 +218,128 @@
         }
 
         > #sidebar {
-            width: calc(30% - (6px + 12px));
-            min-width: 200px;
-            height: calc(100% - (2 * 12px));
+            > .box {
+                padding: 16px;
 
-            padding: 8px;
-            margin: 12px 12px 12px 6px;
-            
-            background-color: var(--ion-color-light);
-            color: var(--ion-color-light-contrast);
-
-            border-radius: 16px;
-
-            > .items {
-                width: 100%;
-                height: calc(100% - 48px);
-
-                overflow-y: auto;
-
-                > .item {
+                > .content {
                     width: 100%;
-                    height: auto;
-                
-                    margin-bottom: 8px;
-                    padding: 8px;
-
-                    background-color: var(--ion-color-primary);
-                    color: var(--ion-color-primary-contrast);
-
-                    border-radius: 8px;
-
-                    > .info {
-                        display: flex;
-                        align-items: center;
-                        justify-content: flex-start;
-
-                        > .round {
+                    height: calc(100% - 48px);
+    
+                    overflow-y: auto;
+    
+                    > .item {
+                        width: 100%;
+                        height: auto;
+                    
+                        margin-bottom: 8px;
+                        padding: 8px;
+    
+                        background-color: var(--ion-color-primary);
+                        color: var(--ion-color-primary-contrast);
+    
+                        border-radius: 8px;
+    
+                        > .info {
                             display: flex;
                             align-items: center;
-                            justify-content: center;
-
-                            height: calc(100% + 8px);
-                            aspect-ratio: 1;
-
-                            padding: 8px;
-                            margin-right: 4px;
-
-                            background-color: var(--ion-color-light);
-                            color: var(--ion-color-light-contrast);
-                            
-                            border-radius: 50%;
+                            justify-content: flex-start;
+    
+                            > .round {
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+    
+                                height: calc(100% + 8px);
+                                aspect-ratio: 1;
+    
+                                padding: 8px;
+                                margin-right: 4px;
+    
+                                background-color: var(--ion-color-light);
+                                color: var(--ion-color-light-contrast);
+                                
+                                border-radius: 50%;
+                            }
+    
+                            > .name {
+                                flex-grow: 1;
+    
+                                white-space: nowrap;
+                                overflow: hidden;
+                                text-overflow: ellipsis;
+                            }
                         }
-
-                        > .name {
-                            flex-grow: 1;
-
-                            white-space: nowrap;
-                            overflow: hidden;
-                            text-overflow: ellipsis;
+    
+                        > .price { 
+                            display: flex;
+                            align-items: center;
+                            justify-content: flex-end;
+    
+                            font-size: 0.9em;
                         }
-                    }
-
-                    > .price { 
-                        display: flex;
-                        align-items: center;
-                        justify-content: flex-end;
-
-                        font-size: 0.9em;
                     }
                 }
-            }
-
-            > .footer {
-                display: flex;
-                align-items: center;
-                justify-content: flex-start;
-
-                width: 100%;
-                height: 48px;
-
-                font-size: 1.2em;
-                font-weight: bolder;
-
-                > span {
-                    margin-right: auto;
+    
+                > .footer {
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-start;
+    
+                    width: 100%;
+                    height: 48px;
+    
+                    font-size: 1.2em;
+                    font-weight: bolder;
+    
+                    > span {
+                        margin-right: auto;
+                    }
                 }
             }
         }
     }
 
+    @media only screen and (max-width: 800px) {
+        > #container {
+            &:not(.disabled).show-sidebar {
+                > #main {
+                    transform: translateX(-100%);
+                }
+    
+                > #sidebar {
+                    transform: translateX(-100%);
+                }
+            }
+        }
+    }
 
+    @media only screen and (min-width: 800px) {
+        > #header {
+            > ion-button {
+                &.showOrderBtn {
+                    display: none;
+                }
+            }
+        }
+        
+        > #container {
+            > #main {
+                min-width: 70%;
+
+                > .box {
+                    width: calc(100% - (16px + 8px));
+                    margin-right: 8px;
+                }
+            }
+
+            > #sidebar {
+                min-width: 30%;
+
+                > .box {
+                    width: calc(100% - (16px + 8px));
+                    margin-left: 8px;
+                }
+            }
+        }
+    }
 }

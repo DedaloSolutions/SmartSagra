@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 import { ModalController, ToastController } from '@ionic/angular';
-import { Order, PlateAmount } from 'src/models';
+import { Category, Order, Plate, PlateAmount } from 'src/models';
 import { LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
+import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
 @Component({
   selector: 'app-cash-register',
@@ -10,14 +11,24 @@ import { OrderSuccessfulComponent } from './components/order-successful/order-su
   styleUrls: ['./cash-register.page.scss'],
 })
 export class CashRegisterPage {
+  categories: Category[] = [];
+
   order: Omit<Order, 'id' | 'createdAt'> = { plates: [] }
+  showOrder: boolean = false;
+
+  edit: boolean = false;
 
   constructor(private modalCtrl: ModalController,
               private toast: ToastController,
               public language: LanguageService,
               public user: UserService) { }
 
-  
+  async ngOnInit(): Promise<void> {
+    // Carico le categorie
+    this.categories = await this.user.api('GET', 'category/list');
+  }
+
+
   amount = new Proxy<any>({}, {
     get: (_, propertyKey) => {
       const plate = this.order.plates.find(({ id }) => id === Number.parseInt(propertyKey.toString()));
@@ -95,7 +106,6 @@ export class CashRegisterPage {
     0);
   }
 
-
   async submit() {
     try {
       // Effettuo la richiesta
@@ -113,6 +123,97 @@ export class CashRegisterPage {
       });
 
       await modal.present();
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+
+  toggleEdit() {
+    this.edit = !this.edit;
+  }
+
+  async updateCategory<T extends keyof Category>(category: Category, propertyKey: T, element: HTMLElement) {
+    try {
+      // Estrapolo il valore
+      const value = element.innerText;
+
+      // Se il valore non è cambiato
+      if(value === category[propertyKey])
+        return;
+
+      // Effettuo la richiesta
+      await this.user.api('PATCH', 'category/' + category.id, { body: { [propertyKey]: value } });
+
+      // Aggiorno il valore nell'oggetto
+      category[propertyKey] = value as Category[T];
+    } catch (exception) {
+      // Imposto nuovamente il valore precedente
+      element.innerText = category[propertyKey] as any;
+
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+  async updatePlate<T extends keyof Plate>(plate: Plate, propertyKey: T, element: HTMLElement) {
+    try {
+      // Estrapolo il valore
+      const value = (propertyKey === 'price') ? Number.parseFloat((element as HTMLInputElement).value) : element.innerText;
+
+      
+      // Se il valore non è cambiato
+      if(value === plate[propertyKey])
+        return;
+
+      // Effettuo la richiesta
+      await this.user.api('PATCH', 'plate/' + plate.id, { body: { [propertyKey]: value } });
+
+      // Aggiorno il valore nell'oggetto
+      plate[propertyKey] = value as Plate[T];
+    } catch (exception) {
+      // Imposto nuovamente il valore precedente
+      element.innerText = plate[propertyKey] as any;
+
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+  async updatePlatePicture(plate: Plate, url: string | null) {
+    try {
+      // Costruisco il form data
+      const body = new FormData();
+      
+      if(url == null)
+        body.set('picture', '');
+      else
+        body.set('picture', await (await fetch(url)).blob());
+
+      // Effettuo la richiesta
+      await this.user.api('PATCH', 'plate/' + plate.id, { body });
+
+      // Aggiorno l'url
+      GetPlateImagePipe.cache[plate.id]?.next(url);
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({

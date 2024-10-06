@@ -4,57 +4,111 @@
 
   <!-- Intestazione -->
   <h3>{{ language.get('Cash register') }}</h3>
+
+  <!-- Tasto modifica -->
+  <ion-button fill="clear" *ngIf="user.data?.user?.role === 'Administrator'" (click)="toggleEdit()">
+    <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+  </ion-button>
+
+  <!-- Mostra / Nascondi Sidebar -->
+  <ion-button class="showOrderBtn" fill="clear" [disabled]="edit" (click)="showOrder = !showOrder">
+    <ion-icon slot="icon-only" name="fast-food-outline"></ion-icon>
+  </ion-button>
 </div>
 
-<div id="container">
+<div id="container" [class.show-sidebar]="showOrder" [class.disabled]="edit">
   <div id="main">
-    <ng-container *ngFor="let category of user.categories">
-      <h5>{{ category.name }}</h5>
+    <div class="box">
+      <ng-container *ngFor="let category of categories">
+        <!-- Nome Categoria -->
+        <h5
+          [contentEditable]="edit"
+          (blur)="updateCategory(category, 'name', $any($event).srcElement)"
+        >
+          {{ category.name }}
+        </h5>
 
-      <div class="plates">
-        <div class="plate" *ngFor="let plate of (category.id | getPlatesByCategory: user.plates)">
-          <img [src]="plate.id | getPlateImage: 'assets/images/default-food-contrast.svg' | async">
+        <div class="plates">
+          <!-- Piatto -->
+          <div class="plate" *ngFor="let plate of (category.id | getPlatesByCategory: user.plates)">
+            <!-- Immagine -->
+            <dedalo-editable-image
+              [edit]="edit"
+              [labelOverlay]="language.get('Edit image')"
 
-          <div>
-            <span class="name">{{ plate.name }}</span>
-            <span class="amount">
-              <ion-button color="light" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
-                <ion-icon slot="icon-only" name="remove"></ion-icon>
-              </ion-button>
+              [url]="plate.id | getPlateImage | async"
+              (urlChange)="updatePlatePicture(plate, $event)"
+              [defaultUrl]="'assets/images/default-food-contrast.svg'"
+            />
 
-              <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
+            <div>
+              <!-- Nome -->
+              <span
+                class="name"
+                
+                [contentEditable]="edit"
+                (blur)="updatePlate(plate, 'name', $any($event).srcElement)"
+              >
+                {{ plate.name }}
+              </span>
 
-              <ion-button color="light" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
-                  <ion-icon slot="icon-only" name="add"></ion-icon>
-              </ion-button>
-            </span>
-          </div>
-        </div>
-      </div>
-    </ng-container>
-  </div>
+              <!-- Quantità -->
+              <span class="amount" *ngIf="!edit">
+                <ion-button color="light" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
+                  <ion-icon slot="icon-only" name="remove"></ion-icon>
+                </ion-button>
 
-  <div id="sidebar">
-    <div class="items">
-      <ng-container *ngFor="let plate of user.plates">
-        <div class="item" *ngIf="getPlate(plate.id, false) != undefined">
-          <div class="info">
-            <span class="round">{{ getPlate(plate.id, false)?.amount || 0 }}</span>
-            <span class="name">{{ plate.name }}</span>
-          </div>
-          <div class="price">
-            {{ getPlate(plate.id, false)?.amount || 0 }} x {{ plate.price | getPrice }}
+                <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
+
+                <ion-button color="light" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
+                    <ion-icon slot="icon-only" name="add"></ion-icon>
+                </ion-button>
+              </span>
+
+              <!-- Prezzo -->
+              <span class="price">
+                <input
+                  *ngIf="edit"
+                  
+                  type="number"
+                  step="0.01"
+                  
+                  [value]="plate.price"
+                  (blur)="updatePlate(plate, 'price', $any($event).srcElement)"
+                >
+
+                €
+              </span>
+            </div>
           </div>
         </div>
       </ng-container>
     </div>
+  </div>
 
-    <div class="footer">
-      <span>{{ language.get('Total') }}: {{ total | getPrice }}</span>
-
-      <ion-button color="primary" shape="round" [disabled]="order.plates.length === 0" (click)="submit()">
-        <ion-icon slot="icon-only" name="chevron-forward"></ion-icon>
-      </ion-button>
+  <div id="sidebar">
+    <div class="box">
+      <div class="content">
+        <ng-container *ngFor="let plate of user.plates">
+          <div class="item" *ngIf="getPlate(plate.id, false) != undefined">
+            <div class="info">
+              <span class="round">{{ getPlate(plate.id, false)?.amount || 0 }}</span>
+              <span class="name">{{ plate.name }}</span>
+            </div>
+            <div class="price">
+              {{ getPlate(plate.id, false)?.amount || 0 }} x {{ plate.price | getPrice }}
+            </div>
+          </div>
+        </ng-container>
+      </div>
+  
+      <div class="footer">
+        <span>{{ language.get('Total') }}: {{ total | getPrice }}</span>
+  
+        <ion-button color="primary" shape="round" [disabled]="order.plates.length === 0" (click)="submit()">
+          <ion-icon slot="icon-only" name="chevron-forward"></ion-icon>
+        </ion-button>
+      </div>
     </div>
   </div>
 </div>

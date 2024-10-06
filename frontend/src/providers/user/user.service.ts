@@ -22,10 +22,9 @@ export class UserService {
 
   public socket?: Socket;
 
-  public readonly placeId: number = 1;
-  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato solo da User o Cashier
-  public categories: Category[] = []; // Usato da Cashier
-  public plates: Plate[] = []; // Usato da User, Cashier, Waiter
+  public readonly placeId: number = 1; // Id del piatto che rappresenta il coperto
+  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato da User
+  public plates: Plate[] = []; // Usato da User, Cashier, Waiter, Administrator
   public tables: Table[] = []; // Usato da Waiter
 
 
@@ -160,14 +159,12 @@ export class UserService {
    * Effettua le operazioni successive ad un login avvenuto con successo
    */
   private async postLogin(): Promise<void> {
+    // Ottengo i piatti
     this.plates = await this.api('GET', 'plate/list');
 
-    // Se l'utente è un cassiere o un'amministratore
-    if(['Cashier', 'Administrator'].includes(this.data!.user.role))
-      this.categories = await this.api('GET', 'category/list');
-      
     // Se l'utente è un cameriere
     if(this.data!.user.role === 'Waiter')
+      // Ottengo i tavoli
       this.tables = await this.api('GET', 'table/list');
   }
 

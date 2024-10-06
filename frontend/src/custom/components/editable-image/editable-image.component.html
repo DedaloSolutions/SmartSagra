@@ -5,7 +5,7 @@
   <ion-skeleton-text [animated]="true" *ngIf="url === undefined"></ion-skeleton-text>
 </div>
 
-<div id="avatar-overlay" *ngIf="showOverlay" [class.show]="edit">
+<div id="avatar-overlay" [class.show]="edit" *ngIf="showOverlay" (click)="showPopover($event)">
   <ion-icon name="camera-outline"></ion-icon>
   <span>{{ labelOverlay }}</span>
 </div>
