@@ -21,20 +21,27 @@
     <div class="box">
       <ng-container *ngFor="let category of categories">
         <!-- Nome Categoria -->
-        <h5
-          [contentEditable]="edit"
-          (blur)="updateCategory(category, 'name', $any($event).srcElement)"
-        >
-          {{ category.name }}
-        </h5>
+        <div class="category" [class.editable]="edit">
+          <!-- Titolo -->
+          <h5 [contentEditable]="edit" (blur)="updateCategory(category, 'name', $any($event).srcElement)">
+            {{ category.name }}
+          </h5>
 
-        <div class="plates">
+          <!-- Icone -->
+          <ion-icon name="trash-outline" class="danger" (click)="removeCategory(category)"></ion-icon>          
+        </div>
+       
+        <div class="plates" [class.editable]="edit" >
           <!-- Piatto -->
           <div class="plate" *ngFor="let plate of (category.id | getPlatesByCategory: user.plates)">
+            <!-- Icona Elimina -->
+            <ion-icon name="trash-outline" (click)="removePlate(plate)"></ion-icon>
+
             <!-- Immagine -->
             <dedalo-editable-image
               [edit]="edit"
               [labelOverlay]="language.get('Edit image')"
+              [showOverlay]="false"
 
               [url]="plate.id | getPlateImage | async"
               (urlChange)="updatePlatePicture(plate, $event)"

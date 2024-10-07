@@ -1,6 +1,6 @@
 <input type="file" accept="image/*" class="ion-hide" #fileInput (change)="selectPicture($event)">
 
-<div id="avatar" (click)="showPopover($event)">
+<div id="avatar" [class.clickable]="edit" (click)="showPopover($event)">
   <img alt="avatar" [src]="url || defaultUrl" *ngIf="url !== undefined"/>
   <ion-skeleton-text [animated]="true" *ngIf="url === undefined"></ion-skeleton-text>
 </div>

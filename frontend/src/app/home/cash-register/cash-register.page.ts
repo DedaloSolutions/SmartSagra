@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { ModalController, ToastController } from '@ionic/angular';
+import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Category, Order, Plate, PlateAmount } from 'src/models';
 import { LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
@@ -18,7 +18,8 @@ export class CashRegisterPage {
 
   edit: boolean = false;
 
-  constructor(private modalCtrl: ModalController,
+  constructor(private alert: AlertController,
+              private modalCtrl: ModalController,
               private toast: ToastController,
               public language: LanguageService,
               public user: UserService) { }
@@ -140,6 +141,11 @@ export class CashRegisterPage {
     this.edit = !this.edit;
   }
 
+  
+  async addCategory(category: Category) {
+
+  }
+
   async updateCategory<T extends keyof Category>(category: Category, propertyKey: T, element: HTMLElement) {
     try {
       // Estrapolo il valore
@@ -169,6 +175,77 @@ export class CashRegisterPage {
     }
   }
 
+  async removeCategory(category: Category) {
+    try {
+      // Controllo se la categoria ha qualche piatto
+      if(this.user.plates.some(({ categoryId }) => categoryId === category.id)) {
+        // Mostro un'alert
+        const alert = await this.alert.create({
+          message: this.language.get('You cannot delete a category if it has plates in it'),
+          mode: 'ios',
+          buttons: [ { text: this.language.get('Ok') } ]
+        });
+
+        await alert.present();
+
+        // Esco dalla funzione
+        return;
+      }
+
+      
+      // Creo un'alert di conferma
+      const confirmed = await new Promise(
+        async (resolve) => {
+          const alert = await this.alert.create({
+            message: this.language.get('Are you sure to delete the category') + ' "' + category.name + '"?',
+            mode: 'ios',
+            buttons: [
+              {
+                text: this.language.get('Cancel'),
+                role: 'cancel'
+              },
+              {
+                text: this.language.get('Delete'),
+                role: 'destructive'
+              }
+            ]
+          });
+
+          alert.onDidDismiss().then(
+            ({ role }) => {
+              resolve(role === 'destructive');
+            }
+          );
+
+          await alert.present();
+        }
+      )
+
+      if(!confirmed)
+        return;
+
+
+      // Effettuo la richiesta
+      await this.user.api('DELETE', 'category/' + category.id);
+
+      // Cerco l'indice della categoria
+      const index = this.categories.findIndex(({ id }) => category.id === id);
+
+      if(index !== -1)
+        this.categories.splice(index, 1);
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+
   async updatePlate<T extends keyof Plate>(plate: Plate, propertyKey: T, element: HTMLElement) {
     try {
       // Estrapolo il valore
@@ -179,6 +256,9 @@ export class CashRegisterPage {
       if(value === plate[propertyKey])
         return;
 
+      if((typeof value === 'string' && value.trim().length === 0) || (typeof value === 'number' && Number.isNaN(value)))
+        throw new RestException(400, 'Insert a value');
+
       // Effettuo la richiesta
       await this.user.api('PATCH', 'plate/' + plate.id, { body: { [propertyKey]: value } });
 
@@ -186,7 +266,7 @@ export class CashRegisterPage {
       plate[propertyKey] = value as Plate[T];
     } catch (exception) {
       // Imposto nuovamente il valore precedente
-      element.innerText = plate[propertyKey] as any;
+      (element as any)[propertyKey === 'price' ? 'value' : 'innerText'] = plate[propertyKey];
 
       // Creo un toast di errore
       const toast = await this.toast.create({
@@ -214,6 +294,61 @@ export class CashRegisterPage {
 
       // Aggiorno l'url
       GetPlateImagePipe.cache[plate.id]?.next(url);
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+  async removePlate(plate: Plate) {
+    try {
+      // Creo un'alert di conferma
+      const confirmed = await new Promise(
+        async (resolve) => {
+          const alert = await this.alert.create({
+            message: this.language.get('Are you sure to delete the plate') + ' "' + plate.name + '"?',
+            mode: 'ios',
+            buttons: [
+              {
+                text: this.language.get('Cancel'),
+                role: 'cancel'
+              },
+              {
+                text: this.language.get('Delete'),
+                role: 'destructive'
+              }
+            ]
+          });
+
+          alert.onDidDismiss().then(
+            ({ role }) => {
+              resolve(role === 'destructive');
+            }
+          );
+
+          await alert.present();
+        }
+      )
+
+      if(!confirmed)
+        return;
+
+      // Effettuo la richiesta
+      await this.user.api('DELETE', 'plate/' + plate.id);
+
+      // Cerco l'indice del piatto
+      const index = this.user.plates.findIndex(({ id }) => plate.id === id);
+
+      if(index !== -1)
+        this.user.plates.splice(index, 1);
+
+      // TODO: La pipe non aggiorna l'array
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({

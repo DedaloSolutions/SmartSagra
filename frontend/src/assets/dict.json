@@ -59,8 +59,13 @@
         "No orders found": "Nessun ordine trovato",
 
         "Cash register": "Cassa",
-        "Edit image": "Modifica immagine",
         "Invalid name": "Nome non valido",
+        "Insert a value": "Inserisci un valore",
+        "Are you sure to delete the category": "Sei sicuro di voler eliminare la categoria",
+        "Cancel": "Annulla",
+        "You cannot delete a category if it has plates in it": "Non puoi eliminare una categoria che contiene dei piatti",
+        "Are you sure to delete the plate": "Sei sicuro di voler eliminare il piatto",
+        "Ok": "Ok",
 
         "Manage users": "Gestisci utenti",
         "Missing name": "Inserisci un nome",
