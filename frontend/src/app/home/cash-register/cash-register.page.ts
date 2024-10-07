@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Category, Order, Plate, PlateAmount } from 'src/models';
 import { LanguageService, RestException, UserService } from 'src/providers';
@@ -10,7 +10,7 @@ import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-im
   templateUrl: './cash-register.page.html',
   styleUrls: ['./cash-register.page.scss'],
 })
-export class CashRegisterPage {
+export class CashRegisterPage implements OnInit, OnDestroy {
   categories: Category[] = [];
 
   order: Omit<Order, 'id' | 'createdAt'> = { plates: [] }
@@ -27,7 +27,50 @@ export class CashRegisterPage {
   async ngOnInit(): Promise<void> {
     // Carico le categorie
     this.categories = await this.user.api('GET', 'category/list');
+
+    // Aggiungo i listener per gli eventi websocket
+    this.user.socket?.on('category:add', this.onCategoryAdd);
+    this.user.socket?.on('category:edit', this.onCategoryEdit);
+    this.user.socket?.on('category:delete', this.onCategoryDelete);
   }
+
+  ngOnDestroy(): void {
+    // Rimuovo i listener per gli eventi websocket
+    this.user.socket?.off('category:add', this.onCategoryAdd);
+    this.user.socket?.off('category:edit', this.onCategoryEdit);
+    this.user.socket?.off('category:delete', this.onCategoryDelete);
+  }
+  
+
+  private onCategoryAdd = (category: Category) => {
+    // Aggiungo la categoria all'array
+    this.categories.push(category);
+  }
+
+  private onCategoryEdit = (category: Category) => {
+    // Cerco la categoria nell'array
+    const index = this.categories.findIndex(({ id }) => id === category.id);
+
+    if(index === -1)
+      return;
+
+    // Aggiorno la categoria
+    this.categories[index] = category;
+  }
+
+  private onCategoryDelete = (categoryId: number) => {
+    // Cerco la categoria nell'array
+    const index = this.categories.findIndex(({ id }) => id === categoryId);
+
+    if(index === -1)
+      return;
+
+    // Rimuovo la categoria
+    this.categories.splice(index, 1);
+  }
+
+
+
 
 
   amount = new Proxy<any>({}, {
@@ -137,11 +180,6 @@ export class CashRegisterPage {
   }
 
 
-  toggleEdit() {
-    this.edit = !this.edit;
-  }
-
-  
   async addCategory() {
     try {
       // Effettuo la richiesta

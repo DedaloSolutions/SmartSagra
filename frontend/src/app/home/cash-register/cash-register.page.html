@@ -6,7 +6,7 @@
   <h3>{{ language.get('Cash register') }}</h3>
 
   <!-- Tasto modifica -->
-  <ion-button fill="clear" *ngIf="user.data?.user?.role === 'Administrator'" (click)="toggleEdit()">
+  <ion-button fill="clear" *ngIf="user.data?.user?.role === 'Administrator'" (click)="edit = !edit">
     <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
   </ion-button>
 
@@ -27,7 +27,7 @@
             {{ category.name }}
           </h5>
 
-          <!-- Icone -->
+          <!-- Icona Elimina -->
           <ion-icon name="trash-outline" class="danger" (click)="removeCategory(category)"></ion-icon>          
         </div>
        
@@ -35,7 +35,7 @@
           <!-- Piatto -->
           <div class="plate" *ngFor="let plate of (category.id | getPlatesByCategory: user.plates)" [draggable]="edit" (dragstart)="onDragStart($event, plate)">
             <!-- Icona Elimina -->
-            <ion-icon name="trash-outline" (click)="removePlate(plate)"></ion-icon>
+            <ion-icon *ngIf="plate.id !== user.placeId" name="trash-outline" (click)="removePlate(plate)"></ion-icon>
 
             <!-- Immagine -->
             <dedalo-editable-image

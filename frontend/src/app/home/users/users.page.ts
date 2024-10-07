@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AlertController, IonPopover, ToastController } from '@ionic/angular';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { User } from 'src/models';
@@ -9,7 +9,7 @@ import { LanguageService, RestException, UserService } from 'src/providers';
   templateUrl: './users.page.html',
   styleUrls: ['./users.page.scss'],
 })
-export class UsersPage {
+export class UsersPage implements OnInit, OnDestroy {
   @ViewChild(IonPopover) protected popover?: IonPopover;
 
   users: User[] = [];
@@ -23,8 +23,49 @@ export class UsersPage {
               public language: LanguageService,
               public userService: UserService) { }
 
-  async ionViewWillEnter() {
+  ngOnInit(): void {
+    // Carico la lista di utenti
     this.load(true);
+
+    // Aggiungo i listener per gli eventi websocket
+    this.userService.socket?.on('user:add', this.onUserAdd);
+    this.userService.socket?.on('user:edit', this.onUserEdit);
+    this.userService.socket?.on('user:delete', this.onUserDelete);
+  }
+
+  ngOnDestroy(): void {
+    // Rimuovo i listener per gli eventi websocket
+    this.userService.socket?.off('user:add', this.onUserAdd);
+    this.userService.socket?.off('user:edit', this.onUserEdit);
+    this.userService.socket?.off('user:delete', this.onUserDelete);
+  }
+
+
+  private onUserAdd = (user: User) => {
+    // Aggiungo l'utente all'array
+    this.users.unshift(user);
+  }
+
+  private onUserEdit = (user: User) => {
+    // Cerco l'utente nell'array
+    const index = this.users.findIndex(({ id }) => id === user.id);
+
+    if(index === -1)
+      return;
+
+    // Aggiorno l'utente
+    this.users[index] = user;
+  }
+
+  private onUserDelete = (userId: number) => {
+    // Cerco l'utente nell'array
+    const index = this.users.findIndex(({ id }) => id === userId);
+
+    if(index === -1)
+      return;
+
+    // Rimuovo l'utente
+    this.users.splice(index, 1);
   }
 
 

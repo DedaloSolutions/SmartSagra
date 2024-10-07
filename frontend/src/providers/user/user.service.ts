@@ -10,6 +10,7 @@ import { Socket, io } from 'socket.io-client';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { Router } from '@angular/router';
 import { Setting } from './models';
+import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
 @Injectable({
   providedIn: 'root'
@@ -99,16 +100,15 @@ export class UserService {
 
     // Salvo il refresh token
     await new Setting('refreshToken', this.data.refreshToken).set();
-    
+
+    // Connetto il websocket
+    this.connectWebsocket();
+
     // Effettuo le operazioni dopo il login
     await this.postLogin();
 
     // Navigo verso l'home page
     await this.router.navigateByUrl(this.homePage);
-
-
-    // Connetto il websocket
-    this.connectWebsocket();
   }
 
   /**
@@ -140,12 +140,12 @@ export class UserService {
       // Salvo tutto nell'istanza dell'UserService
       this.data = { user, accessToken, refreshToken };
 
-      // Effettuo le operazioni dopo il login
-      await this.postLogin();
-
 
       // Connetto il websocket
       this.connectWebsocket();
+
+      // Effettuo le operazioni dopo il login
+      await this.postLogin();
     } catch (exception) {
       // Ignoro l'eccezione e restituisco false
       return false;
@@ -161,6 +161,11 @@ export class UserService {
   private async postLogin(): Promise<void> {
     // Ottengo i piatti
     this.plates = await this.api('GET', 'plate/list');
+
+    // Aggiungo l'evento in caso di aggiunta, modifica o eliminazione di un piatto
+    this.socket?.on('plate:add', this.onPlateAdd);
+    this.socket?.on('plate:edit', this.onPlateEdit);
+    this.socket?.on('plate:delete', this.onPlateDelete);
 
     // Se l'utente è un cameriere
     if(this.data!.user.role === 'Waiter')
@@ -203,6 +208,9 @@ export class UserService {
             // Elimino le cache delle immagini profilo
             UserAvatarComponent.clearCache();
 
+            // Richiamo la funzione per le operazioni successive al logout
+            await this.postLogout();
+
             // Disconnetto il websocket
             this.disconnectWebsocket();
 
@@ -218,6 +226,86 @@ export class UserService {
 
     // Mostro l'alert di conferma
     alert.present();
+  }
+
+  /**
+   * Effettua le operazioni successive ad un logout avvenuto con successo
+   */
+  private async postLogout(): Promise<void> {
+    // Rimuovo gli eventi in caso di aggiunta, modifica o eliminazione di un piatto
+    this.socket?.off('plate:add', this.onPlateAdd);
+    this.socket?.off('plate:edit', this.onPlateEdit);
+    this.socket?.off('plate:delete', this.onPlateDelete);
+  }
+
+
+  /**
+   * Funzione richiamata dai websocket all'aggiunta di un piatto
+   * @param plate Il nuovo piatto
+   */
+  private onPlateAdd = (plate: Plate) => {
+    // Aggiungo il piatto all'array
+    this.plates.push(plate);
+
+    // Riassegno l'array dei piatti per aggiornare eventuali pipe
+    this.plates = [ ...this.plates ];
+  }
+
+  /**
+   * Funzione richiamata dai websocket alla modifica di un piatto
+   * @param plate Il piatto modificato
+   */
+  private onPlateEdit = (plate: Plate) => {
+    // Cerco il piatto nell'array
+    const index = this.plates.findIndex(({ id }) => id === plate.id);
+
+    if(index === -1)
+      return;
+
+    // Aggiorno il piatto
+    this.plates[index] = plate;
+
+    // Se è già stata caricata l'immagine
+    if(GetPlateImagePipe.cache[plate.id] !== undefined)
+      // Ottengo l'immagine del piatto
+      this.api('GET', 'plate/' + plate.id + '/picture', { blob: true, reject: false }).then(
+        (blob: Blob | null) => {
+          // Controllo se ho ottenuto un blob
+          if(blob === null)
+            return;
+
+          // Distruggo l'url precedente, se presente
+          if(GetPlateImagePipe.cache[plate.id].value !== null)
+            URL.revokeObjectURL(GetPlateImagePipe.cache[plate.id].value!);
+          
+          // Ottengo l'url dell'immagine
+          const url = URL.createObjectURL(blob);
+
+          // Aggiorno l'url
+          GetPlateImagePipe.cache[plate.id].next(url);  
+        }
+      )
+
+    // Riassegno l'array dei piatti per aggiornare eventuali pipe
+    this.plates = [ ...this.plates ];
+  }
+
+  /**
+   * Funzione richiamata dai websocket all'eliminazione di un piatto
+   * @param plateId L'id del piatto eliminato
+   */
+  private onPlateDelete = (plateId: number) => {
+    // Cerco il piatto nell'array
+    const index = this.plates.findIndex(({ id }) => id === plateId);
+
+    if(index === -1)
+      return;
+
+    // Rimuovo il piatto
+    this.plates.splice(index, 1);
+
+    // Riassegno l'array dei piatti per aggiornare eventuali pipe
+    this.plates = [ ...this.plates ];
   }
 
 
