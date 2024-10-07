@@ -142,8 +142,23 @@ export class CashRegisterPage {
   }
 
   
-  async addCategory(category: Category) {
+  async addCategory() {
+    try {
+      // Effettuo la richiesta
+      const category: Category = await this.user.api('POST', 'category', { body: { name: 'Nuova categoria', price: 1 } });
 
+      // Inserisco la categoria nell'array
+      this.categories.push(category);
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
   }
 
   async updateCategory<T extends keyof Category>(category: Category, propertyKey: T, element: HTMLElement) {
@@ -245,6 +260,28 @@ export class CashRegisterPage {
     }
   }
 
+
+  async addPlate(category: Category) {
+    try {
+      // Effettuo la richiesta
+      const plate: Plate = await this.user.api('POST', 'plate', { body: { name: 'Nuovo piatto', price: 1, categoryId: category.id } });
+
+      // Inserisco il piatto nell'array
+      this.user.plates.push(plate);
+
+      // Riassegno l'array per aggiornare la pipe
+      this.user.plates = [ ...this.user.plates ];
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
 
   async updatePlate<T extends keyof Plate>(plate: Plate, propertyKey: T, element: HTMLElement) {
     try {
@@ -348,7 +385,8 @@ export class CashRegisterPage {
       if(index !== -1)
         this.user.plates.splice(index, 1);
 
-      // TODO: La pipe non aggiorna l'array
+      // Riassegno l'array per fare aggiornare le pipe
+      this.user.plates = [ ...this.user.plates ];
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({
@@ -360,4 +398,66 @@ export class CashRegisterPage {
       await toast.present();
     }
   }
+
+
+  onDragStart(event: DragEvent, plate: Plate) {
+    // Imposto l'id del piatto e della categoria sull'evento del drag
+    event.dataTransfer?.setData('text/plain', JSON.stringify({ plateId: plate.id, categoryId: plate.categoryId }));
+    event.dataTransfer!.effectAllowed = 'move';
+  }
+
+  allowDrop(event: DragEvent) {
+    // Prevengo il comportamento di default
+    event.preventDefault();
+  }
+
+  async onDrop(event: DragEvent, targetCategory: Category) {
+    // Prevengo il comportamento di default
+    event.preventDefault();
+
+    // Estrapolo i dati dall'evento
+    const eventData = event.dataTransfer?.getData('text');
+
+    // Se non sono presenti
+    if(eventData == undefined)
+      // Esco dalla funzione
+      return;
+
+    // Altrimenti estrapolo l'id del piatto e della categoria di partenza
+    const { plateId, categoryId }: { plateId: number, categoryId: number } = JSON.parse(eventData);
+
+    // Se la categoria di partenza è la stessa della categoria di destinazione
+    if(categoryId === targetCategory.id)
+      // Esco dalla funzione
+      return;
+
+    // Ottengo il piatto
+    const plate = this.user.plates.find(({ id }) => id === plateId);
+
+    // Se non l'ho trovato
+    if(plate == undefined)
+      // Esco dalla funzione
+      return;
+
+    try {
+      // Effettuo la richiesta
+      await this.user.api('PATCH', 'plate/' + plateId, { body: { categoryId: targetCategory.id } });
+
+      // Imposto la nuova categoria
+      plate.categoryId = targetCategory.id;
+
+      // Riassegno l'array per aggiornare le pipe
+      this.user.plates = [ ...this.user.plates ];
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
 }
