@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
+import { emit } from '../socket-io';
+
 import { Category, Session } from '../models';
 
 export default class CategoryController {
@@ -81,6 +83,9 @@ export default class CategoryController {
             category.name = name;
             await category.save();
 
+            // Sollevo l'evento per l'inserimento di una nuova categoria
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Cashier', 'Administrator'] } }, 'category:add', category);
+
             // Restituisco la categoria
             res.json(category);
         } catch (exception) {
@@ -125,6 +130,9 @@ export default class CategoryController {
                 category.name = name;
             }
 
+            // Sollevo l'evento per l'aggiornamento di una nuova categoria
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Cashier', 'Administrator'] } }, 'category:edit', category);
+            
             // Salvo le modifiche
             await category.save();
 
@@ -163,6 +171,9 @@ export default class CategoryController {
 
             // Elimino la categoria
             await category.softRemove();
+
+            // Sollevo l'evento per l'aggiornamento di una nuova categoria
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Cashier', 'Administrator'] } }, 'category:delete', category.id);
 
             // Restituisco 204 No Content
             res.status(204).end();

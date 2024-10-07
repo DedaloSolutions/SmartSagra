@@ -5,6 +5,8 @@ import { File } from 'formidable';
 import { Category, Plate, Session } from '../models';
 import { getTransaction } from '../common/Transaction';
 
+import { emit } from '../socket-io';
+
 import mime from 'mime';
 import * as fs from 'fs';
 import path from "path";
@@ -185,6 +187,9 @@ export default class PlateController {
                 // Confermo le modifiche al database
                 transaction.commit();
 
+                // Sollevo l'evento per l'aggiunta del piatto
+                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] } }, 'plate:add', plate);
+
                 // Restituisco il piatto
                 res.json(plate);
             } catch (exception) {
@@ -268,7 +273,6 @@ export default class PlateController {
                 // Aggiorno e salvo il piatto
                 await manager.save(plate);
     
-
                 if(picture != undefined) {
                     const picturePath = path.join(process.env.PLATE_PICTURES_FOLDER!, plate.id.toString());
 
@@ -299,6 +303,9 @@ export default class PlateController {
 
                 // Confermo le modifiche al database
                 await transaction.commit();
+
+                // Sollevo l'evento per la modifica del piatto
+                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] } }, 'plate:edit', plate);
             } catch (exception) {
                 // Annullo le modifiche al database
                 await transaction.rollback();
@@ -340,6 +347,9 @@ export default class PlateController {
 
             // Elimino il piatto
             await plate.softRemove();
+
+            // Sollevo l'evento per l'eliminazione del piatto
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] } }, 'plate:delete', plate.id);
 
             // Termino la richiesta con 204 No Content
             res.status(204).end();

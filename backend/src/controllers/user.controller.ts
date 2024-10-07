@@ -8,6 +8,8 @@ import { getTransaction } from '../common/Transaction';
 
 import { Mail } from '../channels';
 
+import { emit } from '../socket-io';
+
 import generateRandomStr from '../common/generateRandomStr';
 import jwt from 'jsonwebtoken';
 import mime from 'mime';
@@ -307,6 +309,11 @@ export default class UserController {
             // Aggiungo l'utente
             const user = await User.add({ name, surname, email, password, picture }, { generatePassword: (password == undefined), role });
 
+            // Se è presente una sessione, ovvero si tratta dell'inserimento di un'utente dello staff
+            if(res.locals.session != undefined) 
+                // Sollevo l'evento per l'inserimento dell'utente
+                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Administrator'] } }, 'user:add', user);
+            
             // Termino la richiesta
             res.json(user);
         } catch (exception) {
@@ -357,6 +364,11 @@ export default class UserController {
 
             // Aggiorno l'utente
             await target!.update({ name, surname, email, picture }, { role });
+
+            // Se l'utente fa parte dello staff
+            if(target!.roleName !== 'User')
+                // Sollevo l'evento per la modifica dell'utente
+                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Administrator'] } }, 'user:edit', target);
 
             // Restituisco l'utente
             res.json(target);
@@ -590,6 +602,11 @@ export default class UserController {
 
             // Elimino l'utente
             await user.softRemove();
+
+            // Se l'utente fa parte dello staff
+            if(user.roleName !== 'User')
+                // Sollevo l'evento per la modifica dell'utente
+                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Administrator'] } }, 'user:delete', user.id);
 
             // Restituisco 204 No Content
             res.status(204).end();

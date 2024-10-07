@@ -77,13 +77,33 @@ export const iterate = async (callback: (socket: Socket, session: Session) => vo
     )
 }
 
-// Esporto la funzione per sollevare eventi
-export const emit = async (userId: number[], name: string, data: any) => {
+// Esporto la funzione per sollevare eventi 
+type Role = 'Cashier' | 'Receptionist' | 'Waiter' | 'Administrator';
+
+interface EmitFilters {
+    ids?: { include?: number[], exclude?: number[] },
+    uuid?: { include?: string[], exclude?: string[] },
+    roles?: { include?: Role[], exclude?: Role[] },
+}
+
+export const emit = async (filters: EmitFilters, name: string, data: any) => {
+    // Estrapolo i filtri
+    const { ids, uuid, roles } = filters;
+
     iterate(
         (socket, session) => {
             // Se non coincide con l'utente a cui devo mandare la richiesta, lo ignoro
-            if(!userId.includes(session.user.id))
+            if(ids != undefined && ((ids.include != undefined && !ids.include.includes(session.userId)) || (ids.exclude != undefined && ids.exclude.includes(session.userId))))
                 return;
+
+            // Se non coincide con l'utente a cui devo mandare la richiesta, lo ignoro
+            if(uuid != undefined && ((uuid.include != undefined && !uuid.include.includes(session.deviceUuid)) || (uuid.exclude != undefined && uuid.exclude.includes(session.deviceUuid))))
+                return;
+
+            // Se non coincide con il ruolo a cui devo mandare la richiesta, lo ignoro
+            if(roles != undefined && ((roles.include != undefined && !roles.include.includes(session.user.roleName as Role)) || (roles.exclude != undefined && roles.exclude.includes(session.user.roleName as Role))))
+                return;
+
 
             // Se l'utente coincide, sollevo un'evento
             socket.emit(name, data);
