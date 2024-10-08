@@ -3,6 +3,7 @@ import RestException from '../common/RestException';
 
 import { Session, Order, Plate, Group, PlateAmount } from '../models';
 import { getTransaction, Transaction } from '../common/Transaction';
+import { emit } from '../socket-io';
 
 export default class OrderController {
 
@@ -78,10 +79,10 @@ export default class OrderController {
         }
     }
 
-    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
-            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId?: number };
+            const { plates } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> };
 
             // Valido il body
             // Plates
@@ -126,21 +127,6 @@ export default class OrderController {
                 }
             );
 
-            // Group id
-            if(groupId != undefined) {
-                if(Number.isNaN(groupId) || groupId < 1)
-                    throw new RestException('Invalid group id', undefined, 400);
-    
-                // Ottengo il gruppo
-                const group = await Group.findOneBy({ id: groupId });
-
-                if(group == undefined)
-                    throw new RestException('Invalid group id', undefined, 400);
-
-                // Imposto il gruppo
-                order.group = group;
-            }
-
 
             // Creo una transaction
             const transaction = await getTransaction();
@@ -157,6 +143,9 @@ export default class OrderController {
 
                 // Confermo le modifiche al database
                 await transaction.commit();
+
+                // Sollevo l'evento per l'inserimento di un nuovo ordine
+                emit({ ids: { include: [ res.locals.session!.userId ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] } }, 'order:add', order);
             } catch (exception) {
                 // Annullo le modifiche al database
                 await transaction.rollback();
@@ -173,7 +162,7 @@ export default class OrderController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { plates?: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { plates?: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -189,42 +178,34 @@ export default class OrderController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
+            // Costruisco il query builder
+            const queryBuilder = Order.createQueryBuilder('order')
+                               .leftJoinAndSelect('order.plates', 'plates')
+                               .leftJoinAndSelect('order.group', 'group')
+                               .leftJoinAndSelect('group.table', 'table')
+                               .leftJoinAndSelect('table.users', 'users')
+                               .where('order.id = :id', { id });
+
+            // Se l'utente è un cameriere, verifico che sia parte degli utenti associati al tavolo
+            if(res.locals.session?.user.roleName === 'Waiter')
+                queryBuilder.leftJoinAndSelect('table.users', 'waiter')
+                            .andWhere('waiter.id = :waiterId', { waiterId: res.locals.session!.userId });
+
             // Ottengo l'ordine
-            const order = await Order.findOne({
-                relations: ['plates', 'group', 'group.table', 'group.table.users'],
-                where: {
-                    id,
-                    // Se la richiesta viene da un Cameriere, ottengo solo gli ordini associati al cameriere
-                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { group: { table: { users: res.locals.session!.user } } } : {})
-                }
-            });
+            const order = await queryBuilder.getOne();
 
             // Mi assicuro di averlo trovato
             if(order == undefined)
                 throw new RestException('Order not found', undefined, 404);
 
             // Estrapolo il body
-            const { plates, groupId } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }>, groupId: number };
+            const { plates } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> };
 
             // Inizializzo una variabile per la transazione
             let transaction: Transaction | undefined = undefined;
 
             try {
                 // Valido il body
-                // Group id
-                if(groupId != undefined) {
-                    if(Number.isNaN(groupId) || groupId < 1)
-                        throw new RestException('Invalid group id', undefined, 400);
-
-                    const group = await Group.findOneBy({ id: groupId });
-
-                    if(group == undefined)
-                        throw new RestException('Invalid group id', undefined, 400);
-
-                    // Applico le modifiche a order
-                    order.group = group;
-                }
-
                 // Plates
                 if(plates != undefined) {
                     // Controllo sia un'array
@@ -306,6 +287,9 @@ export default class OrderController {
                     // Confermo le modifiche
                     await transaction.commit();
                 }
+
+                // Sollevo l'evento per l'ordine aggiornato
+                emit({ ids: { include: [ ...order.group.table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Administrator'] } }, 'order:edit', order);
             
                 // Restituisco l'ordine
                 res.json(order);

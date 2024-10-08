@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
+import { emit } from '../socket-io';
+
 import { Group, Order, Session, Table } from '../models';
 import { getTransaction, Transaction } from '../common/Transaction';
 
@@ -93,7 +95,10 @@ export default class GroupController {
                 throw new RestException('Invalid table id', undefined, 400);
     
             // Verifico che il tavolo esista
-            const table = await Table.findOneBy({ id: tableId });
+            const table = await Table.findOne({
+                relations: ['users'],
+                where: { id: tableId }
+            });
 
             if(table == undefined)
                 throw new RestException('Table not found', undefined, 404);
@@ -116,6 +121,9 @@ export default class GroupController {
     
             // Salvo il gruppo
             await group.save();
+
+            // Sollevo l'evento per un nuovo gruppo
+            emit({ ids: { include: [ ...table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: [ 'Receptionist', 'Administrator' ] } }, 'group:add', group);
     
             // Restituisco il gruppo
             res.json(group);
@@ -125,7 +133,7 @@ export default class GroupController {
         }
     }
     
-    static update = async (req: Request & { params: { id: string }, body: { name?: string, color?: string, ordersId?: number[], tableId?: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { name?: string, color?: string, ordersId?: number[] } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -140,23 +148,28 @@ export default class GroupController {
                 if (Number.isNaN(id) || id < 1)
                     throw new RestException('Invalid id', undefined, 400);
             }
-    
+
+            // Costruisco il query builder
+            const queryBuilder = Group.createQueryBuilder('group')
+                               .leftJoinAndSelect('group.orders', 'orders')
+                               .leftJoinAndSelect('group.table', 'table')
+                               .leftJoinAndSelect('table.users', 'users')
+                               .where('group.id = :id', { id });
+
+            // Se l'utente è un cameriere, verifico che sia parte degli utenti associati al tavolo
+            if(res.locals.session?.user.roleName === 'Waiter')
+                queryBuilder.leftJoinAndSelect('table.users', 'waiter')
+                            .andWhere('waiter.id = :waiterId', { waiterId: res.locals.session!.userId });
+
             // Ottengo il gruppo
-            const group = await Group.findOne({
-                relations: ['orders', 'table', 'table.users'],
-                where: {
-                    id,
-                    // Se la richiesta proviene da un cameriere, verifico che sia un gruppo associato al suo tavolo
-                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { table: { users: res.locals.session!.user }} : {})
-                }
-            });
+            const group = await queryBuilder.getOne();
     
             // Verifico di averlo trovato
             if(group == undefined)
                 throw new RestException('Group not found', undefined, 404);
     
             // Estrapolo il body
-            const { name, color, ordersId, tableId } = req.body as { name?: string, color?: string, ordersId?: number[], tableId?: number };
+            const { name, color, ordersId } = req.body as { name?: string, color?: string, ordersId?: number[] };
     
             // Inizializzo una variabile per la transazione
             let transaction: Transaction | undefined = undefined;
@@ -177,19 +190,6 @@ export default class GroupController {
                         throw new RestException('Invalid color', undefined, 400);
 
                     group.color = color;
-                }
-    
-                // Tavolo
-                if(tableId != undefined) {
-                    if(Number.isNaN(tableId) || tableId < 1)
-                        throw new RestException('Invalid table id', undefined, 400);
-    
-                    const table = await Table.findOneBy({ id: tableId });
-
-                    if(table == undefined)
-                        throw new RestException('Table not found', undefined, 404);
-    
-                    group.table = table;
                 }
     
                 // Ordini
@@ -221,6 +221,9 @@ export default class GroupController {
                     // Salvo direttamente se non è necessaria una transazione
                     await group.save();
                 
+                // Sollevo l'evento per l'aggiornamento del gruppo
+                emit({ ids: { include: [ ...group.table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'group:edit', group);
+
                 // Restituisco il gruppo
                 res.json(group);
             } catch (exception) {
@@ -252,15 +255,19 @@ export default class GroupController {
                     throw new RestException('Invalid id', undefined, 400);
             }
 
+            // Costruisco il query builder
+            const queryBuilder = Group.createQueryBuilder('group')
+                               .leftJoinAndSelect('group.table', 'table')
+                               .leftJoinAndSelect('table.users', 'users')
+                               .where('group.id = :id', { id });
+
+            // Se l'utente è un cameriere, verifico che sia parte degli utenti associati al tavolo
+            if(res.locals.session?.user.roleName === 'Waiter')
+                queryBuilder.leftJoinAndSelect('table.users', 'waiter')
+                            .andWhere('waiter.id = :waiterId', { waiterId: res.locals.session!.userId });
+
             // Ottengo il gruppo
-            const group = await Group.findOne({
-                relations: ['table', 'table.users'],
-                where: {
-                    id,
-                    // Se la richiesta proviene da un cameriere, verifico che sia un gruppo associato al suo tavolo
-                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { table: { users: res.locals.session!.user }} : {})
-                }
-            });
+            const group = await queryBuilder.getOne();
 
             // Verifico di averlo trovato
             if(group == undefined)
@@ -268,6 +275,9 @@ export default class GroupController {
 
             // Elimino il gruppo
             await group.softRemove();
+
+            // Sollevo l'evento per l'eliminazione del gruppo
+            emit({ ids: { include: [ ...group.table.users.map(({ id }) => id ) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: [ 'Receptionist', 'Administrator' ] } }, 'group:delete', group.id);
 
             // Restituisco 204 No Content
             res.status(204).end();

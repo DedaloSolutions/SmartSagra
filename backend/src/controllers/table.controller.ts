@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
+import { emit, iterate } from '../socket-io';
+
 import { Group, Session, Table, User } from '../models';
 
 export default class TableController {
@@ -147,11 +149,14 @@ export default class TableController {
             table.width = size.width;
             table.height = size.height;
 
-            // Utenti
+            // Camerieri associati
             table.users = users;
     
             // Salvo il tavolo
             await table.save();
+
+            // Sollevo l'evento per l'inserimento di un tavolo
+            emit({ ids: { include: [ ...users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'table:insert', table);
     
             // Restituisco il tavolo
             res.json(table);
@@ -172,7 +177,10 @@ export default class TableController {
                 throw new RestException('Invalid id', undefined, 400);
 
             // Ottengo il tavolo
-            const table = await Table.findOne({ where: { id } });
+            const table = await Table.findOne({
+                relations: ['users', 'groups', 'groups.orders', 'groups.orders.plates'],
+                where: { id }
+            });
 
             // Verifico di aver trovato il tavolo
             if(table == undefined)
@@ -237,6 +245,8 @@ export default class TableController {
             }
 
             // Utenti
+            const previousUserIds = table.users.map(({ id }) => id);
+
             if(userIds != undefined) {
                 if(!Array.isArray(userIds) || userIds.some(userId => Number.isNaN(userId) || userId < 1))
                     throw new RestException('Invalid usersIds', undefined, 400);
@@ -257,6 +267,62 @@ export default class TableController {
             // Salvo le modifiche
             await table.save();
 
+
+            // Ottengo gli id deii camerieri che non sono più associati
+            const removedUserIds = previousUserIds.filter(id => !table.users.some((user) => id === user.id));
+
+            // Sollevo l'evento per la modifica di un tavolo
+            iterate(
+                (socket, session) => {
+                    // Ignoro tutti gli utenti che non sono dello staff
+                    if(session.user.roleName === 'User')
+                        return;
+
+                    // Ignoro l'utente che ha effettuato questa richiesta
+                    if(session.deviceUuid === res.locals.session!.deviceUuid)
+                        return;
+
+                    // Se l'utente è un Administrator
+                    if(session.user.roleName === 'Administrator') {
+                        // Sollevo l'evento con il tavolo completo
+                        socket.emit('table:update', table);
+
+                        // Continuo il ciclo
+                        return;
+                    }
+
+                    // Se l'utente è un Receptionist
+                    if(session.user.roleName === 'Receptionist') {
+                        // Sollevo l'evento con il tavolo ma senza i gruppi
+                        socket.emit('table:update', { ...table.toJSON(), groups: undefined });
+
+                        // Continuo il ciclo
+                        return;
+                    }
+
+                    // Se l'utente è un cameriere
+                    if(session.user.roleName === 'Waiter') {
+                        // Se è un cameriere che non è più associato al tavolo
+                        if(removedUserIds.includes(session.userId)) {
+                            // Sollevo un evento delete
+                            socket.emit('table:delete', table.id);
+
+                            // Continuo il ciclo
+                            return;
+                        }
+
+                        // Se è un cameriere che è associato al tavolo
+                        if(table.users.some(({ id }) => id === session.userId)) {
+                            // Sollevo un evento update
+                            socket.emit('table:update', table);
+
+                            // Continuo il ciclo
+                            return;
+                        }
+                    }
+                }
+            );
+            
             // Restituisco il tavolo
             res.json(table);
         } catch (exception) {
@@ -284,6 +350,9 @@ export default class TableController {
 
             // Elimino il tavolo
             await table.softRemove();
+
+            // Sollevo l'evento per l'eliminazione di un tavolo
+            emit({ ids: { include: [ ...table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'table:delete', table.id);
 
             // Termino la richiesta con 204 No Content
             res.status(204).end();
