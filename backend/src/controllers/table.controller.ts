@@ -281,7 +281,7 @@ export default class TableController {
                     // Ignoro l'utente che ha effettuato questa richiesta
                     if(session.deviceUuid === res.locals.session!.deviceUuid)
                         return;
-
+                    
                     // Se l'utente è un Administrator
                     if(session.user.roleName === 'Administrator') {
                         // Sollevo l'evento con il tavolo completo

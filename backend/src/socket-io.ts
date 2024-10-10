@@ -78,7 +78,7 @@ export const iterate = async (callback: (socket: Socket, session: Session) => vo
 }
 
 // Esporto la funzione per sollevare eventi 
-type Role = 'Cashier' | 'Receptionist' | 'Waiter' | 'Administrator';
+type Role = 'User' | 'Cashier' | 'Receptionist' | 'Waiter' | 'Administrator';
 
 interface EmitFilters {
     ids?: { include?: number[], exclude?: number[] },
@@ -93,9 +93,9 @@ export const emit = async (filters: EmitFilters, name: string, data: any) => {
     iterate(
         (socket, session) => {
             // Controllo se l'utente è incluso in qualche filtro
-            const included = (ids?.include != undefined && !ids.include.includes(session.userId)) || 
-                                (uuid?.include != undefined && !uuid.include.includes(session.deviceUuid)) ||
-                                (roles?.include != undefined && !roles.include.includes(session.user.roleName as Role))
+            const included = (ids?.include != undefined && ids.include.includes(session.userId)) || 
+                                (uuid?.include != undefined && uuid.include.includes(session.deviceUuid)) ||
+                                (roles?.include != undefined && roles.include.includes(session.user.roleName as Role))
 
             // Controllo se l'utente è escluso in qualche filtro
             const excluded = (ids?.exclude != undefined && ids.exclude.includes(session.userId)) ||

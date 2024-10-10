@@ -274,8 +274,27 @@ export default class GroupController {
             if(group == undefined)
                 throw new RestException('Group not found', undefined, 404);
 
-            // Elimino il gruppo
-            await group.softRemove();
+            // Creo una transaction
+            const transaction = await getTransaction();
+
+            try {
+                // Elimino il gruppo
+                await transaction.manager.softRemove(group);
+
+                // Aggiorno il tavolo
+                group.table.seats = group.table.seats.map((groupId) => (groupId === group.id) ? null : groupId);
+                await transaction.manager.save(group.table);
+
+                // Confermo le modifiche al database
+                await transaction.commit();
+            } catch (exception) {
+                // Annullo le modifiche al database
+                await transaction.rollback();
+                
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
+            
 
             // Sollevo l'evento per l'eliminazione del gruppo
             emit({ ids: { include: [ ...group.table.users.map(({ id }) => id ) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: [ 'Receptionist', 'Administrator' ] } }, 'group:delete', group.id);
