@@ -196,6 +196,9 @@ export class DataService {
 
     // Elimino il gruppo
     table.groups.splice(index, 1);
+
+    // Aggiorno il tavolo
+    table.seats = table.seats.map((groupId) => (groupId === groupId) ? null : groupId);
   }
 
 

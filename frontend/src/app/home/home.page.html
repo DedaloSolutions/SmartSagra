@@ -52,7 +52,7 @@
 
                 <ng-container *ngIf="user.data?.user?.role === 'Waiter'">
                     <!-- Tavolo Singolo -->
-                    <div class="option" *ngFor="let table of user.tables" [routerLink]="'/home/table/' + table.id">
+                    <div class="option" *ngFor="let table of data.tables" [routerLink]="'/home/table/' + table.id">
                         <ion-icon name="star-outline"></ion-icon>
                         <span>{{ table.name }}</span>
                     </div>

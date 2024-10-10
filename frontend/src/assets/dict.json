@@ -121,6 +121,7 @@
         "Enter notes here": "Inserisci le note qui",
         "Select a group to continue": "Seleziona un gruppo per continuare",
         "Groups": "Gruppo",
+        "Are you sure to delete the group": "Sei sicuro di voler eliminare il gruppo",
         
         "Unknown error, retry again later": "Errore sconosciuto, riprova più tardi"
     }

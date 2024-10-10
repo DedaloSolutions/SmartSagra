@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { LanguageService, UserService } from 'src/providers';
+import { DataService, LanguageService, UserService } from 'src/providers';
 
 @Component({
   selector: 'app-home',
@@ -9,7 +9,8 @@ import { LanguageService, UserService } from 'src/providers';
 export class HomePage implements OnInit {
 
   constructor(public language: LanguageService,
-              public user: UserService) { }
+              public user: UserService,
+              public data: DataService) { }
 
   ngOnInit() {
   }

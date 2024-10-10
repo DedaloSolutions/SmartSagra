@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ToastController } from '@ionic/angular';
 import { Order } from 'src/models';
-import { LanguageService, RestException, UserService } from 'src/providers';
+import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 
 @Component({
   selector: 'app-previous-orders',
@@ -13,7 +13,8 @@ export class PreviousOrdersPage {
 
   constructor(private toast: ToastController,
               public language: LanguageService,
-              public user: UserService) { }
+              public user: UserService,
+              public data: DataService) { }
 
   async ionViewWillEnter() {
     try {

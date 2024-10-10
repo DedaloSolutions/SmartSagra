@@ -17,7 +17,7 @@
           <h3>{{ language.get('Order of') }} {{ order.createdAt | date: 'EEEE dd MMMM, y' }}</h3>
   
           <div class="plates">
-            <ng-container *ngFor="let plate of user.plates">
+            <ng-container *ngFor="let plate of data.plates">
               <div class="plate" *ngIf="(plate.id | getPlate: order.plates) != undefined">
                 <img [src]="plate.id | getPlateImage | async">
                 <div class="badge" *ngIf="order.id !== 0">{{ (plate.id | getPlate: order.plates).amount }}</div>

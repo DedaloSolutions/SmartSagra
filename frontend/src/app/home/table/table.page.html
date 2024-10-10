@@ -145,6 +145,10 @@
     <div class="group" [class.selected]="group.id === selectedGroup?.id" (click)="selectGroup(group)" [class.clickable]="!edit" *ngFor="let group of (table?.groups || [])">
       <div class="color-box" [class.clickable]="edit" (click)="setGroupColor(group)" [style]="'background-color: ' + group.color + ';'"></div>
       <input type="text" [(ngModel)]="group.name" [readonly]="!edit" (blur)="saveGroup(group)">
+
+      <ion-button fill="clear" color="dark" shape="round" (click)="$event.stopPropagation(); deleteGroup(group);">
+        <ion-icon slot="icon-only" name="close"></ion-icon>
+      </ion-button>
     </div>
   </div>
 </dedalo-bottom-slider>

@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { PopoverController, ToastController } from '@ionic/angular';
+import { AlertController, PopoverController, ToastController } from '@ionic/angular';
 import { Group, Order, Plate, Table } from 'src/models';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
 import { ActivatedRoute } from '@angular/router';
@@ -22,6 +22,7 @@ export class TablePage {
 
   constructor(private popover: PopoverController,
               private toast: ToastController,
+              private alert: AlertController,
               private route: ActivatedRoute,
               public language: LanguageService,
               public user: UserService,
@@ -340,5 +341,68 @@ export class TablePage {
 
       await toast.present();
     }
+  }
+
+
+  async deleteGroup(group: Group) {
+    const alert = await this.alert.create({
+      message: this.language.get('Are you sure to delete the group') + ' "' + group.name + '" ?',
+      mode: 'ios',
+      buttons: [
+        {
+          text: this.language.get('Cancel'),
+          role: 'cancel'
+        },
+        {
+          text: this.language.get('Delete'),
+          role: 'destructive'
+        }
+      ]
+    });
+
+    alert.onDidDismiss().then(
+      async ({ role }) => {
+        // Verifico che l'utente abbia scelto elimina
+        if(role !== 'destructive')
+          return;
+
+        // Verifico sia presente il tavolo
+        if(this.table == undefined)
+          return;
+        
+        try {
+          // Effettuo la richiesta
+          await this.user.api('DELETE', 'group/' + group.id);
+
+          // Aggiorno il tavolo
+          this.table.seats = this.table.seats.map((groupId) => (groupId === group.id) ? null : groupId);
+
+          // Trovo l'indice del gruppo
+          const index = this.table.groups.findIndex(({ id }) => id === group.id);
+
+          if(index === -1)
+            return;
+
+          // Rimuovo il gruppo
+          this.table.groups.splice(index, 1);
+
+          // Se è il gruppo selezionato
+          if(this.selectedGroup?.id === group.id)
+            // Rimuovo il gruppo selezionato
+            this.groupIndex = -1;
+        } catch (exception) {
+          // Creo un toast di errore
+          const toast = await this.toast.create({
+            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+            duration: 1500,
+            color: 'danger'
+          });
+
+          await toast.present();
+        }
+      }
+    );
+
+    await alert.present();
   }
 }
