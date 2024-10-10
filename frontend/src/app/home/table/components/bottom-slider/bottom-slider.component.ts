@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, OnInit, Renderer2, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnInit, Renderer2, SimpleChanges, ViewChild, ViewEncapsulation } from '@angular/core';
 
 @Component({
   selector: 'dedalo-bottom-slider',
@@ -18,35 +18,35 @@ export class BottomSliderComponent {
   currentY = 0; // Coordinata al movimento del mouse durante il drag
   dragging = false; // Indica se il drag è in corso o meno
 
-  _disabled: boolean = false;
+  @Input()
+  disabled: boolean = false;
 
 
   constructor(private element: ElementRef,
               private renderer: Renderer2) { }
+
+  ngOnChanges(changes: SimpleChanges) {
+    const { disabled } = changes;
+
+    if(disabled == undefined || disabled.firstChange)
+      return;
+
+    if(this.disabled)
+      this.currentTop = window.innerHeight;
+    else
+      this.currentTop = this.maxTop;
+  }
+
 
   get currentTop(): number {
     return this._currentTop;
   }
 
   set currentTop(value: number) {
-    this.renderer.setStyle(this.slider!.nativeElement, 'top', `${value}px`);
+    this.renderer.setStyle(this.slider?.nativeElement, 'top', `${value}px`);
     this._currentTop = value;
   }
 
-
-  @Input()
-  get disabled(): boolean {
-    return this._disabled;
-  }
-
-  set disabled(value: boolean) {
-    if(value)
-      this.currentTop = window.innerHeight;
-    else
-      this.currentTop = this.maxTop;
-
-    this._disabled = value;
-  }
 
 
   ngAfterViewInit() {
@@ -59,12 +59,12 @@ export class BottomSliderComponent {
         this.maxTop = this.element!.nativeElement.clientHeight - this.sliderHeader!.nativeElement.clientHeight;
         this.minTop = this.element!.nativeElement.clientHeight - this.slider!.nativeElement.clientHeight;
 
-        // Se non c'è nessun top significa che la pagina non è carica
-        if(this.maxTop === 0)
+        // Se non c'è nessun top oppure lo slider non è caricato significa che la pagina non è carica
+        if(this.maxTop === 0 || this.slider?.nativeElement == undefined)
           return;
 
         // Imposto il top per l'elemento
-        this.currentTop = this.maxTop;
+        this.currentTop = (this.disabled) ? window.innerHeight : this.maxTop;
 
         // Cancello l'intervallo
         clearInterval(interval);
@@ -94,7 +94,7 @@ export class BottomSliderComponent {
     event.stopPropagation();
 
     // Se è disabilitato, esco dalla funzione
-    if(this._disabled)
+    if(this.disabled)
       return;
 
     // Ottengo la posizione attuale del div
