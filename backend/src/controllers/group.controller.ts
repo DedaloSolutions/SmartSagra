@@ -152,6 +152,7 @@ export default class GroupController {
             // Costruisco il query builder
             const queryBuilder = Group.createQueryBuilder('group')
                                .leftJoinAndSelect('group.orders', 'orders')
+                               .leftJoinAndSelect('orders.plates', 'orders_plates')
                                .leftJoinAndSelect('group.table', 'table')
                                .leftJoinAndSelect('table.users', 'users')
                                .where('group.id = :id', { id });

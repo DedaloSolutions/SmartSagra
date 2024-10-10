@@ -3,7 +3,7 @@ import RestException from '../common/RestException';
 
 import { Session, Order, Plate, Group, PlateAmount } from '../models';
 import { getTransaction, Transaction } from '../common/Transaction';
-import { emit } from '../socket-io';
+import { emit, iterate } from '../socket-io';
 
 export default class OrderController {
 
@@ -26,7 +26,7 @@ export default class OrderController {
             // Ottengo gli ordini
             const orders = await Order.find({
                 ...(page == undefined ? {} : { take: 50, skip: page * 50 }),
-                relations: ['plates', 'group'],
+                relations: ['plates'],
                 where: {
                     // Ottengo solo gli ordini che riguardano l'utente che effettua la richiesta
                     ...(res.locals.session?.user?.roleName === 'User' ? { userId: res.locals.session?.userId } : {})
@@ -59,7 +59,7 @@ export default class OrderController {
 
             // Ottengo l'ordine
             const order = await Order.findOne({
-                relations: ['plates', 'group'],
+                relations: ['plates'],
                 where: {
                     id,
                     // Ottengo solo gli ordini che riguardano l'utente che effettua la richiesta
@@ -289,7 +289,7 @@ export default class OrderController {
                 }
 
                 // Sollevo l'evento per l'ordine aggiornato
-                emit({ ids: { include: [ ...order.group.table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Administrator'] } }, 'order:edit', order);
+                emit({ ids: { include: [ ...order.group.table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'order:edit', order);
             
                 // Restituisco l'ordine
                 res.json(order);

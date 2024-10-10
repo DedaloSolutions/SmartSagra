@@ -92,23 +92,22 @@ export const emit = async (filters: EmitFilters, name: string, data: any) => {
 
     iterate(
         (socket, session) => {
-            // Se non è incluso in qualche array "include"
-            if(
-                (ids?.include != undefined && !ids.include.includes(session.userId)) || 
-                (uuid?.include != undefined && !uuid.include.includes(session.deviceUuid)) ||
-                (roles?.include != undefined && !roles.include.includes(session.user.roleName as Role))
-            )
+            // Controllo se l'utente è incluso in qualche filtro
+            const included = (ids?.include != undefined && !ids.include.includes(session.userId)) || 
+                                (uuid?.include != undefined && !uuid.include.includes(session.deviceUuid)) ||
+                                (roles?.include != undefined && !roles.include.includes(session.user.roleName as Role))
+
+            // Controllo se l'utente è escluso in qualche filtro
+            const excluded = (ids?.exclude != undefined && ids.exclude.includes(session.userId)) ||
+                                (uuid?.exclude != undefined && uuid.exclude.includes(session.deviceUuid)) ||
+                                (roles?.exclude != undefined && roles.exclude.includes(session.user.roleName as Role))
+
+            // Se la sessione non è inclusa nei filtri oppure se è esclusa             
+            if(!included || excluded)
+                // Esco dalla funzione
                 return;
 
-            // Se è incluso in qualche array "esclude"
-            if(
-                (ids?.exclude != undefined && ids.exclude.includes(session.userId)) ||
-                (uuid?.exclude != undefined && uuid.exclude.includes(session.deviceUuid)) ||
-                (roles?.exclude != undefined && roles.exclude.includes(session.user.roleName as Role))
-            )
-                return;
-
-            // Se l'utente coincide, sollevo un'evento
+            // Sollevo l'evento
             socket.emit(name, data);
         }
     )

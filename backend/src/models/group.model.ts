@@ -34,8 +34,8 @@ export default class Group extends BaseEntity {
             id: this.id, 
             name: this.name,
             color: this.color,
-            orders: (this.orders == undefined) ? undefined : this.orders,
-            table: (this.table == undefined) ? undefined : this.table
+            tableId: this.tableId,
+            orders: (this.orders == undefined) ? undefined : this.orders
         }
     }
 }
