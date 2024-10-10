@@ -3,7 +3,7 @@ import { PopoverController, ToastController } from '@ionic/angular';
 import { Group, Order, Plate, Table } from 'src/models';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
 import { ActivatedRoute } from '@angular/router';
-import { LanguageService, RestException, UserService } from 'src/providers';
+import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 
 @Component({
   selector: 'app-table',
@@ -11,26 +11,28 @@ import { LanguageService, RestException, UserService } from 'src/providers';
   styleUrls: ['./table.page.scss'],
 })
 export class TablePage {
-  table?: Table | null;
-
-  selectedGroup?: Group;
+  tableIndex: number = -1;
+  groupIndex: number = -1;
   plates?: Array<{ order: Order, plate: Plate, info: { status: 'new' | 'sent' | 'delivered', notes: string } }>;
-  showOrders: boolean = false;
 
+  showOrders: boolean = false;
   edit: boolean = false;
+
   Math = Math;
 
   constructor(private popover: PopoverController,
               private toast: ToastController,
               private route: ActivatedRoute,
               public language: LanguageService,
-              public user: UserService) { }
+              public user: UserService,
+              private data: DataService) { }
   
   ngOnInit(): void {
+    // Creo la sottoscrizione per i parametri nell'url
     this.route.paramMap.subscribe(
       async (params) => {
         // Ripulisco il gruppo selezionato
-        this.selectedGroup = undefined;
+        this.groupIndex = -1;
 
 
         // Estrapolo l'id
@@ -39,7 +41,7 @@ export class TablePage {
         // Verifico sia presente
         if(idStr === null) {
           // Imposto il tavolo a null
-          this.table = null;
+          this.tableIndex = -1;
 
           // Esco dalla funzione
           return;
@@ -47,30 +49,102 @@ export class TablePage {
         
         // Converto l'id
         const id = Number.parseInt(idStr);
-
-        if(this.user.data?.user?.role === 'Administrator')
-          try {
-            // Ottengo il tavolo
-            this.table = await this.user.api('GET', 'table/' + id);
-          } catch (exception) {
-            // Ignoro nel caso fosse un 404
-            if(exception instanceof RestException && exception.message === 'Table not found')
-              return;
-
-            // Creo un toast di errore
-            const toast = await this.toast.create({
-              message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-              duration: 1500,
-              color: 'danger'
-            });
-
-            await toast.present();
-          }
-        else
-          // Ottengo il tavolo
-          this.table = await this.user.api('GET', 'table/' + id);
+        
+        // Ottengo il tavolo
+        this.tableIndex = this.data.tables.findIndex(table => table.id === id);
       }
     );
+
+    // Aggiungo gli eventi asincroni
+    this.user.socket?.on('order:edit', this.onOrderEdit);
+    this.user.socket?.on('table:delete', this.onTableDelete);
+    this.user.socket?.on('group:delete', this.onGroupDelete);
+    this.user.socket?.on('order:delete', this.onOrderDelete);
+  }
+
+  ngOnDestroy(): void {
+    // Rimuovo gli eventi asincroni
+    this.user.socket?.off('order:edit', this.onOrderEdit);
+    this.user.socket?.off('table:delete', this.onTableDelete);
+    this.user.socket?.off('group:delete', this.onGroupDelete);
+    this.user.socket?.off('order:delete', this.onOrderDelete);
+  }
+
+
+  onTableDelete = (tableId: number) => {
+    // Se non riguarda il tavolo corrente, lo ignoro
+    if(this.table?.id !== tableId)
+      return;
+
+    // Altrimenti deseleziono tavolo e gruppo
+    this.tableIndex = -1;
+    this.groupIndex = -1;
+  }
+
+  onGroupDelete = (groupId: number) => {
+    // Se non c'è nessun gruppo selezionato, lo ignoro
+    if(this.selectedGroup == undefined)
+      return;
+
+    // Se non riguarda il gruppo selezionato, lo ignoro
+    if(this.selectedGroup.id !== groupId)
+      return;
+
+    // Altrimenti deseleziono il tavolo
+    this.groupIndex = -1;
+  }
+
+  onOrderEdit = (order: Order) => {
+    // Mi assicuro ci sia un tavolo selezionato
+    if(this.table == undefined)
+      return;
+
+    // Mi assicuro ci sia un gruppo selezionato
+    if(this.selectedGroup == undefined)
+      return;
+
+    // Ottengo il gruppo
+    const group = this.table.groups.find(({ orders }) => orders.some(({ id }) => id === order.id));
+
+    if(group == undefined || group.id !== this.selectedGroup.id)
+      return;
+
+    // Aggiorno i piatti
+    this.updatePlates();
+  }
+
+  onOrderDelete = (orderId: number) => {
+    // Mi assicuro ci sia un tavolo selezionato
+    if(this.table == undefined)
+      return;
+
+    // Mi assicuro ci sia un gruppo selezionato
+    if(this.selectedGroup == undefined)
+      return;
+
+    // Ottengo il gruppo
+    const group = this.table.groups.find(({ orders }) => orders.some(({ id }) => id === orderId));
+
+    if(group == undefined || group.id !== this.selectedGroup.id)
+      return;
+
+    // Aggiorno i piatti
+    this.updatePlates();
+  }
+
+
+  get table(): Table | undefined {
+    if(this.tableIndex === -1)
+      return;
+
+    return this.data.tables[this.tableIndex];
+  }
+
+  get selectedGroup(): Group | undefined {
+    if(this.groupIndex === -1)
+      return;
+
+    return this.table?.groups[this.groupIndex];
   }
 
 
@@ -89,7 +163,10 @@ export class TablePage {
         index = (index + 1) % this.table.groups.length;
     
     // Ottengo il gruppo e aggiorno il gruppo selezionato
-    this.selectedGroup = this.table.groups[index];
+    this.groupIndex = index;
+
+    // Aggiorno i piatti
+    this.updatePlates();
 }
 
   selectGroup(group: Group) {
@@ -97,33 +174,23 @@ export class TablePage {
     if(this.edit)
       return;
 
-    if(this.selectedGroup?.id === group.id) {
+    // Controllo sia presente un tavolo
+    if(this.table == undefined)
+      return;
+
+    if(this.selectedGroup?.id === group.id)
       // Ripulisco le variabili
-      this.selectedGroup = undefined;
-      this.plates = undefined;
-    } else {
+      this.groupIndex = -1;
+    else {
+      // Ottengo l'indice del gruppo
+      const index = this.table.groups.findIndex(({ id }) => id === group.id);
+
       // Seleziono il gruppo
-      this.selectedGroup = group;
-
-      
-      // Costruisco i piatti del gruppo
-      const plates: Array<{ order: Order, plate: Plate, info: { status: 'new' | 'sent' | 'delivered', notes: string } }> = [];
-
-      // Per il gruppo attuale
-      for(const order of this.selectedGroup.orders)
-        // Per ogni piatto
-        for(const plateAmount of order.plates) {
-          // Estrapolo il piatto
-          const plate = this.user.plates.find(({ id }) => plateAmount.id === id)!;
-
-          // Per ogni istanza
-          for(const info of plateAmount.info)
-            plates.push({ order, plate, info });
-        }
-
-      // Aggiorno i piatti
-      this.plates = plates;
+      this.groupIndex = index;
     }
+
+    // Aggiorno i piatti
+    this.updatePlates();
   }
 
   async setGroupColor(group: Group) {
@@ -149,6 +216,37 @@ export class TablePage {
     );
 
     await popover.present();
+  }
+
+
+  updatePlates(): void {
+    // Se nessun gruppo è selezionato
+    if(this.selectedGroup == undefined) {
+      // Ripulisco i piatti
+      this.plates = undefined;
+
+      // Esco dalla funzione
+      return;
+    }
+
+
+    // Costruisco i piatti del gruppo
+    const plates: Array<{ order: Order, plate: Plate, info: { status: 'new' | 'sent' | 'delivered', notes: string } }> = [];
+
+    // Per il gruppo attuale
+    for(const order of this.selectedGroup.orders)
+      // Per ogni piatto
+      for(const plateAmount of order.plates) {
+        // Estrapolo il piatto
+        const plate = this.data.plates.find(({ id }) => plateAmount.id === id)!;
+
+        // Per ogni istanza
+        for(const info of plateAmount.info)
+          plates.push({ order, plate, info });
+      }
+
+    // Aggiorno i piatti
+    this.plates = plates;
   }
 
 

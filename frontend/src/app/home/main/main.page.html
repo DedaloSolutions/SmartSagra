@@ -11,7 +11,7 @@
 
 <div id="options">
    <div class="content">
-        <div class="option" *ngFor="let plate of user.plates">
+        <div class="option" *ngFor="let plate of data.plates">
             <div class="image">
                 <img [src]="plate.id | getPlateImage | async"/>
             </div>

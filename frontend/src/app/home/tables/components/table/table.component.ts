@@ -1,6 +1,6 @@
 import { Component, ElementRef, Input, OnChanges, Renderer2, SimpleChanges, ViewChild } from '@angular/core';
 import { Group, Order } from 'src/models';
-import { UserService } from 'src/providers';
+import { DataService, UserService } from 'src/providers';
 
 @Component({
   selector: 'dedalo-table',
@@ -16,7 +16,8 @@ export class TableComponent implements OnChanges {
 
   constructor(public element: ElementRef,
               private renderer: Renderer2,
-              private user: UserService) { }
+              private user: UserService,
+              private data: DataService) { }
 
   ngOnChanges(): void {
     // Aggiorno la proprietà CSS per i posti a sedere
@@ -44,7 +45,7 @@ export class TableComponent implements OnChanges {
     // Conto quanti coperti sono presenti
     const nPeople = orders.reduce(
       (sum, order) => {
-        return sum + (order.plates.find(({ id }) => id === this.user.placeId)?.amount || 0);
+        return sum + (order.plates.find(({ id }) => id === this.data.placeId)?.amount || 0);
       },
     0);
 

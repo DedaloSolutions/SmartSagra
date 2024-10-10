@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, Order, Plate, Table, User } from 'src/models';
+import { User } from 'src/models';
 import { RestException } from './RestException';
 import { AlertController, ToastController } from '@ionic/angular';
 import { LanguageService } from '../language/language.service';
@@ -10,7 +10,7 @@ import { Socket, io } from 'socket.io-client';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { Router } from '@angular/router';
 import { Setting } from './models';
-import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
+import { DataService } from '../data/data.service';
 
 @Injectable({
   providedIn: 'root'
@@ -23,18 +23,14 @@ export class UserService {
 
   public socket?: Socket;
 
-  public readonly placeId: number = 1; // Id del piatto che rappresenta il coperto
-  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato da User
-  public plates: Plate[] = []; // Usato da User, Cashier, Waiter, Administrator
-  public tables: Table[] = []; // Usato da Waiter
-
-
   constructor(private alert: AlertController,
               private toast: ToastController,
               private router: Router,
               private http: HttpClient,
-              private language: LanguageService) { }
+              private language: LanguageService,
+              private dataService: DataService) { }
 
+  
   /**
    * Ottiene il dominio completo, che termina con /
    */
@@ -71,7 +67,7 @@ export class UserService {
       return '/home/tables';
 
     if(this.data.user.role === 'Waiter')
-      return '/home/table/' + this.tables[0].id;
+      return '/home/table/' + this.dataService.tables[0].id;
 
     if(this.data.user.role === 'Administrator')
       return '/home/users';
@@ -159,18 +155,8 @@ export class UserService {
    * Effettua le operazioni successive ad un login avvenuto con successo
    */
   private async postLogin(): Promise<void> {
-    // Ottengo i piatti
-    this.plates = await this.api('GET', 'plate/list');
-
-    // Aggiungo l'evento in caso di aggiunta, modifica o eliminazione di un piatto
-    this.socket?.on('plate:add', this.onPlateAdd);
-    this.socket?.on('plate:edit', this.onPlateEdit);
-    this.socket?.on('plate:delete', this.onPlateDelete);
-
-    // Se l'utente è un cameriere
-    if(this.data!.user.role === 'Waiter')
-      // Ottengo i tavoli
-      this.tables = await this.api('GET', 'table/list');
+    // Carico i dati necessari al login
+    await this.dataService.init(this);
   }
 
   /**
@@ -232,83 +218,11 @@ export class UserService {
    * Effettua le operazioni successive ad un logout avvenuto con successo
    */
   private async postLogout(): Promise<void> {
-    // Rimuovo gli eventi in caso di aggiunta, modifica o eliminazione di un piatto
-    this.socket?.off('plate:add', this.onPlateAdd);
-    this.socket?.off('plate:edit', this.onPlateEdit);
-    this.socket?.off('plate:delete', this.onPlateDelete);
+    // Rimuovo gli handler asincroni al logout
+    await this.dataService.destroy(this);
   }
 
-
-  /**
-   * Funzione richiamata dai websocket all'aggiunta di un piatto
-   * @param plate Il nuovo piatto
-   */
-  private onPlateAdd = (plate: Plate) => {
-    // Aggiungo il piatto all'array
-    this.plates.push(plate);
-
-    // Riassegno l'array dei piatti per aggiornare eventuali pipe
-    this.plates = [ ...this.plates ];
-  }
-
-  /**
-   * Funzione richiamata dai websocket alla modifica di un piatto
-   * @param plate Il piatto modificato
-   */
-  private onPlateEdit = (plate: Plate) => {
-    // Cerco il piatto nell'array
-    const index = this.plates.findIndex(({ id }) => id === plate.id);
-
-    if(index === -1)
-      return;
-
-    // Aggiorno il piatto
-    this.plates[index] = plate;
-
-    // Se è già stata caricata l'immagine
-    if(GetPlateImagePipe.cache[plate.id] !== undefined)
-      // Ottengo l'immagine del piatto
-      this.api('GET', 'plate/' + plate.id + '/picture', { blob: true, reject: false }).then(
-        (blob: Blob | null) => {
-          // Controllo se ho ottenuto un blob
-          if(blob === null)
-            return;
-
-          // Distruggo l'url precedente, se presente
-          if(GetPlateImagePipe.cache[plate.id].value !== null)
-            URL.revokeObjectURL(GetPlateImagePipe.cache[plate.id].value!);
-          
-          // Ottengo l'url dell'immagine
-          const url = URL.createObjectURL(blob);
-
-          // Aggiorno l'url
-          GetPlateImagePipe.cache[plate.id].next(url);  
-        }
-      )
-
-    // Riassegno l'array dei piatti per aggiornare eventuali pipe
-    this.plates = [ ...this.plates ];
-  }
-
-  /**
-   * Funzione richiamata dai websocket all'eliminazione di un piatto
-   * @param plateId L'id del piatto eliminato
-   */
-  private onPlateDelete = (plateId: number) => {
-    // Cerco il piatto nell'array
-    const index = this.plates.findIndex(({ id }) => id === plateId);
-
-    if(index === -1)
-      return;
-
-    // Rimuovo il piatto
-    this.plates.splice(index, 1);
-
-    // Riassegno l'array dei piatti per aggiornare eventuali pipe
-    this.plates = [ ...this.plates ];
-  }
-
-
+  
   /**
    * Effettua la connessione con il websocket
    */

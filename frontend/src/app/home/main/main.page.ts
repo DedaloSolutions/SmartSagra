@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Order, Plate, PlateAmount } from 'src/models';
-import { LanguageService, UserService } from 'src/providers';
+import { DataService, LanguageService, UserService } from 'src/providers';
 
 @Component({
   selector: 'app-main',
@@ -10,12 +10,13 @@ import { LanguageService, UserService } from 'src/providers';
 export class MainPage {
   
   constructor(public language: LanguageService,
-              public user: UserService) { }
+              public user: UserService,
+              public data: DataService) { }
 
   
   amount = new Proxy<any>({}, {
     get: (_, propertyKey) => {
-      const plate = this.user.currentOrder.plates.find(({ id }) => id === Number.parseInt(propertyKey.toString()));
+      const plate = this.data.currentOrder.plates.find(({ id }) => id === Number.parseInt(propertyKey.toString()));
       return plate?.amount || 0;
     },
     set: (_, propertyKey, value) => {
@@ -25,7 +26,7 @@ export class MainPage {
 
   private getPlate(plateId: number): PlateAmount {
     // Cerco il piatto nell'ordine
-    let plate = this.user.currentOrder.plates.find(({ id }) => id === plateId);
+    let plate = this.data.currentOrder.plates.find(({ id }) => id === plateId);
 
     // Se non è presente
     if(plate == undefined) {
@@ -37,7 +38,7 @@ export class MainPage {
       }
 
       // Lo inserisco nell'ordine
-      this.user.currentOrder.plates.push(plate);
+      this.data.currentOrder.plates.push(plate);
     }
 
     // Lo restituisco
@@ -55,8 +56,8 @@ export class MainPage {
     // Se l'ammontare è zero
     if(plate.amount === 0) {
       // Rimuovo il piatto dall'ordine
-      const index = this.user.currentOrder.plates.findIndex(({ id }) => plateId === id);
-      this.user.currentOrder.plates.splice(index, 1);
+      const index = this.data.currentOrder.plates.findIndex(({ id }) => plateId === id);
+      this.data.currentOrder.plates.splice(index, 1);
     }
   }
 

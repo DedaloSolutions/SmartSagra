@@ -5,5 +5,5 @@ export default interface Order {
     id: number,
     createdAt: string,
     plates: PlateAmount[],
-    group?: Group
+    groupId?: number
 }

@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
-import { Order, Plate, PlateAmount } from 'src/models';
-import { LanguageService, RestException, UserService } from 'src/providers';
+import { Order, PlateAmount } from 'src/models';
+import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
 @Component({
@@ -19,7 +19,8 @@ export class ShoppingCartPage implements OnInit {
               private toast: ToastController,
               private modalCtrl: ModalController,
               public language: LanguageService,
-              public user: UserService) { }
+              public user: UserService,
+              public data: DataService) { }
 
   ngOnInit() {
     // Subscribe to query parameters and get them
@@ -31,7 +32,7 @@ export class ShoppingCartPage implements OnInit {
         // Se non è presente
         if(orderIdStr == undefined)
           // Inizializzo con l'ordine di corso
-          this.order = { id: 0, ...this.user.currentOrder };
+          this.order = { id: 0, ...this.data.currentOrder };
         else {
           try {
             this.order = await this.user.api('GET', 'order/' + orderIdStr);
@@ -152,7 +153,7 @@ export class ShoppingCartPage implements OnInit {
 
     return this.order.plates.reduce(
       (acc, plate) => {
-        const price = this.user.plates.find(({ id }) => plate.id === id)!.price;
+        const price = this.data.plates.find(({ id }) => plate.id === id)!.price;
 
         acc += price * plate.amount;
         return acc;
@@ -184,7 +185,7 @@ export class ShoppingCartPage implements OnInit {
     }
 
     // Rimuovo l'ordine corrente
-    this.user.currentOrder.plates = [];
+    this.data.currentOrder.plates = [];
 
     // Mostro il modal di conferma
     const modal = await this.modalCtrl.create({

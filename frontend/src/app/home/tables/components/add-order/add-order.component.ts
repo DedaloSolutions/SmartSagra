@@ -48,7 +48,7 @@ export class AddOrderComponent {
       const order: Order = await this.user.api('GET', 'order/' + pendingOrder.id);
 
       // Se nessun gruppo è selezionato, l'ordine è valido
-      if(order.group == undefined) {
+      if(order.groupId == undefined) {
         // Salvo l'ordine e aggiorno lo stato
         pendingOrder.order = order;
         pendingOrder.status = 'valid';

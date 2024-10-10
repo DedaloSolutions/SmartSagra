@@ -1,8 +1,8 @@
-import { Component, ElementRef, HostListener, Input, OnInit, QueryList, Renderer2, ViewChild, ViewChildren } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, QueryList, Renderer2, ViewChild, ViewChildren } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Group, Order, Table } from 'src/models';
 import { AddOrderComponent } from './components/add-order/add-order.component';
-import { LanguageService, RestException, UserService } from 'src/providers';
+import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 import { TableComponent } from './components/table/table.component';
 import { Router } from '@angular/router';
 import { ContextMenuComponent } from './components/context-menu/context-menu.component';
@@ -12,14 +12,13 @@ import { ContextMenuComponent } from './components/context-menu/context-menu.com
   templateUrl: './tables.page.html',
   styleUrls: ['./tables.page.scss'],
 })
-export class TablesPage {
+export class TablesPage implements OnInit, OnDestroy {
   @ViewChild(ContextMenuComponent) contextMenu?: ContextMenuComponent;
   contextUserList: boolean = false;
 
   @Input() edit: boolean = false;
 
   @ViewChildren(TableComponent) tableElements?: QueryList<TableComponent>;
-  tables: Table[] = [];
   selectedTable?: Table;
 
   currentOrders?: Order[];
@@ -31,11 +30,17 @@ export class TablesPage {
               private renderer: Renderer2,
               private router: Router,
               public language: LanguageService,
-              public user: UserService) {}
+              public user: UserService,
+              public data: DataService) {}
 
-  async ionViewWillEnter() {
-    this.tables = await this.user.api('GET', 'table/list');
+  ngOnInit(): void {
+    
   }
+
+  ngOnDestroy(): void {
+    
+  }
+
 
   @HostListener('mousedown', ['$event'])
   onMouseDown(event: MouseEvent) {
@@ -203,12 +208,12 @@ export class TablesPage {
               position: { x: 10, y: 10 },
               size: { width: 200, height: 300 },
 
-              usersId: []
+              userIds: []
             }
           });
 
           // Inserisco il nuovo tavolo
-          this.tables.push(table);
+          this.data.tables.push(table);
         } catch (exception) {
           // Creo un toast di errore
           const toast = await this.toast.create({
@@ -398,14 +403,14 @@ export class TablesPage {
       icon: 'trash',
       callback: async () => {
         // Trovo il tavolo
-        const index = this.tables.findIndex(({ id }) => this.selectedTable!.id == id);
+        const index = this.data.tables.findIndex(({ id }) => this.selectedTable!.id == id);
 
         if(index === -1)
           return true;
 
         try {
           // Effettuo la richiesta per eliminarlo
-          const table = this.tables[index];
+          const table = this.data.tables[index];
           await this.user.api('DELETE', 'table/' + table.id);
         } catch (exception) {
           // Creo un toast di errore
@@ -419,7 +424,7 @@ export class TablesPage {
         }
         
         // Elimino il tavolo dall'array
-        this.tables.splice(index, 1);
+        this.data.tables.splice(index, 1);
 
         // Restituisco true per chiudere il menu
         return true;
@@ -433,4 +438,7 @@ export class TablesPage {
       // Chiudo il menu
       this.contextMenu?.close();
   }
+
+
+
 }

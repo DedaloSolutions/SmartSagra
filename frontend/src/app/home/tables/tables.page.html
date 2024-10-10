@@ -51,7 +51,7 @@
 
   <!-- Tavoli -->
   <dedalo-table
-    *ngFor="let table of tables"
+    *ngFor="let table of data.tables"
     [class.clickable]="!edit && user.data?.user?.role === 'Administrator'"
 
     [id]="table.id"

@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Category, Order, Plate, PlateAmount } from 'src/models';
-import { LanguageService, RestException, UserService } from 'src/providers';
+import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
@@ -22,7 +22,8 @@ export class CashRegisterPage implements OnInit, OnDestroy {
               private modalCtrl: ModalController,
               private toast: ToastController,
               public language: LanguageService,
-              public user: UserService) { }
+              public user: UserService,
+              public data: DataService) { }
 
   async ngOnInit(): Promise<void> {
     // Carico le categorie
@@ -142,7 +143,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
 
     return this.order.plates.reduce(
       (acc, plate) => {
-        const price = this.user.plates.find(({ id }) => plate.id === id)!.price;
+        const price = this.data.plates.find(({ id }) => plate.id === id)!.price;
 
         acc += price * plate.amount;
         return acc;
@@ -231,7 +232,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
   async removeCategory(category: Category) {
     try {
       // Controllo se la categoria ha qualche piatto
-      if(this.user.plates.some(({ categoryId }) => categoryId === category.id)) {
+      if(this.data.plates.some(({ categoryId }) => categoryId === category.id)) {
         // Mostro un'alert
         const alert = await this.alert.create({
           message: this.language.get('You cannot delete a category if it has plates in it'),
@@ -305,10 +306,10 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       const plate: Plate = await this.user.api('POST', 'plate', { body: { name: 'Nuovo piatto', price: 1, categoryId: category.id } });
 
       // Inserisco il piatto nell'array
-      this.user.plates.push(plate);
+      this.data.plates.push(plate);
 
       // Riassegno l'array per aggiornare la pipe
-      this.user.plates = [ ...this.user.plates ];
+      this.data.plates = [ ...this.data.plates ];
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({
@@ -418,13 +419,13 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       await this.user.api('DELETE', 'plate/' + plate.id);
 
       // Cerco l'indice del piatto
-      const index = this.user.plates.findIndex(({ id }) => plate.id === id);
+      const index = this.data.plates.findIndex(({ id }) => plate.id === id);
 
       if(index !== -1)
-        this.user.plates.splice(index, 1);
+        this.data.plates.splice(index, 1);
 
       // Riassegno l'array per fare aggiornare le pipe
-      this.user.plates = [ ...this.user.plates ];
+      this.data.plates = [ ...this.data.plates ];
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({
@@ -470,7 +471,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       return;
 
     // Ottengo il piatto
-    const plate = this.user.plates.find(({ id }) => id === plateId);
+    const plate = this.data.plates.find(({ id }) => id === plateId);
 
     // Se non l'ho trovato
     if(plate == undefined)
@@ -485,7 +486,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       plate.categoryId = targetCategory.id;
 
       // Riassegno l'array per aggiornare le pipe
-      this.user.plates = [ ...this.user.plates ];
+      this.data.plates = [ ...this.data.plates ];
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({

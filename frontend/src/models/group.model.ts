@@ -4,6 +4,7 @@ export default interface Group {
     id: number,
     color: string,
     name: string,
+    tableId: number,
     
     orders: Order[]
 }
