@@ -9,6 +9,7 @@ import { QuantityComponent } from './components/quantity/quantity.component';
 import { EmptyComponent } from './components/empty/empty.component';
 import { OrderProgressComponent } from './components/order-progress/order-progress.component';
 import { EditableImageComponent } from './components/editable-image/editable-image.component';
+import { LanguageSwitchComponent } from './components/language-switch/language-switch.component';
 import { UserAvatarComponent } from './components/user-avatar/user-avatar.component';
 
 import { CollectPaymentComponent } from './components/collect-payment/collect-payment.component';
@@ -29,6 +30,7 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
         RouterModule
     ],
     declarations: [
+        LanguageSwitchComponent,
         EmptyComponent,
         OrderProgressComponent,
         PageHeaderComponent,
@@ -45,6 +47,7 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
         GetUserImagePipe
     ],
     exports: [
+        LanguageSwitchComponent,
         EmptyComponent,
         OrderProgressComponent,
         PageHeaderComponent,

@@ -1,0 +1,134 @@
+<dedalo-page-header [title]="language.get('Summary')"></dedalo-page-header>
+
+<div class="page-body">
+  <!-- Periodo -->
+  <div class="filters">
+    <div class="chips">
+      @for (period of periods; track period.label) {
+        <button type="button" [class.active]="isActive(period)" [attr.aria-pressed]="isActive(period)" (click)="setPeriod(period)">{{ language.get(period.label) }}</button>
+      }
+    </div>
+    <div class="days">
+      <label>{{ language.get('From') }} <input type="date" [(ngModel)]="from" (ngModelChange)="onDayChange('from')"></label>
+      <label>{{ language.get('To') }} <input type="date" [(ngModel)]="to" (ngModelChange)="onDayChange('to')"></label>
+    </div>
+  </div>
+
+  @if (report == undefined) {
+    @if (loading) {
+      <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
+    }
+  } @else {
+    <div class="content" [class.loading]="loading">
+      <!-- Totali -->
+      <div class="tiles">
+        <div class="card tile main">
+          <span>{{ language.get('Revenue') }}</span>
+          <b>{{ report.revenue.total | getPrice }}</b>
+          <small>{{ language.get('Cash') }} {{ report.revenue.cash | getPrice }} · {{ language.get('Online (simulated)') }} {{ report.revenue.online | getPrice }}</small>
+        </div>
+        <div class="card tile">
+          <span>{{ language.get('Orders') }}</span>
+          <b>{{ report.orders.count }}</b>
+          <small>{{ language.get('Average') }} {{ average | getPrice }}</small>
+        </div>
+        <div class="card tile">
+          <span>{{ language.get('Cover charges') }}</span>
+          <b>{{ report.orders.covers }}</b>
+        </div>
+        <div class="card tile">
+          <span>{{ language.get('Still to collect') }}</span>
+          <b>{{ report.orders.due | getPrice }}</b>
+          <small>{{ language.get('Cancelled payments') }}: {{ report.cancelled.count }} ({{ report.cancelled.amount | getPrice }})</small>
+        </div>
+      </div>
+
+      <!-- Andamento degli incassi -->
+      <section class="card trend">
+        <h2>{{ language.get(hourly ? 'Revenue by hour' : 'Revenue by day') }}</h2>
+
+        @if (ticks.length > 0) {
+          <div class="chart">
+            <div class="plot">
+              @for (tick of ticks; track tick) {
+                <div class="line" [style.bottom.%]="getHeight(tick)"><span>{{ getTick(tick) }}</span></div>
+              }
+              <div class="columns" (mouseleave)="selected = null">
+                @for (value of report.trend; track value.at) {
+                  <button
+                    type="button"
+                    [class.selected]="selected === $index"
+                    [attr.aria-label]="getLabel(value.at) + ': ' + (value.amount | getPrice)"
+                    (mouseenter)="selected = $index"
+                    (focus)="selected = $index"
+                    (blur)="selected = null"
+                    (click)="selected = $index"
+                    >
+                    <span class="bar" [style.height.%]="getHeight(value.amount)"></span>
+                    @if (selected === $index) {
+                      <span class="tooltip" [class.left]="$index < report.trend.length / 3" [class.right]="$index >= report.trend.length * 2 / 3" [style.bottom.%]="getHeight(value.amount)">
+                        <b>{{ value.amount | getPrice }}</b>
+                        {{ getLabel(value.at) }}
+                      </span>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+            <div class="labels" aria-hidden="true">
+              @for (value of report.trend; track value.at) {
+                <span>{{ $index % labelStep === 0 ? getLabel(value.at, true) : '' }}</span>
+              }
+            </div>
+          </div>
+
+          <!-- Gli stessi dati, senza grafico -->
+          <details>
+            <summary>{{ language.get('Show as a table') }}</summary>
+            <table>
+              <tbody>
+                @for (value of report.trend; track value.at) {
+                  <tr>
+                    <th scope="row">{{ getLabel(value.at) }}</th>
+                    <td>{{ value.amount | getPrice }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        } @else {
+          <dedalo-empty icon="bar-chart-outline" [text]="language.get('No payments in this period')"></dedalo-empty>
+        }
+      </section>
+
+      <!-- Piatti più venduti -->
+      <section class="card plates">
+        <h2>{{ language.get('Best-selling plates') }}</h2>
+        @for (plate of report.plates; track plate.id) {
+          <div class="item">
+            <span class="name">{{ plate.name }}</span>
+            <b>{{ plate.amount }}</b>
+            <span class="total">{{ plate.total | getPrice }}</span>
+            <span class="track"><span class="bar" [style.width.%]="plate.amount / report.plates[0].amount * 100"></span></span>
+          </div>
+        } @empty {
+          <p>{{ language.get('No orders in this period') }}</p>
+        }
+      </section>
+
+      <!-- Contanti di ogni cassiere -->
+      <section class="card cashiers">
+        <h2>{{ language.get('Cash by cashier') }}</h2>
+        @for (cashier of report.cashiers; track cashier.id) {
+          <div class="item">
+            <span class="name">{{ cashier.name }} {{ cashier.surname }}</span>
+            <b>{{ cashier.amount | getPrice }}</b>
+            <small>{{ language.get('Payments') }}: {{ cashier.count }}</small>
+          </div>
+        } @empty {
+          <p>{{ language.get('No cash collected in this period') }}</p>
+        }
+      </section>
+    </div>
+  }
+</div>

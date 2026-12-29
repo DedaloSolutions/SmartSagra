@@ -8,6 +8,7 @@ import GroupController from "./group.controller";
 import PaymentController from "./payment.controller";
 import SettingsController from "./settings.controller";
 import BookingController from "./booking.controller";
+import ReportController from "./report.controller";
 
 export {
     UserController,
@@ -19,5 +20,6 @@ export {
     GroupController,
     PaymentController,
     SettingsController,
-    BookingController
+    BookingController,
+    ReportController
 }

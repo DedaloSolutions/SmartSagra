@@ -20,7 +20,7 @@ export class EditableImageComponent implements OnDestroy {
   @Output() urlChange: EventEmitter<string | null> = new EventEmitter();
   @Input() defaultUrl: string = 'assets/images/avatar.svg';
 
-  @Input() labelOverlay: string = this.language.get('Edit profile picture');
+  @Input() labelOverlay?: string;
   @Input() showOverlay: boolean = true;
 
   constructor(public language: LanguageService) { }

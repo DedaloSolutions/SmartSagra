@@ -51,8 +51,8 @@ export class ReceiptService {
   }
 
   private fill(document: Document, order: Order, payments: Payment[]): void {
-    const price = (value: number) => value.toFixed(2).replace('.', ',') + ' €';
-    const date = (value: string) => new Date(value).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+    const price = (value: number) => this.language.formatPrice(value);
+    const date = (value: string) => new Date(value).toLocaleString((this.language.getLanguage() === 'it') ? 'it-IT' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
 
     // Aggiunge una riga con testo a sinistra e a destra: uso textContent, quindi i nomi non vengono interpretati come HTML
     const row = (left: string, right: string = '', className: string = '') => {

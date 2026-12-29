@@ -1,0 +1,37 @@
+:host {
+    display: block;
+
+    > button {
+        display: flex;
+        align-items: center;
+        gap: var(--app-space-3);
+
+        width: 100%;
+        min-height: 48px;
+        padding: 0 var(--app-space-3);
+
+        background-color: transparent;
+        color: var(--app-text);
+
+        border-radius: var(--app-radius-small);
+
+        font-size: 1rem;
+        text-align: left;
+
+        > ion-icon {
+            flex-shrink: 0;
+            font-size: 1.4rem;
+        }
+
+        &:hover {
+            background-color: var(--app-surface-soft);
+        }
+    }
+}
+
+// Nella pagina di accesso è al centro, sotto il modulo
+:host-context(.auth) {
+    align-self: center;
+
+    margin-top: var(--app-space-4);
+}

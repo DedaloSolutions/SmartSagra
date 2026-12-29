@@ -32,7 +32,7 @@
         <div class="choices">
           @for (current of days; track current.day) {
             <ion-button [color]="current.day === day ? 'secondary' : 'dark'" [fill]="current.day === day ? 'solid' : 'outline'" [attr.aria-pressed]="current.day === day" (click)="selectDay(current.day)">
-              {{ current.day + 'T12:00' | date: 'EEE d MMM' }}
+              {{ current.day + 'T12:00' | date: 'EEE d MMM' : undefined : language.getLanguage() }}
             </ion-button>
           }
         </div>
@@ -42,7 +42,7 @@
         <div class="choices">
           @for (shift of shifts; track shift.startAt) {
             <ion-button [color]="shift.startAt === startAt ? 'secondary' : 'dark'" [fill]="shift.startAt === startAt ? 'solid' : 'outline'" [disabled]="!shift.available" [attr.aria-pressed]="shift.startAt === startAt" (click)="startAt = shift.startAt">
-              {{ shift.startAt | date: 'HH:mm' }} – {{ shift.endAt | date: 'HH:mm' }}{{ shift.available ? '' : ' · ' + language.get('Full') }}
+              {{ shift.startAt | date: 'HH:mm' : undefined : language.getLanguage() }} – {{ shift.endAt | date: 'HH:mm' : undefined : language.getLanguage() }}{{ shift.available ? '' : ' · ' + language.get('Full') }}
             </ion-button>
           }
         </div>
@@ -58,7 +58,7 @@
         @for (booking of bookings; track booking.id) {
           <div class="card row">
             <div class="info">
-              <h3>{{ booking.startAt | date: 'EEEE d MMMM, HH:mm' }}</h3>
+              <h3>{{ booking.startAt | date: 'EEEE d MMMM, HH:mm' : undefined : language.getLanguage() }}</h3>
               <span>{{ language.get('People') }}: {{ booking.people }}{{ booking.table == undefined ? '' : ' · ' + booking.table.name }}</span>
               <span class="badge" [class.success]="['booked', 'arrived'].includes(data.getBookingStatus(booking))" [class.neutral]="data.getBookingStatus(booking) === 'cancelled'">{{ language.get(data.getBookingLabel(booking)) }}</span>
             </div>

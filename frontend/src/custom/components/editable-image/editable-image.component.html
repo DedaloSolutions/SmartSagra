@@ -12,7 +12,7 @@
 @if (showOverlay) {
   <div id="avatar-overlay" [class.show]="edit" (click)="showPopover($event)">
     <ion-icon name="camera-outline"></ion-icon>
-    <span>{{ labelOverlay }}</span>
+    <span>{{ labelOverlay ?? language.get('Edit profile picture') }}</span>
   </div>
 }
 

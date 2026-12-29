@@ -1,0 +1,365 @@
+@use 'breakpoints' as *;
+
+:host {
+    justify-content: flex-start;
+
+    ion-spinner {
+        display: block;
+        margin: var(--app-space-6) auto;
+    }
+
+    .filters {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--app-space-3) var(--app-space-5);
+
+        margin-bottom: var(--app-space-4);
+
+        > .chips {
+            max-width: 100%;
+        }
+
+        > .days {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--app-space-2) var(--app-space-4);
+
+            > label {
+                display: flex;
+                align-items: center;
+                gap: var(--app-space-2);
+
+                color: var(--app-text-soft);
+                font-size: 0.9rem;
+
+                > input {
+                    min-height: var(--app-touch);
+                    padding: 0 var(--app-space-2);
+
+                    background-color: var(--app-surface);
+                    color: var(--app-text);
+
+                    border: 1px solid var(--app-border);
+                    border-radius: var(--app-radius-small);
+                    font-size: 16px;
+                }
+
+                @include phone-only {
+                    align-items: flex-start;
+                    flex-direction: column;
+                    gap: var(--app-space-1);
+                }
+            }
+        }
+    }
+
+    .content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: var(--app-space-4);
+
+        transition: opacity 0.15s;
+
+        // I dati precedenti restano visibili mentre arrivano quelli nuovi
+        &.loading {
+            opacity: 0.6;
+        }
+
+        @include tablet-up {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            > .tiles, > .trend {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @include desktop-up {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+
+            > .plates {
+                grid-column: span 2;
+            }
+        }
+    }
+
+    .tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--app-space-3);
+
+        > .main {
+            grid-column: 1 / -1;
+        }
+
+        > :last-child {
+            grid-column: 1 / -1;
+        }
+
+        @include tablet-up {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+
+            > :last-child {
+                grid-column: auto;
+            }
+        }
+
+        @include desktop-up {
+            grid-template-columns: 2fr 1fr 1fr 1.4fr;
+
+            > .main {
+                grid-column: auto;
+            }
+        }
+    }
+
+    .tile {
+        display: flex;
+        flex-direction: column;
+        gap: var(--app-space-1);
+
+        padding: var(--app-space-4);
+
+        > span, > small {
+            color: var(--app-text-soft);
+            font-size: 0.9rem;
+        }
+
+        > b {
+            font-size: 1.6rem;
+            font-weight: 600;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+        }
+
+        &.main > b {
+            font-size: 2.6rem;
+        }
+    }
+
+    .chart {
+        // Spazio per i valori dell'asse e per il riquadro sopra la colonna più alta
+        padding: var(--app-space-6) 0 0 64px;
+    }
+
+    .plot {
+        position: relative;
+
+        height: 220px;
+
+        > .line {
+            position: absolute;
+            right: 0;
+            left: 0;
+
+            border-top: 1px solid var(--app-border);
+
+            > span {
+                position: absolute;
+                top: -0.7em;
+                right: calc(100% + var(--app-space-2));
+
+                color: var(--app-text-soft);
+
+                font-size: 0.8rem;
+                font-variant-numeric: tabular-nums;
+                line-height: 1.2;
+                white-space: nowrap;
+            }
+        }
+    }
+
+    .columns, .labels {
+        display: flex;
+    }
+
+    .columns {
+        position: absolute;
+        inset: 0;
+
+        // Tutta l'altezza reagisce al tocco, non solo la colonna
+        > button {
+            position: relative;
+
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            flex: 1 1 0;
+
+            min-width: 0;
+            padding: 0 1px;
+
+            background-color: transparent;
+
+            > .bar {
+                width: 100%;
+                max-width: 24px;
+
+                background-color: var(--app-chart);
+
+                border-radius: 4px 4px 0 0;
+            }
+
+            &.selected {
+                background-color: var(--app-surface-soft);
+            }
+
+            > .tooltip {
+                position: absolute;
+                left: 50%;
+                z-index: 1;
+
+                margin-bottom: 6px;
+                padding: 6px 10px;
+
+                background-color: var(--app-text);
+                color: var(--app-surface);
+
+                border-radius: var(--app-radius-small);
+
+                font-size: 0.8rem;
+                white-space: nowrap;
+
+                pointer-events: none;
+                transform: translateX(-50%);
+
+                > b {
+                    display: block;
+                    font-size: 0.95rem;
+                }
+
+                // Vicino ai bordi il riquadro si apre verso il centro
+                &.left {
+                    left: 0;
+                    transform: none;
+                }
+
+                &.right {
+                    right: 0;
+                    left: auto;
+                    transform: none;
+                }
+            }
+        }
+    }
+
+    .labels {
+        margin-top: var(--app-space-2);
+
+        > span {
+            display: flex;
+            justify-content: center;
+            flex: 1 1 0;
+
+            min-width: 0;
+
+            color: var(--app-text-soft);
+
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+    }
+
+    details {
+        margin-top: var(--app-space-3);
+
+        > summary {
+            display: flex;
+            align-items: center;
+
+            min-height: var(--app-touch);
+
+            color: var(--app-link);
+
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        table {
+            width: 100%;
+            max-width: 420px;
+
+            border-collapse: collapse;
+
+            th, td {
+                padding: var(--app-space-2) 0;
+
+                border-bottom: 1px solid var(--app-border);
+            }
+
+            th {
+                font-weight: 400;
+                text-align: left;
+            }
+
+            td {
+                font-variant-numeric: tabular-nums;
+                text-align: right;
+            }
+        }
+    }
+
+    .item {
+        display: grid;
+        align-items: baseline;
+        gap: 6px var(--app-space-3);
+
+        padding: var(--app-space-2) 0;
+
+        font-variant-numeric: tabular-nums;
+
+        > .name {
+            overflow-wrap: anywhere;
+        }
+
+        > b, > .total {
+            text-align: right;
+        }
+    }
+
+    .plates > .item {
+        grid-template-columns: minmax(0, 1fr) auto 84px;
+
+        > .total {
+            color: var(--app-text-soft);
+        }
+
+        > .track {
+            grid-column: 1 / -1;
+
+            height: 8px;
+
+            > .bar {
+                display: block;
+
+                height: 100%;
+
+                background-color: var(--app-chart);
+
+                border-radius: 0 4px 4px 0;
+            }
+        }
+    }
+
+    .cashiers > .item {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        > small {
+            grid-column: 1 / -1;
+
+            color: var(--app-text-soft);
+            font-size: 0.85rem;
+        }
+
+        &:not(:last-child) {
+            border-bottom: 1px solid var(--app-border);
+        }
+    }
+
+    p {
+        margin: 0;
+
+        color: var(--app-text-soft);
+    }
+}

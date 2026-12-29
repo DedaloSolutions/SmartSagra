@@ -34,7 +34,7 @@
             <div class="row" [class.cancelled]="payment.cancelledAt != undefined">
               <div class="info">
                 <h3>{{ language.get('Order number') }} {{ payment.orderId }}</h3>
-                <span>{{ payment.createdAt | date: 'dd/MM/y HH:mm' }}{{ payment.cashier == undefined ? '' : ' · ' + payment.cashier.name + ' ' + payment.cashier.surname }}</span>
+                <span>{{ payment.createdAt | date: 'dd/MM/y HH:mm' : undefined : language.getLanguage() }}{{ payment.cashier == undefined ? '' : ' · ' + payment.cashier.name + ' ' + payment.cashier.surname }}</span>
               </div>
               <span class="badge" [class.neutral]="payment.cancelledAt == undefined">{{ language.get(payment.cancelledAt != undefined ? 'Cancelled' : (payment.method === 'cash' ? 'Cash' : 'Online payment (simulated)')) }}</span>
               <b class="amount">{{ payment.amount | getPrice }}</b>

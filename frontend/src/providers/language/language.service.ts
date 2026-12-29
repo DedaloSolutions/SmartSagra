@@ -31,7 +31,14 @@ export class LanguageService {
 
     // Ottengo il linguaggio selezionato
     const selectedLanguage: string | null = (await Setting.get<string>('language')).value;
-    this._selectedLanguage = (selectedLanguage === null) ? Object.keys(this.dict)[0] : selectedLanguage;
+
+    if(selectedLanguage !== null && selectedLanguage in this.dict)
+      this._selectedLanguage = selectedLanguage;
+    else
+      // La prima volta uso la lingua del dispositivo
+      this._selectedLanguage = navigator.language.toLowerCase().startsWith('it') ? 'it' : 'en';
+
+    document.documentElement.lang = this._selectedLanguage;
   }
 
 
@@ -46,10 +53,23 @@ export class LanguageService {
   async setLanguage(value: string) {
     (await Setting.get('language')).set(value);
     this._selectedLanguage = value;
+    document.documentElement.lang = value;
   }
 
 
+  /**
+   * Traduce un testo. Le chiavi sono già in inglese: il suo dizionario contiene solo quelle da mostrare in modo diverso
+   */
   public get(str: string) {
     return this.dict[this._selectedLanguage][str] === undefined ? str : this.dict[this._selectedLanguage][str];
+  }
+
+  /**
+   * Scrive un importo secondo le regole della lingua scelta
+   */
+  formatPrice(value: number): string {
+    const options = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+
+    return (this._selectedLanguage === 'it') ? value.toLocaleString('it-IT', options) + ' €' : '€' + value.toLocaleString('en-GB', options);
   }
 }

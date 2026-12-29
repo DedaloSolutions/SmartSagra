@@ -32,6 +32,7 @@ const ITEMS: { [role: string]: NavigationItem[] } = {
     { label: 'Kitchen', icon: 'restaurant-outline', url: '/home/kitchen' },
     { label: 'Bookings', short: 'Booked tables', icon: 'calendar-outline', url: '/home/manage-bookings' },
     { label: 'Payments', icon: 'receipt-outline', url: '/home/payments' },
+    { label: 'Summary', icon: 'bar-chart-outline', url: '/home/report' },
     { label: 'Manage users', short: 'Users', icon: 'people-outline', url: '/home/users' },
     { label: 'Settings', icon: 'settings-outline', url: '/home/settings' }
   ]

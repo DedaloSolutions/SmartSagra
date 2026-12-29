@@ -10,6 +10,7 @@ import Group from "./group.model";
 import Table from "./table.model";
 import Settings from "./settings.model";
 import Booking, { BookingStatus, Shift } from "./booking.model";
+import Report from "./report.model";
 
 export {
     User,
@@ -29,5 +30,6 @@ export {
     Settings,
     Booking,
     BookingStatus,
-    Shift
+    Shift,
+    Report
 }

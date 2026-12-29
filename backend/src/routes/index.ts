@@ -8,6 +8,7 @@ import Group from './group.routes';
 import Payment from './payment.routes';
 import Settings from './settings.routes';
 import Booking from './booking.routes';
+import Report from './report.routes';
 
 export {
     User,
@@ -19,5 +20,6 @@ export {
     Group,
     Payment,
     Settings,
-    Booking
+    Booking,
+    Report
 }

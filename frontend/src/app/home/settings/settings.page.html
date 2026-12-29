@@ -22,8 +22,8 @@
       <div class="days">
         @for (current of settings.days; track current) {
           <span class="day">
-            {{ current + 'T12:00' | date: 'EEE d MMM y' }}
-            <button type="button" [attr.aria-label]="language.get('Delete') + ' ' + (current + 'T12:00' | date: 'd MMM y')" (click)="removeDay(current)">
+            {{ current + 'T12:00' | date: 'EEE d MMM y' : undefined : language.getLanguage() }}
+            <button type="button" [attr.aria-label]="language.get('Delete') + ' ' + (current + 'T12:00' | date: 'd MMM y' : undefined : language.getLanguage())" (click)="removeDay(current)">
               <ion-icon name="close"></ion-icon>
             </button>
           </span>

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IonicModule } from '@ionic/angular';
+import { DedaloModule } from 'src/custom/dedalo.module';
 
 import { LoginPageRoutingModule } from './login-routing.module';
 
@@ -13,6 +14,7 @@ import { LoginPage } from './login.page';
     CommonModule,
     FormsModule,
     IonicModule,
+    DedaloModule,
     LoginPageRoutingModule
   ],
   declarations: [LoginPage]

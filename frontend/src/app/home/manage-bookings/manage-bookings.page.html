@@ -15,7 +15,7 @@
     @for (booking of bookings; track booking.id) {
       <div class="card row" [class.closed]="!isOpen(booking)">
         <div class="title">
-          <b class="time">{{ booking.startAt | date: 'HH:mm' }}</b>
+          <b class="time">{{ booking.startAt | date: 'HH:mm' : undefined : language.getLanguage() }}</b>
           <div class="info">
             <h2>{{ booking.name }}</h2>
             <span>{{ language.get('People') }}: {{ booking.people }} · {{ booking.table?.name ?? language.get('Table not found') }}</span>

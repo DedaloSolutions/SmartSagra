@@ -12,7 +12,7 @@
           <h2>{{ language.get('Order number') }} {{ order.id }}</h2>
           <b>{{ data.getTotal(order.plates) | getPrice }}</b>
         </div>
-        <span class="date">{{ order.createdAt | date: 'EEEE d MMMM y, HH:mm' }}</span>
+        <span class="date">{{ order.createdAt | date: 'EEEE d MMMM y, HH:mm' : undefined : language.getLanguage() }}</span>
 
         <p>
           @for (plate of order.plates; track plate.id) {
