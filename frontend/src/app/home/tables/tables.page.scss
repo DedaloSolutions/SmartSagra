@@ -135,7 +135,7 @@
             --border-width: 1px;
         }
 
-        @media screen and (max-width: 767px) {
+        @include phone-only {
             > b, > span {
                 width: 100%;
             }

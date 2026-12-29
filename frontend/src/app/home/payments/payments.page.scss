@@ -1,89 +1,144 @@
+@use 'breakpoints' as *;
+
 :host {
-    > #header {
-        display: flex;
-        align-items: center;
+    justify-content: flex-start;
 
-        width: 100%;
-        height: 56px;
+    ion-spinner {
+        display: block;
+        margin: var(--app-space-6) auto;
+    }
 
-        background-color: var(--ion-color-primary);
-        color: var(--ion-color-primary-contrast);
+    .columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: var(--app-space-4);
 
-        > h3 {
+        @include desktop-up {
+            grid-template-columns: 320px minmax(0, 1fr);
+            gap: var(--app-space-5);
+        }
+    }
+
+    .collect {
+        > ion-button {
+            min-height: 52px;
             margin: 0;
+        }
 
-            @media screen and (min-width: 1200px) {
-                margin-left: 12px;
+        > p {
+            margin: var(--app-space-4) 0 0 0;
+
+            color: var(--app-text-soft);
+
+            > b {
+                color: var(--app-text);
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+        }
+
+        // Su tablet il campo e il pulsante stanno sulla stessa riga
+        @media screen and (min-width: 768px) and (max-width: 1199px) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 180px;
+            align-items: end;
+            column-gap: var(--app-space-3);
+
+            > h2, > p {
+                grid-column: 1 / -1;
+            }
+
+            > .field {
+                margin: 0;
+            }
+
+            > ion-button {
+                min-height: 48px;
             }
         }
     }
 
-    > #content {
-        display: flex;
-        flex-direction: column;
+    .payments > ion-searchbar {
+        padding: 0 0 var(--app-space-3) 0;
 
-        width: 100%;
-        max-width: 700px;
-        height: calc(100% - 56px);
+        --background: var(--app-surface);
+        --border-radius: var(--app-radius-small);
+    }
 
-        margin: 0 auto;
-        padding: 16px;
+    .list {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
 
-        > .collect {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+    .row {
+        display: grid;
+        grid-template-areas: 'info amount' 'badge actions';
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 var(--app-space-3);
 
-            > input {
-                flex-grow: 1;
-                min-width: 0;
-                padding: 12px;
+        padding: var(--app-space-3) 0 var(--app-space-1) 0;
 
-                border: thin solid var(--ion-color-medium);
-                border-radius: 8px;
+        &:not(:last-child) {
+            border-bottom: 1px solid var(--app-border);
+        }
+
+        @include tablet-up {
+            grid-template-areas: 'info badge amount actions';
+            grid-template-columns: minmax(0, 1fr) auto 92px auto;
+
+            padding: var(--app-space-2) 0;
+        }
+
+        > .info {
+            grid-area: info;
+
+            > h3 {
+                margin: 0 0 2px 0;
+
+                font-size: 1.05rem;
+                font-weight: 600;
+            }
+
+            > span {
+                color: var(--app-text-soft);
+
+                font-size: 0.9rem;
+                overflow-wrap: anywhere;
             }
         }
 
-        > .box {
-            flex-grow: 1;
-            overflow-y: auto;
+        > .badge {
+            grid-area: badge;
+            justify-self: start;
+        }
 
-            > .row {
-                display: flex;
-                align-items: center;
+        > .amount {
+            grid-area: amount;
 
-                margin-bottom: 8px;
-                padding: 8px 12px;
+            font-size: 1.1rem;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
 
-                background-color: var(--ion-color-light);
-                color: var(--ion-color-light-contrast);
+        > .actions {
+            display: flex;
+            grid-area: actions;
+            justify-content: flex-end;
 
-                border-radius: 12px;
+            > ion-button {
+                margin: 0;
+            }
+        }
 
-                &.cancelled {
-                    opacity: 0.6;
-
-                    > b {
-                        text-decoration: line-through;
-                    }
-                }
-
-                > .info {
-                    flex-grow: 1;
-
-                    > h4 {
-                        margin: 0 0 4px 0;
-                    }
-
-                    > span {
-                        display: block;
-                        font-size: 0.85em;
-                    }
-                }
+        &.cancelled {
+            > .info, > .amount {
+                opacity: 0.6;
             }
 
-            > .message {
-                text-align: center;
+            > .amount {
+                text-decoration: line-through;
             }
         }
     }

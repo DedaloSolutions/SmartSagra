@@ -20,3 +20,10 @@ $desktop: 1200px;
         @content;
     }
 }
+
+// Solo telefono
+@mixin phone-only {
+    @media screen and (max-width: #{$tablet - 1px}) {
+        @content;
+    }
+}

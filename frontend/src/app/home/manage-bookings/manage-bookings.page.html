@@ -1,39 +1,46 @@
-<div id="header">
-  <!-- Tasto menu -->
-  <ion-menu-button mode="md"></ion-menu-button>
+<dedalo-page-header [title]="language.get('Bookings')"></dedalo-page-header>
 
-  <!-- Intestazione -->
-  <h3>{{ language.get('Bookings') }}</h3>
-</div>
-
-<div id="content">
+<div class="page-body">
   <div class="filters">
     <input type="date" [attr.aria-label]="language.get('Day')" [(ngModel)]="day" (ngModelChange)="load()">
     <span>{{ language.get('People still expected') }}: <b>{{ expected }}</b></span>
   </div>
 
-  <!-- Prenotazioni -->
-  @for (booking of bookings; track booking.id) {
-    <div class="row" [class.closed]="!isOpen(booking)">
-      <b class="time">{{ booking.startAt | date: 'HH:mm' }}</b>
-      <div class="info">
-        <h4>{{ booking.name }}</h4>
-        <span>{{ language.get('People') }}: {{ booking.people }} · {{ booking.table?.name ?? language.get('Table not found') }}</span>
-        <span [class.expired]="data.getBookingStatus(booking) === 'expired'">{{ language.get(data.getBookingLabel(booking)) }}</span>
-      </div>
-      @if (isOpen(booking)) {
-        <div class="actions">
-          @if (canArrive(booking)) {
-            <ion-button size="small" (click)="arrive(booking)">{{ language.get('Arrived') }}</ion-button>
-          }
-          <ion-button size="small" fill="outline" (click)="changeTable(booking)">{{ language.get('Change table') }}</ion-button>
-          <ion-button size="small" fill="clear" color="danger" (click)="cancel(booking)">{{ language.get('Cancel') }}</ion-button>
-        </div>
-      }
-    </div>
+  @if (!loaded) {
+    <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
   }
 
-  @if (bookings.length === 0) {
-    <p class="message">{{ language.get('No bookings on this day') }}</p>
+  <!-- Prenotazioni -->
+  <div class="bookings">
+    @for (booking of bookings; track booking.id) {
+      <div class="card row" [class.closed]="!isOpen(booking)">
+        <div class="title">
+          <b class="time">{{ booking.startAt | date: 'HH:mm' }}</b>
+          <div class="info">
+            <h2>{{ booking.name }}</h2>
+            <span>{{ language.get('People') }}: {{ booking.people }} · {{ booking.table?.name ?? language.get('Table not found') }}</span>
+          </div>
+          <span
+            class="badge"
+            [class.success]="data.getBookingStatus(booking) === 'arrived'"
+            [class.neutral]="data.getBookingStatus(booking) === 'cancelled'"
+            [class.expired]="data.getBookingStatus(booking) === 'expired'"
+          >{{ language.get(data.getBookingLabel(booking)) }}</span>
+        </div>
+        @if (isOpen(booking)) {
+          <div class="actions">
+            @if (canArrive(booking)) {
+              <ion-button color="primary" (click)="arrive(booking)">{{ language.get('Arrived') }}</ion-button>
+            }
+            <ion-button color="dark" fill="outline" (click)="changeTable(booking)">{{ language.get('Change table') }}</ion-button>
+            <ion-button color="danger" fill="clear" (click)="cancel(booking)">{{ language.get('Cancel') }}</ion-button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (loaded && bookings.length === 0) {
+    <dedalo-empty icon="calendar-outline" [text]="language.get('No bookings on this day')"></dedalo-empty>
   }
 </div>

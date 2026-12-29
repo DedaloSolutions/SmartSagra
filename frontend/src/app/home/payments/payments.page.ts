@@ -15,6 +15,7 @@ export class PaymentsPage implements OnInit, OnDestroy {
   payments: Payment[] = [];
   cash: number = 0;
   q: string = '';
+  loaded: boolean = false;
 
   // Numero dell'ordine da incassare
   orderId: number | null = null;
@@ -65,6 +66,8 @@ export class PaymentsPage implements OnInit, OnDestroy {
       this.cash = cash;
     } catch (exception) {
       await this.showError(exception);
+    } finally {
+      this.loaded = true;
     }
   }
 

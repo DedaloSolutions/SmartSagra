@@ -105,7 +105,7 @@ a {
 
         &.active {
             background-color: var(--app-accent);
-            color: #241f1a;
+            color: var(--app-on-accent);
 
             border-color: var(--app-accent);
             font-weight: 600;
@@ -126,13 +126,24 @@ a {
         font-weight: 600;
     }
 
-    > input {
+    > select {
+        // La freccia del browser resterebbe attaccata al bordo
+        appearance: none;
+
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8178' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 18px;
+    }
+
+    > input, > select {
         width: 100%;
         min-height: 48px;
         padding: 0 14px;
 
+        background-color: var(--app-surface);
+        color: var(--app-text);
+
         border: 1px solid var(--app-border);
         border-radius: var(--app-radius-small);
+        font-size: 16px;
 
         &:focus-visible {
             outline-offset: 0;
@@ -206,7 +217,7 @@ ion-modal.sheet {
         --max-width: 560px;
     }
 
-    @media screen and (max-width: 767px) {
+    @include phone-only {
         --border-radius: var(--app-radius-large) var(--app-radius-large) 0 0;
 
         align-items: flex-end;
@@ -382,11 +393,6 @@ app-login, app-registration, app-forgot-password, app-reset-password, app-recove
     }
 }
 
-// La navigazione è sempre a disposizione, quindi le pagine non hanno bisogno del tasto del menu
-ion-menu-button {
-    display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -395,27 +401,7 @@ ion-menu-button {
     }
 }
 
-// Schermate non ancora ridisegnate: conservano i vecchi colori, da togliere una alla volta
-app-manage-bookings, app-settings, app-payments, app-users {
-    --ion-color-primary: #ecb267;
-    --ion-color-primary-rgb: 236,178,103;
-    --ion-color-primary-contrast: #000000;
-    --ion-color-primary-contrast-rgb: 0,0,0;
-    --ion-color-primary-shade: #d09d5b;
-    --ion-color-primary-tint: #efbb60;
-
-    --ion-color-secondary: #971928;
-    --ion-color-secondary-rgb: 151,25,40;
-    --ion-color-secondary-contrast: #ffffff;
-    --ion-color-secondary-contrast-rgb: 255,255,255;
-    --ion-color-secondary-shade: #851623;
-    --ion-color-secondary-tint: #a1303e;
-
-    #header:has(> ion-menu-button) {
-        padding-left: 16px !important;
-    }
-
-    ion-button.button-small {
-        min-height: 0;
-    }
+// Barra di ricerca comoda da toccare
+ion-searchbar .searchbar-input.sc-ion-searchbar-ios {
+    height: var(--app-touch);
 }

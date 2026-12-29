@@ -1,60 +1,61 @@
-<div id="header">
-  <!-- Tasto menu -->
-  <ion-menu-button mode="md"></ion-menu-button>
+<dedalo-page-header [title]="language.get('Payments')"></dedalo-page-header>
 
-  <!-- Intestazione -->
-  <h3>{{ language.get('Payments') }}</h3>
-</div>
+<div class="page-body">
+  <div class="columns">
+    <!-- Incasso di un ordine fatto dall'app -->
+    <section class="card collect">
+      <h2>{{ language.get('Collect an order') }}</h2>
+      <label class="field">
+        <span>{{ language.get('Order number') }}</span>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [(ngModel)]="orderId"
+          (keydown)="onKeyDown($event)"
+          />
+      </label>
+      <ion-button color="primary" expand="block" [disabled]="orderId == null" (click)="collect()">{{ language.get('Collect') }}</ion-button>
 
-<div id="content">
-  <!-- Incasso di un ordine fatto dall'app -->
-  <div class="collect">
-    <input
-      type="number"
-      inputmode="numeric"
-      min="1"
-      [placeholder]="language.get('Order number')"
-      [(ngModel)]="orderId"
-      (keydown)="onKeyDown($event)"
-      />
-    <ion-button color="primary" [disabled]="orderId == null" (click)="collect()">{{ language.get('Collect') }}</ion-button>
-  </div>
+      <p>{{ language.get('Cash you collected today') }}: <b>{{ cash | getPrice }}</b></p>
+    </section>
 
-  <p>{{ language.get('Cash you collected today') }}: <b>{{ cash | getPrice }}</b></p>
+    <!-- Pagamenti -->
+    <section class="payments">
+      <ion-searchbar [debounce]="300" [(ngModel)]="q" (ionInput)="load()" [placeholder]="language.get('Order number, customer or cashier')" mode="ios"></ion-searchbar>
 
-  <!-- Barra di ricerca -->
-  <ion-searchbar [debounce]="300" [(ngModel)]="q" (ionInput)="load()" [placeholder]="language.get('Order number, customer or cashier')" mode="ios"></ion-searchbar>
+      @if (!loaded) {
+        <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
+      }
 
-  <!-- Pagamenti -->
-  <div class="box">
-    @for (payment of payments; track payment.id) {
-      <div class="row" [class.cancelled]="payment.cancelledAt != undefined">
-        <div class="info">
-          <h4>{{ language.get('Order number') }} {{ payment.orderId }}</h4>
-          <span>{{ payment.createdAt | date: 'dd/MM/y HH:mm' }} · {{ language.get(payment.method === 'cash' ? 'Cash' : 'Online payment (simulated)') }}</span>
-          @if (payment.cashier != undefined) {
-            <span>{{ payment.cashier.name }} {{ payment.cashier.surname }}</span>
-          }
-          @if (payment.cancelledAt != undefined) {
-            <span>{{ language.get('Cancelled') }}</span>
+      @if (payments.length > 0) {
+        <div class="card list">
+          @for (payment of payments; track payment.id) {
+            <div class="row" [class.cancelled]="payment.cancelledAt != undefined">
+              <div class="info">
+                <h3>{{ language.get('Order number') }} {{ payment.orderId }}</h3>
+                <span>{{ payment.createdAt | date: 'dd/MM/y HH:mm' }}{{ payment.cashier == undefined ? '' : ' · ' + payment.cashier.name + ' ' + payment.cashier.surname }}</span>
+              </div>
+              <span class="badge" [class.neutral]="payment.cancelledAt == undefined">{{ language.get(payment.cancelledAt != undefined ? 'Cancelled' : (payment.method === 'cash' ? 'Cash' : 'Online payment (simulated)')) }}</span>
+              <b class="amount">{{ payment.amount | getPrice }}</b>
+              <div class="actions">
+                <ion-button fill="clear" color="dark" [title]="language.get('Print receipt')" [attr.aria-label]="language.get('Print receipt')" (click)="receipt.print(payment.orderId)">
+                  <ion-icon slot="icon-only" name="print-outline"></ion-icon>
+                </ion-button>
+                <ion-button fill="clear" color="danger" [disabled]="payment.cancelledAt != undefined" [title]="language.get('Cancel the payment?')" [attr.aria-label]="language.get('Cancel the payment?')" (click)="cancel(payment)">
+                  <ion-icon slot="icon-only" name="arrow-undo-outline"></ion-icon>
+                </ion-button>
+              </div>
+            </div>
           }
         </div>
-        <b>{{ payment.amount | getPrice }}</b>
-        <ion-button fill="clear" [attr.aria-label]="language.get('Print receipt')" (click)="receipt.print(payment.orderId)">
-          <ion-icon slot="icon-only" name="print-outline"></ion-icon>
-        </ion-button>
-        <ion-button fill="clear" color="danger" [disabled]="payment.cancelledAt != undefined" [attr.aria-label]="language.get('Cancel the payment?')" (click)="cancel(payment)">
-          <ion-icon slot="icon-only" name="arrow-undo-outline"></ion-icon>
-        </ion-button>
-      </div>
-    }
+      } @else if (loaded) {
+        <dedalo-empty icon="receipt-outline" [text]="language.get('No payments found')"></dedalo-empty>
+      }
 
-    @if (payments.length === 0) {
-      <p class="message">{{ language.get('No payments found') }}</p>
-    }
-
-    @if (more) {
-      <ion-button fill="outline" expand="block" (click)="loadMore()">{{ language.get('Load more') }}</ion-button>
-    }
+      @if (more) {
+        <ion-button color="dark" fill="outline" expand="block" (click)="loadMore()">{{ language.get('Load more') }}</ion-button>
+      }
+    </section>
   </div>
 </div>

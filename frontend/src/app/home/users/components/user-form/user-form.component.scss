@@ -1,0 +1,21 @@
+:host {
+    text-align: left;
+
+    > .avatar {
+        display: flex;
+        justify-content: center;
+
+        margin-bottom: var(--app-space-4);
+
+        > dedalo-editable-image {
+            --radius: 104px;
+            --border-width: 0;
+        }
+    }
+
+    > .pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--app-space-3);
+    }
+}

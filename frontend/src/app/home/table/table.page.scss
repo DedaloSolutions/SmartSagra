@@ -144,7 +144,7 @@
 
                 --border-width: 1px;
 
-                @media screen and (max-width: 767px) {
+                @include phone-only {
                     --padding-start: 10px;
                     --padding-end: 10px;
                 }

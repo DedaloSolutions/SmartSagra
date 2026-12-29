@@ -1,0 +1,54 @@
+<div class="sheet-header">
+  <h2>{{ language.get(user == undefined ? 'Add user' : 'Edit user') }}</h2>
+
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
+    <ion-icon slot="icon-only" name="close"></ion-icon>
+  </ion-button>
+</div>
+
+<!-- Immagine profilo -->
+<div class="avatar">
+  <dedalo-editable-image class="round" [edit]="true" [labelOverlay]="language.get('Edit')" [url]="pictureUrl" (urlChange)="pictureUrl = $event; pictureChanged = true"/>
+</div>
+
+<div class="pair">
+<label class="field">
+  <span>{{ language.get('Name') }}</span>
+  <input type="text" autocomplete="off" [class.invalid]="errors.name != undefined" [(ngModel)]="data.name">
+  @if (errors.name != undefined) {
+    <div class="error" role="alert">{{ errors.name }}</div>
+  }
+</label>
+<label class="field">
+  <span>{{ language.get('Surname') }}</span>
+  <input type="text" autocomplete="off" [class.invalid]="errors.surname != undefined" [(ngModel)]="data.surname">
+  @if (errors.surname != undefined) {
+    <div class="error" role="alert">{{ errors.surname }}</div>
+  }
+</label>
+</div>
+<label class="field">
+  <span>{{ language.get('Email') }}</span>
+  <input type="text" autocomplete="off" inputmode="email" autocapitalize="none" [class.invalid]="errors.email != undefined" [(ngModel)]="data.email">
+  @if (errors.email != undefined) {
+    <div class="error" role="alert">{{ errors.email }}</div>
+  }
+</label>
+<label class="field">
+  <span>{{ language.get('Role') }}</span>
+  <select [class.invalid]="errors.role != undefined" [(ngModel)]="data.role">
+    @for (role of roles; track role) {
+      <option [ngValue]="role">{{ language.get(role) }}</option>
+    }
+  </select>
+  @if (errors.role != undefined) {
+    <div class="error" role="alert">{{ errors.role }}</div>
+  }
+</label>
+
+<ion-button class="save" color="primary" expand="block" [disabled]="saving" (click)="save()">{{ language.get('Save') }}</ion-button>
+
+@if (user != undefined) {
+  <ion-button class="password" color="dark" fill="outline" expand="block" (click)="resetPassword(user)">{{ language.get('Generate a new password') }}</ion-button>
+  <ion-button class="delete" color="danger" fill="clear" expand="block" (click)="remove(user)">{{ language.get('Delete user') }}</ion-button>
+}

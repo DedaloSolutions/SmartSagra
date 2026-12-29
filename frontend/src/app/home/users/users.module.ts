@@ -7,6 +7,7 @@ import { UsersPageRoutingModule } from './users-routing.module';
 import { DedaloModule } from 'src/custom/dedalo.module';
 
 import { UsersPage } from './users.page';
+import { UserFormComponent } from './components/user-form/user-form.component';
 
 @NgModule({
   imports: [
@@ -16,6 +17,9 @@ import { UsersPage } from './users.page';
     DedaloModule,
     UsersPageRoutingModule
   ],
-  declarations: [UsersPage]
+  declarations: [
+    UsersPage,
+    UserFormComponent
+  ]
 })
 export class UsersPageModule {}

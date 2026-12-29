@@ -192,7 +192,6 @@
         "All ready": "Tutto pronto",
         "min": "min",
         "The plate status cannot be changed": "Lo stato del piatto è già cambiato",
-        "Select role": "Seleziona ruolo",
 
         "Settings": "Impostazioni",
         "Settings saved": "Impostazioni salvate",
@@ -213,8 +212,6 @@
         "Add order": "Aggiungi ordine",
         "Order number": "Numero ordine",
         "Add": "Aggiungi",
-
-        "Opening and bookings": "Apertura e prenotazioni",
         "Opening days": "Giorni di apertura",
         "Without opening days, customers cannot book.": "Senza giorni di apertura i clienti non possono prenotare.",
         "Opening time": "Orario di apertura",
@@ -347,6 +344,15 @@
         "Tap the seats where the group is sitting": "Tocca i posti in cui è seduto il gruppo",
         "Seat": "Posto",
         "The cover charge cannot be deleted": "Il coperto non può essere eliminato",
+
+        "Collect an order": "Incassa un ordine",
+        "Add user": "Aggiungi utente",
+        "Edit user": "Modifica utente",
+        "Delete user": "Elimina utente",
+        "Generate a new password": "Genera una nuova password",
+        "No users found": "Nessun utente trovato",
+        "Administrator": "Amministratore",
+        "User": "Cliente",
 
         "Unknown error, retry again later": "Errore sconosciuto, riprova più tardi"
     }

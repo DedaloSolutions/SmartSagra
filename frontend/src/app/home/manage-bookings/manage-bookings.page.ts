@@ -13,6 +13,7 @@ import { DataService, LanguageService, RestException, UserService } from 'src/pr
 export class ManageBookingsPage implements OnInit, OnDestroy {
   bookings: Booking[] = [];
   day: string = '';
+  loaded: boolean = false;
 
   // Identifica l'ultimo caricamento, per ignorare le risposte arrivate in ritardo
   private loadId: number = 0;
@@ -72,6 +73,8 @@ export class ManageBookingsPage implements OnInit, OnDestroy {
         this.bookings = bookings;
     } catch (exception) {
       await this.showError(exception);
+    } finally {
+      this.loaded = true;
     }
   }
 
