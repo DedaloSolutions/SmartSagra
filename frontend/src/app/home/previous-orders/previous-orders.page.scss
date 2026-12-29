@@ -1,154 +1,75 @@
+@use 'breakpoints' as *;
+
 :host {
-    > #wrapper {
-        display: flex;
-        align-items: stretch;
-        justify-content: stretch;
-        flex-direction: column;
-        
-        width: 100%;
-        height: 100%;
+    justify-content: flex-start;
 
-        background-color: var(--ion-color-primary);
-        color: var(--ion-color-primary-contrast);
-        font-family: 'Roboto Slab';
+    ion-spinner {
+        display: block;
+        margin: var(--app-space-6) auto;
+    }
 
-        > #header {
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
+    .orders {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--app-space-3);
 
-            width: calc(100% - (2 * 12px));
-            height: 56px;
+        max-width: 1280px;
 
-            margin: 0 12px;
-
-            border-bottom: thin solid var(--ion-color-medium);
-
-            > ion-button {
-                --color: var(--ion-color-primary-contrast);
-                font-size: 1.2em;
-            }
-
-            > h3 {
-                margin: 0;
-            }
+        @include tablet-up {
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: var(--app-space-4);
         }
 
-        > #content {
+        > .order {
             display: flex;
-            align-items: center;
-            justify-content: center;
+            flex-direction: column;
 
-            width: 100%;
-            height: auto;
-            max-height: calc(100vh - 56px);
-            flex-grow: 1;
+            min-width: 0;
 
-            padding: 16px;
+            color: var(--app-text);
+            text-decoration: none;
 
-            > .orders {
-                width: 100%;
-                max-width: 550px;
-                height: 90%;
-                
-                background-color: var(--ion-color-light);
-                color: var(--ion-color-light-contrast);
+            transition: border-color 0.15s;
 
-                padding: 32px 32px 0 32px;
-                border-radius: 32px;
+            &:hover {
+                border-color: var(--app-accent);
+            }
 
-                overflow-y: auto;
+            > .title {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: var(--app-space-3);
 
-                &.center {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
+                > h2 {
+                    margin: 0;
                 }
 
-                > .order {
-                    padding: 8px 8px 0 8px;
-                    border-radius: 16px;
-                    cursor: pointer;
-
-                    &:hover {
-                        background-color: var(--ion-color-light-shade);
-                    }
-
-                    > h3 {
-                        width: 100%;
-                        margin: 0;
-                    }
-
-                    > p {
-                        margin: 4px 0 0 0;
-                        font-size: 0.9em;
-                    }
-
-                    > .plates {
-                        display: flex;
-                        align-items: center;
-                        justify-content: flex-start;
-
-                        width: 100%;
-                        height: calc(64px + (2 * 12px));
-
-                        padding-top: 12px;
-
-                        overflow-x: auto;
-
-                        > .plate {
-                            position: relative;
-
-                            width: 64px;
-                            height: 64px;
-
-                            margin-right: 6px;
-
-                            border-radius: 50%;
-
-                            > img {
-                                width: 100%;
-                                height: 100%;
-
-                                border-radius: 50%;
-                            }
-
-                            > .badge {
-                                position: absolute;
-                                bottom: 0;
-                                right: 0;
-                                
-                                width: 20px;
-                                height: 20px;
-                                
-                                background-color: var(--ion-color-primary);
-                                color: var(--ion-color-light-primary);
-
-                                text-align: center;
-                                font-size: 0.8em;
-
-                                border: thin solid var(--ion-color-light);
-                                border-radius: 50%;
-
-                                overflow: hidden;
-                            }
-                        }
-                    }
+                > b {
+                    font-size: 1.1rem;
+                    font-variant-numeric: tabular-nums;
+                    white-space: nowrap;
                 }
+            }
 
-                > .divider {
-                    width: 100%;
-                    height: thin;
+            > .date {
+                margin-top: 2px;
+                color: var(--app-text-soft);
+                font-size: 0.88rem;
+            }
 
-                    margin: 8px 0;
+            > p {
+                margin: var(--app-space-3) 0;
+                line-height: 1.45;
+                overflow-wrap: anywhere;
+            }
 
-                    border-bottom: thin solid var(--ion-color-medium);
-                }
+            > .badges {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
 
-                > .message {
-                    font-size: 1.2em;
-                    color: var(--ion-color-medium);
-                }
+                margin-top: auto;
             }
         }
     }

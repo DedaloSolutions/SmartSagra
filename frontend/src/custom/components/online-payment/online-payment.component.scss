@@ -1,43 +1,16 @@
 :host {
-    display: flex;
-    flex-direction: column;
+    > .notice {
+        padding: var(--app-space-3);
 
-    height: 100%;
-    padding: 16px;
+        background-color: var(--app-accent-soft);
+        color: var(--app-accent-text);
 
-    > .header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-
-        > h3 {
-            margin: 0;
-        }
+        border-radius: var(--app-radius-small);
+        font-size: 0.9rem;
     }
 
-    > .content {
-        flex-grow: 1;
-        overflow-y: auto;
-
-        text-align: center;
-
-        > .notice {
-            padding: 12px;
-
-            background-color: var(--ion-color-primary);
-            color: var(--ion-color-primary-contrast);
-
-            border-radius: 8px;
-        }
-
-        > .amount {
-            font-size: 2em;
-            font-weight: bold;
-        }
-
-        > .error {
-            color: var(--ion-color-danger);
-            font-weight: bold;
-        }
+    > .error {
+        color: var(--ion-color-danger);
+        font-weight: 600;
     }
 }

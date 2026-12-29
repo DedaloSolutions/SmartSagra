@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IonicModule } from '@ionic/angular';
+import { DedaloModule } from 'src/custom/dedalo.module';
 
 import { ChangePasswordPageRoutingModule } from './change-password-routing.module';
 
@@ -13,6 +14,7 @@ import { ChangePasswordPage } from './change-password.page';
     CommonModule,
     FormsModule,
     IonicModule,
+    DedaloModule,
     ChangePasswordPageRoutingModule
   ],
   declarations: [ChangePasswordPage]

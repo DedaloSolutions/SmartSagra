@@ -18,6 +18,7 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
 
   order?: Omit<Order, 'createdAt'>;
   error?: string;
+  saving: boolean = false;
   
   constructor(private alert: AlertController,
               private route: ActivatedRoute,
@@ -32,6 +33,10 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
   ngOnInit() {
     // Ottengo l'id dell'ordine da mostrare: se non è presente, mostro il carrello
     this.route.queryParams.subscribe(({ orderId }) => {
+      // Passando da un ordine all'altro non devono restare visibili i dati precedenti
+      if(this.orderId !== orderId)
+        this.order = undefined;
+
       this.orderId = orderId;
       this.load();
     });
@@ -76,15 +81,12 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
   }
 
 
-  amount = new Proxy<any>({}, {
-    get: (_, propertyKey) => {
-      const plate = this.order?.plates.find(({ id }) => id === Number.parseInt(propertyKey.toString()));
-      return plate?.amount || 0;
-    },
-    set: (_, propertyKey, value) => {
-      return true;
-    }
-  })
+  /**
+   * Indica se è mostrato il carrello, oppure un ordine già inviato
+   */
+  get isCart(): boolean {
+    return this.orderId == undefined;
+  }
 
   getPlate(plateId: number, createIfMissing: true): PlateAmount
   getPlate(plateId: number, createIfMissing: false): PlateAmount | undefined
@@ -221,6 +223,12 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
     if(this.order == undefined)
       throw new Error('Order not found');
 
+    // Evito di inviare due volte lo stesso ordine
+    if(this.saving)
+      return;
+
+    this.saving = true;
+
     let order: Order;
 
     try {
@@ -240,6 +248,8 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
 
       // Esco dalla funzione
       return;
+    } finally {
+      this.saving = false;
     }
 
     // Rimuovo l'ordine corrente
@@ -251,7 +261,7 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
       component: OrderSuccessfulComponent,
       componentProps: { id: order.id, due: this.data.getDue(order) },
       backdropDismiss: false,
-      cssClass: 'round'
+      cssClass: 'sheet'
     });
 
     await modal.present();
@@ -267,7 +277,7 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
     const modal = await this.modalCtrl.create({
       component: OnlinePaymentComponent,
       componentProps: { orderId: id, amount: this.data.getDue({ plates, paid }) },
-      cssClass: 'round'
+      cssClass: 'sheet'
     });
 
     await modal.present();

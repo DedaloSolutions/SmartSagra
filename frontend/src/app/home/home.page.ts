@@ -12,7 +12,7 @@ interface NavigationItem {
 const ITEMS: { [role: string]: NavigationItem[] } = {
   User: [
     { label: 'Order', icon: 'fast-food-outline', url: '/home' },
-    { label: 'Previous orders', short: 'Orders', icon: 'receipt-outline', url: '/home/previous-orders' },
+    { label: 'Your orders', short: 'Orders', icon: 'receipt-outline', url: '/home/previous-orders' },
     { label: 'Book a table', short: 'Book', icon: 'calendar-outline', url: '/home/bookings' }
   ],
   Cashier: [

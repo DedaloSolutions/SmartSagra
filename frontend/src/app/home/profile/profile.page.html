@@ -1,91 +1,61 @@
-<div id="wrapper">
-  <div id="header">
-    <!-- Tasto indietro -->
-    <ion-button color="dark" fill="clear" [routerLink]="user.homePage">
-      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
-    </ion-button>
+<dedalo-page-header [title]="language.get('Profile')" [back]="user.homePage"></dedalo-page-header>
 
-    <!-- Intestazione -->
-    <h3>Profilo</h3>
-  </div>
-
-  <!-- Avatar -->
-  <div id="avatar">
-    <dedalo-editable-image class="round" [edit]="edit" [(url)]="data.pictureUrl"/>
-  </div>
-
-  <!-- Form -->
-  <div id="form">
-    <!-- Intestazione -->
-    <div class="header">
-      <h3>Dati personali</h3>
-
-      <!-- Tasto modifica -->
-      <ion-buttons slot="end">
-        <ion-button fill="clear" (click)="toggleEdit()">
-          <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
-        </ion-button>
-      </ion-buttons>
+<div class="page-body">
+  <div class="card form">
+    <!-- Avatar -->
+    <div class="avatar">
+      <dedalo-editable-image class="round" [edit]="true" [(url)]="data.pictureUrl"/>
     </div>
 
-    <!-- Inputs -->
-    <div class="content">
-      <!-- Nome -->
+    <label class="field">
+      <span>{{ language.get('Name') }}</span>
       <input
         type="text"
-        [placeholder]="language.get('Name')"
-
+        autocomplete="given-name"
         [class.invalid]="errors.name != undefined"
-        [disabled]="!edit"
-
         [(ngModel)]="data.name"
         (blur)="validate('name')"
         (keydown)="onKeyDown($event)"
         >
       @if (errors.name != undefined) {
-        <div class="error">{{ errors.name }}</div>
+        <div class="error" role="alert">{{ errors.name }}</div>
       }
+    </label>
 
-      <!-- Cognome -->
+    <label class="field">
+      <span>{{ language.get('Surname') }}</span>
       <input
         type="text"
-        [placeholder]="language.get('Surname')"
-
+        autocomplete="family-name"
         [class.invalid]="errors.surname != undefined"
-        [disabled]="!edit"
-
         [(ngModel)]="data.surname"
         (blur)="validate('surname')"
         (keydown)="onKeyDown($event)"
         >
       @if (errors.surname != undefined) {
-        <div class="error">{{ errors.surname }}</div>
+        <div class="error" role="alert">{{ errors.surname }}</div>
       }
+    </label>
 
-      <!-- Email -->
+    <label class="field">
+      <span>{{ language.get('Email') }}</span>
       <input
         type="text"
-        [placeholder]="language.get('Email')"
-
+        autocomplete="email"
+        inputmode="email"
+        autocapitalize="none"
         [class.invalid]="errors.email != undefined"
-        [disabled]="!edit"
-
         [(ngModel)]="data.email"
         (blur)="validate('email')"
         (keydown)="onKeyDown($event)"
         >
       @if (errors.email != undefined) {
-        <div class="error">{{ errors.email }}</div>
+        <div class="error" role="alert">{{ errors.email }}</div>
       }
-    </div>
+    </label>
 
-    <!-- Footer -->
-    @if (edit) {
-      <div class="footer">
-        <ion-button color="primary" fill="solid" expand="block" (click)="submit()">
-          Salva
-        </ion-button>
-      </div>
-    }
+    <div class="footer">
+      <ion-button color="primary" expand="block" [disabled]="saving" (click)="submit()">{{ language.get('Save') }}</ion-button>
+    </div>
   </div>
 </div>

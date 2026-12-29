@@ -1,82 +1,112 @@
+@use 'breakpoints' as *;
+
 :host {
-    > #header {
-        display: flex;
-        align-items: center;
+    justify-content: flex-start;
 
-        width: 100%;
-        height: 56px;
+    ion-spinner {
+        display: block;
+        margin: var(--app-space-6) auto;
+    }
 
-        background-color: var(--ion-color-primary);
-        color: var(--ion-color-primary-contrast);
+    .columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: var(--app-space-5);
 
-        > h3 {
-            margin: 0;
+        max-width: 640px;
 
-            @media screen and (min-width: 1200px) {
-                margin-left: 12px;
-            }
+        @include desktop-up {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+
+            max-width: 1120px;
         }
     }
 
-    > #content {
-        width: 100%;
-        max-width: 700px;
-        height: calc(100% - 56px);
+    .people {
+        display: flex;
+        align-items: center;
+        gap: var(--app-space-4);
 
-        margin: 0 auto;
-        padding: 16px;
+        margin-bottom: var(--app-space-5);
 
-        overflow-y: auto;
+        > ion-button {
+            width: 48px;
+            height: 48px;
+            margin: 0;
 
-        > .people {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-
-            font-size: 1.4em;
+            --padding-start: 0;
+            --padding-end: 0;
         }
 
-        > .choices {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
+        > b {
+            min-width: 32px;
 
-        > .submit {
-            margin-top: 24px;
-        }
-
-        > .message {
+            font-size: 1.6rem;
+            font-variant-numeric: tabular-nums;
             text-align: center;
         }
 
-        > .row {
-            display: flex;
-            align-items: center;
+        + p {
+            margin-top: 0;
 
-            margin-bottom: 8px;
-            padding: 8px 12px;
+            color: var(--app-text-soft);
+            font-size: 0.9rem;
+        }
+    }
 
-            background-color: var(--ion-color-light);
-            color: var(--ion-color-light-contrast);
+    ion-button[fill="outline"], .button-outline {
+        --border-color: var(--app-border);
+        --border-width: 1px;
+    }
 
-            border-radius: 12px;
+    .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--app-space-2);
 
-            &.closed {
-                opacity: 0.6;
+        margin-bottom: var(--app-space-5);
+
+        > ion-button {
+            margin: 0;
+        }
+    }
+
+    .submit {
+        min-height: 52px;
+        margin: 0;
+    }
+
+    .row {
+        display: flex;
+        align-items: center;
+        gap: var(--app-space-2);
+
+        margin-bottom: var(--app-space-3);
+        padding: var(--app-space-4);
+
+        > .info {
+            flex-grow: 1;
+            min-width: 0;
+
+            > h3 {
+                margin: 0 0 4px 0;
+
+                font-size: 1.05rem;
+                font-weight: 600;
+
+                &::first-letter {
+                    text-transform: uppercase;
+                }
             }
 
-            > .info {
-                flex-grow: 1;
+            > span:not(.badge) {
+                display: block;
 
-                > h5 {
-                    margin: 0 0 4px 0;
-                }
+                margin-bottom: var(--app-space-2);
 
-                > span {
-                    display: block;
-                    font-size: 0.85em;
-                }
+                color: var(--app-text-soft);
+                font-size: 0.9rem;
             }
         }
     }

@@ -1,46 +1,42 @@
-<div id="wrapper">
-  <div id="header">
-    <!-- Tasto indietro -->
-    <ion-button color="dark" fill="clear" routerLink="..">
-      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
-    </ion-button>
+<dedalo-page-header [title]="language.get('Your orders')"></dedalo-page-header>
 
-    <!-- Intestazione -->
-    <h3>{{ language.get('Previous orders') }}</h3>
+<div class="page-body">
+  @if (loading) {
+    <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
+  }
+
+  <div class="orders">
+    @for (order of orders; track order.id) {
+      <a class="card order" routerLink="/home/shopping-cart" [queryParams]="{ orderId: order.id }">
+        <div class="title">
+          <h2>{{ language.get('Order number') }} {{ order.id }}</h2>
+          <b>{{ data.getTotal(order.plates) | getPrice }}</b>
+        </div>
+        <span class="date">{{ order.createdAt | date: 'EEEE d MMMM y, HH:mm' }}</span>
+
+        <p>
+          @for (plate of order.plates; track plate.id) {
+            {{ plate.amount }} × {{ data.getOrderedPlate(plate).name }}{{ $last ? '' : ', ' }}
+          }
+        </p>
+
+        <div class="badges">
+          @if (data.getDue(order) > 0) {
+            <span class="badge">{{ language.get('To pay') }}</span>
+          } @else {
+            <span class="badge success">{{ language.get('Paid') }}</span>
+          }
+          @for (item of data.getStatuses(order.plates); track item.status) {
+            <span class="badge" [class.success]="item.status === 'ready'" [class.neutral]="item.status !== 'ready'">{{ item.amount }} {{ language.get(data.getCustomerStatus(item.status)) }}</span>
+          }
+        </div>
+      </a>
+    }
   </div>
 
-  <div id="content">
-    <div class="orders" [class.center]="orders.length === 0">
-      <!-- Ordini precedenti -->
-      @for (order of orders; track order.id) {
-        <div class="order" routerLink="../shopping-cart" [queryParams]="{ orderId: order.id }">
-          <h3>{{ language.get('Order of') }} {{ order.createdAt | date: 'EEEE dd MMMM, y' }}</h3>
-          <p>
-            {{ language.get('Order number') }} <b>{{ order.id }}</b>
-            @for (item of data.getStatuses(order.plates); track item.status) {
-              · {{ item.amount }} {{ language.get(data.getCustomerStatus(item.status)) }}
-            }
-          </p>
-          <div class="plates">
-            @for (plate of order.plates; track plate) {
-              <div class="plate">
-                <img [src]="(plate.id | getPlateImage | async) || 'assets/images/default-food.svg'" alt="">
-                @if (order.id !== 0) {
-                  <div class="badge">{{ plate.amount }}</div>
-                }
-              </div>
-            }
-          </div>
-        </div>
-        <div class="divider"></div>
-      }
-
-      <!-- Messaggio -->
-      @if (orders.length === 0) {
-        <div class="message">
-          {{ language.get('No orders found') }}
-        </div>
-      }
-    </div>
-  </div>
+  @if (!loading && orders.length === 0) {
+    <dedalo-empty icon="receipt-outline" [text]="language.get('You have not placed any orders yet')">
+      <ion-button color="primary" routerLink="/home">{{ language.get('Go to the menu') }}</ion-button>
+    </dedalo-empty>
+  }
 </div>

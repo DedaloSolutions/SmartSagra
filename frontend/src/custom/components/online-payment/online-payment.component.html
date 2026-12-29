@@ -1,21 +1,14 @@
-<div class="header">
-  <h3>{{ language.get('Online payment (simulated)') }}</h3>
+<div class="symbol"><ion-icon name="card-outline"></ion-icon></div>
 
-  <ion-button fill="clear" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
-    <ion-icon slot="icon-only" name="close"></ion-icon>
-  </ion-button>
-</div>
+<h2>{{ language.get('Online payment (simulated)') }}</h2>
+<p>{{ language.get('Order number') }} <b>{{ orderId }}</b></p>
+<p class="amount">{{ amount | getPrice }}</p>
+<p class="notice">{{ language.get('This is a demo: no money will be charged and no card details are required. Choose the outcome to try.') }}</p>
 
-<div class="content">
-  <p class="notice">{{ language.get('This is a demo: no money will be charged and no card details are required. Choose the outcome to try.') }}</p>
-
-  <p>{{ language.get('Order number') }} <b>{{ orderId }}</b></p>
-  <p class="amount">{{ amount | getPrice }}</p>
-
-  @if (error != undefined) {
-    <p class="error" role="alert">{{ error }}</p>
-  }
-</div>
+@if (error != undefined) {
+  <p class="error" role="alert">{{ error }}</p>
+}
 
 <ion-button color="primary" expand="block" [disabled]="loading" (click)="pay('success')">{{ language.get('Simulate a successful payment') }}</ion-button>
-<ion-button color="medium" fill="outline" expand="block" [disabled]="loading" (click)="pay('failure')">{{ language.get('Simulate a declined payment') }}</ion-button>
+<ion-button color="dark" fill="outline" expand="block" [disabled]="loading" (click)="pay('failure')">{{ language.get('Simulate a declined payment') }}</ion-button>
+<ion-button color="dark" fill="clear" expand="block" (click)="modalCtrl.dismiss()">{{ language.get('Cancel') }}</ion-button>

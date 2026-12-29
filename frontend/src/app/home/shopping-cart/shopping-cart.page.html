@@ -1,111 +1,110 @@
-<div id="wrapper">
-  <div id="header">
-    <!-- Tasto indietro -->
-    <ion-button color="dark" fill="clear" routerLink="..">
-      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
-    </ion-button>
+<dedalo-page-header
+  [title]="isCart ? language.get('Shopping cart') : language.get('Order number') + ' ' + (order?.id ?? '')"
+  [back]="isCart ? '/home' : '/home/previous-orders'"
+></dedalo-page-header>
 
-    <!-- Intestazione -->
-    <h3>{{ (order == undefined || order.id === 0) ? language.get('Shopping cart') : language.get('Order number') + ' ' + order.id }}</h3>
-  </div>
+@if (error != undefined) {
+  <dedalo-empty icon="alert-circle-outline" [text]="error"></dedalo-empty>
+}
 
-  <div id="content" [class.has-footer]="error == undefined">
-    <div class="box" [class.center]="error != undefined">
-      @if (error == undefined) {
-        <!-- Piatti selezionati -->
-        <div class="options">
-          @if (order != undefined) {
-            @for (plate of plates; track trackById($index, plate)) {
-              @if (getPlate(plate.id, false)) {
-                <div class="option">
-                  <!-- Immagine -->
-                  <div class="image">
-                    <img [src]="(plate.id | getPlateImage | async) || 'assets/images/default-food.svg'" alt="">
-                    @if (order.id !== 0) {
-                      <div class="badge">
-                        {{ amount[plate.id] }}
-                      </div>
-                    }
-                  </div>
-                  <!-- Info -->
-                  <div class="info">
-                    <h3>{{ plate.name }}</h3>
-                    <p>{{ (plate.price * amount[plate.id]) | getPrice }}</p>
-                    @if (order.id === 0) {
-                      @if (plate.soldOut) {
-                        <p class="sold-out">{{ language.get('Sold out') }}</p>
-                      }
-                    } @else {
-                      <!-- Stato delle porzioni -->
-                      @for (item of data.getStatuses([ getPlate(plate.id, false)! ]); track item.status) {
-                        <p class="status" [ngClass]="item.status">{{ item.amount }} × {{ language.get(data.getCustomerStatus(item.status)) }}</p>
-                      }
-                    }
-                  </div>
-                  <!-- Quantità -->
-                  @if (order.id === 0) {
-                    <div class="counter">
-                      <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
-                        <ion-icon slot="icon-only" name="remove"></ion-icon>
-                      </ion-button>
-                      <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-                      <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small" [disabled]="plate.soldOut">
-                        <ion-icon slot="icon-only" name="add"></ion-icon>
-                      </ion-button>
-                    </div>
+@if (error == undefined && order != undefined) {
+  @if (order.plates.length === 0) {
+    <dedalo-empty icon="cart-outline" [text]="language.get('Your cart is empty')">
+      <ion-button color="primary" routerLink="/home">{{ language.get('Go to the menu') }}</ion-button>
+    </dedalo-empty>
+  } @else {
+    <div class="layout">
+      <div class="page-body">
+        <!-- Avanzamento dell'ordine -->
+        @if (!isCart) {
+          <div class="card progress">
+            <dedalo-order-progress [plates]="order.plates"></dedalo-order-progress>
+          </div>
+        }
+
+        <!-- Piatti -->
+        <div class="card plates">
+          @for (plate of plates; track trackById($index, plate)) {
+            @if (getPlate(plate.id, false); as item) {
+              <div class="option">
+                @if (plate.id | getPlateImage | async; as url) {
+                  <img [src]="url" alt="">
+                }
+
+                <div class="info">
+                  <h3>{{ isCart ? '' : item.amount + ' × ' }}{{ plate.name }}</h3>
+                  <span class="price">{{ (plate.price * item.amount) | getPrice }}</span>
+                  @if (isCart && plate.soldOut) {
+                    <span class="badge">{{ language.get('Sold out') }}</span>
                   }
-                  <!-- Note di ogni porzione -->
-                  <div class="notes">
-                    @for (info of getPlate(plate.id, false)!.info; track $index) {
-                      @if (order.id === 0) {
-                        <input
-                          type="text"
-                          maxlength="200"
-                          [placeholder]="language.get('Notes') + (amount[plate.id] > 1 ? ' (' + ($index + 1) + ')' : '')"
-                          [(ngModel)]="info.notes"
-                          />
-                      } @else if (info.notes.trim().length > 0) {
-                        <p>– {{ info.notes }}</p>
-                      }
+                </div>
+
+                @if (isCart) {
+                  <dedalo-quantity
+                    [value]="item.amount"
+                    [name]="plate.name"
+                    [disabled]="plate.soldOut"
+                    (increment)="increment(plate.id)"
+                    (decrement)="decrement(plate.id)"
+                  ></dedalo-quantity>
+                } @else {
+                  <!-- Stato delle porzioni -->
+                  <div class="statuses">
+                    @for (current of data.getStatuses([ item ]); track current.status) {
+                      <span class="badge" [class.success]="current.status === 'ready'" [class.neutral]="current.status === 'delivered' || current.status === 'new'">{{ current.amount }} × {{ language.get(data.getCustomerStatus(current.status)) }}</span>
                     }
                   </div>
+                }
+
+                <!-- Note di ogni porzione -->
+                <div class="notes">
+                  @for (info of item.info; track $index) {
+                    @if (isCart) {
+                      <input
+                        type="text"
+                        maxlength="200"
+                        [attr.aria-label]="language.get('Notes') + ' ' + plate.name + ' ' + ($index + 1)"
+                        [placeholder]="language.get('Notes') + (item.amount > 1 ? ' (' + ($index + 1) + ')' : '')"
+                        [(ngModel)]="info.notes"
+                        />
+                    } @else if (info.notes.trim().length > 0) {
+                      <p>– {{ info.notes }}</p>
+                    }
+                  }
                 </div>
-              }
+              </div>
             }
           }
         </div>
-        <!-- Footer -->
-        <div class="footer">
-          @if (order != undefined && order.id !== 0) {
-            <span>{{ due > 0 ? language.get('To pay') + ': ' + (due | getPrice) : language.get('Paid') }}</span>
+      </div>
+
+      <!-- Riepilogo e azioni: in basso su telefono e tablet, di lato su desktop -->
+      <div id="footer">
+        <div class="summary">
+          <div class="total">
+            <span>{{ language.get('Total') }}</span>
+            <b>{{ total | getPrice }}</b>
+          </div>
+          @if (!isCart) {
+            <span class="badge" [class.success]="due === 0">{{ due > 0 ? language.get('To pay') + ': ' + (due | getPrice) : language.get('Paid') }}</span>
           }
-          <span>{{ language.get('Total') }}: {{ total | getPrice }}</span>
         </div>
-      }
 
-      <!-- Errore di caricamento -->
-      @if (error != undefined) {
-        <div class="message">
-          {{ error }}
+        <div class="actions">
+          @if (isCart) {
+            <ion-button color="primary" expand="block" [disabled]="hasSoldOut || saving" (click)="submit()">
+              {{ (data.addToOrder == undefined) ? language.get('Proceed to order') : language.get('Add to the order') + ' ' + data.addToOrder }}
+            </ion-button>
+          } @else {
+            <ion-button color="dark" fill="outline" expand="block" (click)="addPlates()">{{ language.get('Add plates') }}</ion-button>
+            @if (due > 0) {
+              <ion-button color="primary" expand="block" (click)="pay(order)">{{ language.get('Pay') }}</ion-button>
+            } @else {
+              <ion-button color="dark" fill="outline" expand="block" (click)="receipt.print(order.id)">{{ language.get('Receipt') }}</ion-button>
+            }
+          }
         </div>
-      }
-    </div>
-  </div>
-
-  @if (error == undefined && order != undefined) {
-    <div id="footer">
-      @if (order.id === 0) {
-        <ion-button color="light" fill="solid" shape="round" [disabled]="order.plates.length === 0 || hasSoldOut" (click)="submit()">
-          {{ (data.addToOrder == undefined) ? language.get('Proceed to order') : language.get('Add to the order') + ' ' + data.addToOrder }}
-        </ion-button>
-      } @else {
-        <ion-button color="light" fill="solid" shape="round" (click)="addPlates()">{{ language.get('Add plates') }}</ion-button>
-        @if (due > 0) {
-          <ion-button color="secondary" fill="solid" shape="round" (click)="pay(order)">{{ language.get('Pay') }}</ion-button>
-        } @else {
-          <ion-button color="light" fill="solid" shape="round" (click)="receipt.print(order.id)">{{ language.get('Receipt') }}</ion-button>
-        }
-      }
+      </div>
     </div>
   }
-</div>
+}

@@ -12,6 +12,7 @@ import { DataService, LanguageService, RestException, UserService } from 'src/pr
 })
 export class PreviousOrdersPage implements OnInit, OnDestroy {
   orders: Order[] = [];
+  loading: boolean = true;
 
   constructor(private toast: ToastController,
               public language: LanguageService,
@@ -52,6 +53,8 @@ export class PreviousOrdersPage implements OnInit, OnDestroy {
       });
 
       await toast.present();
+    } finally {
+      this.loading = false;
     }
   }
 

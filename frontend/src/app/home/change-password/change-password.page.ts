@@ -6,7 +6,7 @@ import { LanguageService, RestException, UserService } from 'src/providers';
 @Component({
     selector: 'app-change-password',
     templateUrl: './change-password.page.html',
-    styleUrls: ['../profile/profile.page.scss', './change-password.page.scss'],
+    styleUrls: ['../profile/profile.page.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })

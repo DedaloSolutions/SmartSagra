@@ -1,0 +1,9 @@
+@for (step of steps; track step.status) {
+  <div class="step" [class.done]="step.done" [class.current]="step.amount > 0">
+    <div class="symbol"><ion-icon [name]="step.done ? 'checkmark-outline' : step.icon"></ion-icon></div>
+    <b>{{ language.get(data.getCustomerStatus(step.status)) }}</b>
+    @if (step.amount > 0) {
+      <span>{{ step.amount }} {{ language.get(step.amount === 1 ? 'plate' : 'plates') }}</span>
+    }
+  </div>
+}

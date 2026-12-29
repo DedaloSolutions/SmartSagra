@@ -150,10 +150,11 @@ export class DataService {
   }
 
   /**
-   * Conta le porzioni di uno o più piatti ordinati per ogni stato, dal meno al più avanzato
+   * Conta le porzioni di uno o più piatti ordinati per ogni stato, dal meno al più avanzato.
+   * I coperti sono esclusi, perché non passano dalla cucina
    */
   getStatuses(plates: PlateAmount[]): Array<{ status: PlateStatus, amount: number }> {
-    const infos = plates.reduce((acc, { info }) => [ ...acc, ...info ], [] as PlateAmount['info']);
+    const infos = plates.filter(({ id }) => id !== this.placeId).reduce((acc, { info }) => [ ...acc, ...info ], [] as PlateAmount['info']);
 
     return (['new', 'sent', 'ready', 'delivered'] as PlateStatus[])
       .map((status) => ({ status, amount: infos.filter((info) => info.status === status).length }))

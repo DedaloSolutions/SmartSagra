@@ -5,10 +5,13 @@
     align-items: center;
     gap: var(--app-space-2);
 
+    // Stessa altezza con e senza il pulsante per tornare indietro
+    min-height: calc(var(--app-touch) + var(--app-space-4) + var(--app-space-3));
     padding: var(--app-space-4) var(--app-space-4) var(--app-space-3) var(--app-space-4);
 
     @include tablet-up {
         padding: var(--app-space-5) var(--app-space-5) var(--app-space-4) var(--app-space-5);
+        min-height: calc(var(--app-touch) + var(--app-space-5) + var(--app-space-4));
     }
 
     > .titles {

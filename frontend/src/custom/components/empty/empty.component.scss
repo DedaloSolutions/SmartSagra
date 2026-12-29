@@ -1,0 +1,32 @@
+:host {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+
+    padding: var(--app-space-6) var(--app-space-4);
+
+    text-align: center;
+
+    > .symbol {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 72px;
+        height: 72px;
+
+        background-color: var(--app-accent-soft);
+        color: var(--app-accent-text);
+
+        border-radius: 50%;
+        font-size: 34px;
+    }
+
+    > p {
+        max-width: 36ch;
+        margin: var(--app-space-4) 0;
+
+        color: var(--app-text-soft);
+        line-height: 1.5;
+    }
+}

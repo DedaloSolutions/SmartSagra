@@ -1,12 +1,14 @@
-<h3>{{ language.get('Order successfully placed!') }}</h3>
-<p>{{ language.get('Order number') }} <b>{{ id }}</b></p>
-<h6>{{ language.get('You can find it in the "Previous Orders" section.') }}</h6>
+<div class="symbol"><ion-icon name="checkmark-outline"></ion-icon></div>
+
+<h2>{{ language.get('Order successfully placed!') }}</h2>
+<p>{{ language.get('Order number') }}</p>
+<p class="amount">{{ id }}</p>
+<p>{{ language.get('Tell this number to the staff when you arrive. You can follow the order from your orders.') }}</p>
 
 @if (due > 0) {
-  <p>{{ language.get('To pay') }}: <b>{{ due | getPrice }}</b></p>
-  <ion-button (click)="modalCtrl.dismiss(null, 'pay')">{{ language.get('Pay now (simulated)') }}</ion-button>
-  <ion-button fill="outline" routerLink="/home" (click)="modalCtrl.dismiss()">{{ language.get('Pay at the cash register') }}</ion-button>
-  <span>{{ language.get('At the cash register, tell the order number.') }}</span>
+  <p><span class="badge">{{ language.get('To pay') }}: {{ due | getPrice }}</span></p>
+  <ion-button color="primary" expand="block" (click)="modalCtrl.dismiss(null, 'pay')">{{ language.get('Pay now (simulated)') }}</ion-button>
+  <ion-button color="dark" fill="outline" expand="block" routerLink="/home" (click)="modalCtrl.dismiss()">{{ language.get('Pay at the cash register') }}</ion-button>
 } @else {
-  <ion-button routerLink="/home" (click)="modalCtrl.dismiss()">{{ language.get('Return to home page') }}</ion-button>
+  <ion-button color="primary" expand="block" routerLink="/home" (click)="modalCtrl.dismiss()">{{ language.get('Return to home page') }}</ion-button>
 }

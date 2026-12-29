@@ -6,6 +6,8 @@ import { IonicModule } from '@ionic/angular';
 
 import { PageHeaderComponent } from './components/page-header/page-header.component';
 import { QuantityComponent } from './components/quantity/quantity.component';
+import { EmptyComponent } from './components/empty/empty.component';
+import { OrderProgressComponent } from './components/order-progress/order-progress.component';
 import { EditableImageComponent } from './components/editable-image/editable-image.component';
 import { UserAvatarComponent } from './components/user-avatar/user-avatar.component';
 
@@ -27,6 +29,8 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
         RouterModule
     ],
     declarations: [
+        EmptyComponent,
+        OrderProgressComponent,
         PageHeaderComponent,
         QuantityComponent,
         EditableImageComponent,
@@ -41,6 +45,8 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
         GetUserImagePipe
     ],
     exports: [
+        EmptyComponent,
+        OrderProgressComponent,
         PageHeaderComponent,
         QuantityComponent,
         EditableImageComponent,

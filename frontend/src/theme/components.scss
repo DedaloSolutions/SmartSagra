@@ -65,6 +65,16 @@ a {
 
     font-size: 0.8rem;
     font-weight: 600;
+
+    &.success {
+        background-color: var(--app-success-soft);
+        color: var(--app-success-text);
+    }
+
+    &.neutral {
+        background-color: var(--app-surface-soft);
+        color: var(--app-text-soft);
+    }
 }
 
 // Campo di un modulo, con etichetta ed errore
@@ -102,6 +112,145 @@ a {
 
         color: var(--ion-color-danger);
         font-size: 0.85rem;
+    }
+}
+
+// Contenuto di una pagina, che scorre sotto l'intestazione
+.page-body {
+    flex-grow: 1;
+    overflow-y: auto;
+
+    padding: 0 var(--app-space-4) var(--app-space-5) var(--app-space-4);
+
+    @include tablet-up {
+        padding: 0 var(--app-space-5) var(--app-space-5) var(--app-space-5);
+    }
+
+    h2 {
+        margin: 0 0 var(--app-space-3) 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+}
+
+.card {
+    padding: var(--app-space-4);
+
+    background-color: var(--app-surface);
+
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow);
+
+    @include tablet-up {
+        padding: var(--app-space-5);
+    }
+}
+
+// Finestra che su telefono sale dal basso, grande quanto il suo contenuto
+ion-modal.sheet {
+    --width: 100%;
+    --max-width: 440px;
+    --height: auto;
+    --border-radius: var(--app-radius-large);
+    --background: var(--app-surface);
+
+    &::part(content) {
+        max-height: 92%;
+    }
+
+    > .ion-page {
+        position: relative;
+        contain: content;
+        max-height: 92vh;
+        overflow-y: auto;
+    }
+
+    @include short {
+        --max-width: 560px;
+    }
+
+    @media screen and (max-width: 767px) {
+        --border-radius: var(--app-radius-large) var(--app-radius-large) 0 0;
+
+        align-items: flex-end;
+    }
+}
+
+.sheet-content {
+    display: block;
+
+    padding: var(--app-space-5);
+    padding-bottom: calc(var(--app-space-5) + env(safe-area-inset-bottom));
+
+    text-align: center;
+
+    h2 {
+        margin: var(--app-space-3) 0 var(--app-space-2) 0;
+        font-size: 1.4rem;
+        font-weight: 700;
+    }
+
+    p {
+        margin: 0 0 var(--app-space-3) 0;
+        color: var(--app-text-soft);
+        line-height: 1.5;
+    }
+
+    ion-button[expand="block"] {
+        min-height: 52px;
+        margin-top: var(--app-space-2);
+    }
+
+    .symbol {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 64px;
+        height: 64px;
+
+        background-color: var(--app-accent-soft);
+        color: var(--app-accent-text);
+
+        border-radius: 50%;
+        font-size: 32px;
+    }
+
+    .amount {
+        margin: var(--app-space-3) 0;
+
+        color: var(--app-text);
+
+        font-size: 2.2rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Sui telefoni in orizzontale lascio spazio ai pulsanti
+    @include short {
+        padding: var(--app-space-4);
+
+        .symbol {
+            display: none;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+        }
+
+        p, .amount {
+            margin: 0 0 var(--app-space-1) 0;
+        }
+
+        .amount {
+            font-size: 1.6rem;
+        }
+
+        ion-button[expand="block"] {
+            min-height: var(--app-touch);
+        }
     }
 }
 
@@ -189,8 +338,8 @@ ion-menu-button {
 }
 
 // Schermate non ancora ridisegnate: conservano i vecchi colori, da togliere una alla volta
-app-shopping-cart, app-previous-orders, app-profile, app-change-password, app-bookings, app-manage-bookings, app-settings, app-tables, app-table,
-app-payments, app-cash-register, app-kitchen, app-users, app-order-successful, app-add-order, app-plate-details, dedalo-collect-payment, dedalo-online-payment {
+app-manage-bookings, app-settings, app-tables, app-table,
+app-payments, app-cash-register, app-kitchen, app-users, app-order-successful:not(.sheet-content), app-add-order, app-plate-details, dedalo-collect-payment {
     --ion-color-primary: #ecb267;
     --ion-color-primary-rgb: 236,178,103;
     --ion-color-primary-contrast: #000000;

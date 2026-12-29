@@ -11,6 +11,7 @@ import { LanguageService, RestException, UserService } from 'src/providers';
     templateUrl: './online-payment.component.html',
     styleUrls: ['./online-payment.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    host: { class: 'sheet-content' },
     standalone: false
 })
 export class OnlinePaymentComponent {

@@ -1,0 +1,71 @@
+:host {
+    display: flex;
+
+    > .step {
+        position: relative;
+
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        flex: 1 1 0;
+
+        min-width: 0;
+
+        color: var(--app-text-soft);
+
+        font-size: 0.8rem;
+        text-align: center;
+
+        // Linea che unisce le fasi
+        &:not(:first-child)::before {
+            content: '';
+
+            position: absolute;
+            top: 21px;
+            right: calc(50% + 26px);
+            left: calc(-50% + 26px);
+
+            height: 2px;
+
+            background-color: var(--app-border);
+        }
+
+        > .symbol {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 44px;
+            height: 44px;
+            margin-bottom: 6px;
+
+            background-color: var(--app-surface-soft);
+
+            border-radius: 50%;
+            font-size: 22px;
+        }
+
+        > b {
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+
+        &.done > .symbol {
+            background-color: var(--app-accent-soft);
+            color: var(--app-accent-text);
+        }
+
+        &.current {
+            color: var(--app-text);
+
+            > b {
+                font-weight: 700;
+            }
+
+            > .symbol {
+                background-color: var(--app-accent);
+                color: #241f1a;
+            }
+        }
+    }
+}

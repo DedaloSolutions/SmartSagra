@@ -17,6 +17,10 @@
     --app-accent-soft: #fbeeda;
     --app-accent-text: #7a4a0c;
 
+    // Esiti positivi, come un pagamento o un piatto pronto
+    --app-success-soft: #e0f1e4;
+    --app-success-text: #1d6b35;
+
     --app-shadow: 0 1px 2px rgba(60, 40, 15, 0.06), 0 4px 16px rgba(60, 40, 15, 0.07);
     --app-shadow-raised: 0 8px 28px rgba(60, 40, 15, 0.22);
 
@@ -74,6 +78,9 @@
 
         --app-accent-soft: #3d2f1c;
         --app-accent-text: #f3c78c;
+
+        --app-success-soft: #1c3524;
+        --app-success-text: #93dba6;
 
         --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
         --app-shadow-raised: 0 8px 28px rgba(0, 0, 0, 0.55);
