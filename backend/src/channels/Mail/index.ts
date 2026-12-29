@@ -16,7 +16,8 @@ interface ConnectionInfo {
 interface Templates {
     'forget-password': { name: string, url: string, minutes: string },
     'first-registration': { name: string, email: string, password: string, url: string },
-    'registration': { name: string, email: string, url: string }
+    'registration': { name: string, email: string, url: string },
+    'order-summary': { name: string, id: string, plates: string, total: string, url: string }
 }
 
 const TEMPLATES_PATH: string = path.join(__dirname, 'templates');
@@ -115,10 +116,10 @@ export default class Mail {
     }
 
     /**
-     * Rende innocuo un valore inserito in una pagina HTML
+     * Rende innocuo un valore inserito in una pagina HTML, conservando gli a capo
      */
     protected static escape(value: string): string {
-        return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/\n/g, '<br>');
     }
 
     /**

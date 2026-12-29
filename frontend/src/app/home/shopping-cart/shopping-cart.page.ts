@@ -1,5 +1,5 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Order, Plate, PlateAmount } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
@@ -12,12 +12,15 @@ import { OrderSuccessfulComponent } from './components/order-successful/order-su
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ShoppingCartPage implements OnInit {
+export class ShoppingCartPage implements OnInit, OnDestroy {
+  private orderId?: string;
+
   order?: Omit<Order, 'createdAt'>;
-  notFound: boolean = false;
+  error?: string;
   
   constructor(private alert: AlertController,
               private route: ActivatedRoute,
+              private router: Router,
               private toast: ToastController,
               private modalCtrl: ModalController,
               public language: LanguageService,
@@ -25,29 +28,49 @@ export class ShoppingCartPage implements OnInit {
               public data: DataService) { }
 
   ngOnInit() {
-    // Subscribe to query parameters and get them
-    this.route.queryParams.subscribe(
-      async (params) => {
-        // Controllo se è presente un id ordine
-        const { orderId: orderIdStr } = params;
+    // Ottengo l'id dell'ordine da mostrare: se non è presente, mostro il carrello
+    this.route.queryParams.subscribe(({ orderId }) => {
+      this.orderId = orderId;
+      this.load();
+    });
 
-        // Se non è presente
-        if(orderIdStr == undefined)
-          // Inizializzo con l'ordine di corso
-          this.order = { id: 0, ...this.data.currentOrder };
-        else {
-          try {
-            this.order = await this.user.api('GET', 'order/' + orderIdStr);
-          } catch (exception) {
-            // TODO: Mostro un messaggio di errore, se diverso dal Not Found
-          }
+    // Aggiorno l'ordine quando cambia lo stato dei piatti e dopo una riconnessione
+    this.user.socket?.on('order:edit', this.onOrderEdit);
+    this.user.socket?.on('connect', this.load);
+  }
 
-          // Se non l'ho trovato, imposto il flag
-          if(this.order == undefined)
-            this.notFound = true;
-        }
-      }
-    );
+  ngOnDestroy() {
+    this.user.socket?.off('order:edit', this.onOrderEdit);
+    this.user.socket?.off('connect', this.load);
+  }
+
+  ionViewWillEnter() {
+    // La pagina può essere già stata aperta con dati precedenti
+    if(this.order != undefined)
+      this.load();
+  }
+
+  private onOrderEdit = (order: Order) => {
+    if(this.order?.id === order.id)
+      this.order = order;
+  }
+
+  private load = async (): Promise<void> => {
+    this.error = undefined;
+
+    // Se non è presente un id, mostro l'ordine in corso
+    if(this.orderId == undefined) {
+      this.order = { id: 0, plates: this.data.currentOrder.plates };
+      return;
+    }
+
+    try {
+      this.order = await this.user.api('GET', 'order/' + this.orderId);
+    } catch (exception) {
+      // Se l'ordine era già visibile, lo lascio sullo schermo
+      if(this.order == undefined)
+        this.error = this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later');
+    }
   }
 
 
@@ -98,17 +121,17 @@ export class ShoppingCartPage implements OnInit {
       const proceed = await new Promise<boolean>(
         async (resolve) => {
           const alert = await this.alert.create({
-            header: 'Sei sicuro?',
-            message: 'Impostando la quantità a zero, eliminerai definitivamente il piatto dal tuo carrello.',
+            header: this.language.get('Are you sure?'),
+            message: this.language.get('The plate will be removed from the cart.'),
             mode: 'ios',
             buttons: [
               {
                 role: 'cancel',
-                text: 'Annulla'
+                text: this.language.get('Cancel')
               },
               {
                 role: 'destructive',
-                text: 'Elimina'
+                text: this.language.get('Delete')
               }
             ]
           });
@@ -136,7 +159,6 @@ export class ShoppingCartPage implements OnInit {
       // Rimuovo il piatto dall'ordine
       const index = this.order!.plates.findIndex(({ id }) => plateId === id);
       this.order!.plates.splice(index, 1);
-      this.order = this.order;
     }
   }
 
@@ -145,7 +167,10 @@ export class ShoppingCartPage implements OnInit {
     const plate = this.getPlate(plateId, true);
 
     // Lo incremento
-    plate.amount = Math.min(99, plate.amount + 1);
+    if(plate.amount >= 99)
+      return;
+
+    plate.amount++;
     plate.info.push({ status: 'new', notes: '' });
   }
 
@@ -174,15 +199,33 @@ export class ShoppingCartPage implements OnInit {
     0);
   }
 
-  
+  /**
+   * Indica se nel carrello c'è un piatto esaurito nel frattempo
+   */
+  get hasSoldOut(): boolean {
+    return this.order?.id === 0 && this.plates.some(({ soldOut }) => soldOut);
+  }
+
+  /**
+   * Torna al menu per aggiungere altri piatti all'ordine mostrato
+   */
+  async addPlates() {
+    this.data.addToOrder = this.order?.id;
+    await this.router.navigateByUrl('/home');
+  }
+
   async submit() {
     // Mi assicuro ci sia un'ordine per l'intellisense
     if(this.order == undefined)
       throw new Error('Order not found');
 
+    let order: Order;
+
     try {
-      // Effettuo la richiesta
-      await this.user.api('POST', 'order', { body: { plates: this.order.plates } });
+      const { addToOrder } = this.data;
+
+      // Effettuo la richiesta, per un ordine nuovo oppure per uno già inviato
+      order = await this.user.api('POST', (addToOrder == undefined) ? 'order' : 'order/' + addToOrder + '/plates', { body: { plates: this.order.plates } });
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({
@@ -199,10 +242,12 @@ export class ShoppingCartPage implements OnInit {
 
     // Rimuovo l'ordine corrente
     this.data.currentOrder.plates = [];
+    this.data.addToOrder = undefined;
 
     // Mostro il modal di conferma
     const modal = await this.modalCtrl.create({
       component: OrderSuccessfulComponent,
+      componentProps: { id: order.id },
       backdropDismiss: false,
       cssClass: 'round'
     });

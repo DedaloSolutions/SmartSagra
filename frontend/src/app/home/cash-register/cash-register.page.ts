@@ -3,6 +3,7 @@ import { AlertController, ModalController, ToastController } from '@ionic/angula
 import { Category, Order, Plate, PlateAmount } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
+import { PlateDetailsComponent } from './components/plate-details/plate-details.component';
 import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
 @Component({
@@ -142,7 +143,10 @@ export class CashRegisterPage implements OnInit, OnDestroy {
     const plate = this.getPlate(plateId, true);
 
     // Lo incremento
-    plate.amount = Math.min(99, plate.amount + 1);
+    if(plate.amount >= 99)
+      return;
+
+    plate.amount++;
     plate.info.push({ status: 'new', notes: '' });
   }
 
@@ -353,6 +357,33 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       // Imposto nuovamente il valore precedente
       (element as any)[propertyKey === 'price' ? 'value' : 'innerText'] = plate[propertyKey];
 
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
+  async editDetails(plate: Plate) {
+    const modal = await this.modalCtrl.create({
+      component: PlateDetailsComponent,
+      componentProps: { plate },
+      cssClass: 'round'
+    });
+
+    await modal.present();
+  }
+
+  async toggleSoldOut(plate: Plate) {
+    try {
+      // Effettuo la richiesta e aggiorno il piatto con la risposta
+      const { soldOut }: Plate = await this.user.api('PATCH', 'plate/' + plate.id + '/sold-out', { body: { soldOut: !plate.soldOut } });
+      plate.soldOut = soldOut;
+    } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({
         message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),

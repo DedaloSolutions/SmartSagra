@@ -6,30 +6,54 @@
   <h2>{{ language.get('Menu') }}</h2>
   <p>{{ language.get('Homemade dishes prepared with love. Local ingredients.') }}</p>
 
-  <ion-searchbar [animated]="true" [placeholder]="language.get('Search') + '...'" mode="ios"></ion-searchbar>
+  <ion-searchbar [animated]="true" [placeholder]="language.get('Search') + '...'" mode="ios" [debounce]="150" [(ngModel)]="q"></ion-searchbar>
+  <p class="notice">{{ language.get('For allergies or intolerances always ask the staff.') }}</p>
+
+  @if (data.addToOrder != undefined) {
+    <div class="adding">
+      <span>{{ language.get('You are adding plates to the order') }} <b>{{ data.addToOrder }}</b></span>
+      <ion-button fill="clear" size="small" (click)="data.addToOrder = undefined">{{ language.get('Cancel') }}</ion-button>
+    </div>
+  }
 </div>
 
 <div id="options">
   <div class="content">
-    @for (plate of data.plates; track plate) {
-      <div class="option">
-        <div class="image">
-          <img [src]="plate.id | getPlateImage | async"/>
-        </div>
-        <div class="info">
-          <h3>{{ plate.name }}</h3>
-          <h6>{{ plate.price | getPrice }}</h6>
-          <div class="counter">
-            <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
-              <ion-icon slot="icon-only" name="remove"></ion-icon>
-            </ion-button>
-            <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-            <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
-              <ion-icon slot="icon-only" name="add"></ion-icon>
-            </ion-button>
+    @for (section of menu; track section.category.id) {
+      <h4>{{ section.category.name }}</h4>
+      @for (plate of section.plates; track plate.id) {
+        <div class="option" [class.sold-out]="plate.soldOut">
+          <div class="image">
+            <img [src]="(plate.id | getPlateImage | async) || 'assets/images/default-food.svg'" alt=""/>
+            @if (plate.soldOut) {
+              <span>{{ language.get('Sold out') }}</span>
+            }
+          </div>
+          <div class="info">
+            <h3>{{ plate.name }}</h3>
+            <h6>{{ plate.price | getPrice }}</h6>
+            @if (plate.description.length > 0) {
+              <p>{{ plate.description }}</p>
+            }
+            @if (plate.allergens.length > 0) {
+              <p class="allergens"><b>{{ language.get('Allergens') }}:</b> {{ getAllergens(plate) }}</p>
+            }
+            <div class="counter">
+              <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small" [disabled]="amount[plate.id] === 0">
+                <ion-icon slot="icon-only" name="remove"></ion-icon>
+              </ion-button>
+              <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
+              <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small" [disabled]="plate.soldOut">
+                <ion-icon slot="icon-only" name="add"></ion-icon>
+              </ion-button>
+            </div>
           </div>
         </div>
-      </div>
+      }
+    }
+
+    @if (menu.length === 0) {
+      <div class="message">{{ language.get('No plates found') }}</div>
     }
   </div>
 

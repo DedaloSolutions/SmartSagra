@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Group, Order, Plate, PlateAmount, Table } from 'src/models';
+import { Category, Group, Order, Plate, PlateAmount, PlateStatus, Table } from 'src/models';
 import { UserService } from '../user/user.service';
 
 @Injectable({
@@ -8,6 +8,8 @@ import { UserService } from '../user/user.service';
 export class DataService {
   public readonly placeId: number = 1; // Id del piatto che rappresenta il coperto
   public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato da User
+  public addToOrder?: number; // Ordine già inviato a cui il cliente sta aggiungendo dei piatti
+  public categories: Category[] = []; // Usato da User
   public plates: Plate[] = []; // Usato da User, Cashier, Waiter, Administrator
   public fullscreen: boolean = false; // Nasconde il menu negli schermi della cucina
   public tables: Table[] = []; // Usato da Receptionist, Waiter, Administrator
@@ -29,6 +31,16 @@ export class DataService {
     user.socket?.on('plate:delete', this.onPlateDelete);
 
 
+    // Se l'utente è un cliente
+    if(user.data.user.role === 'User') {
+      // Ottengo le categorie, con cui è diviso il menu
+      this.categories = await user.api('GET', 'category/list');
+
+      user.socket?.on('category:add', this.onCategoryAdd);
+      user.socket?.on('category:edit', this.onCategoryEdit);
+      user.socket?.on('category:delete', this.onCategoryDelete);
+    }
+
     // Se l'utente è un receptionist, un cameriere o un'amministratore
     if(['Receptionist', 'Waiter', 'Administrator'].includes(user.data.user.role)) {
       // Ottengo i tavoli
@@ -49,6 +61,14 @@ export class DataService {
   }
 
   async destroy(user: UserService) {
+    // Il carrello non deve passare all'utente successivo
+    this.currentOrder = { plates: [] };
+    this.addToOrder = undefined;
+
+    user.socket?.off('category:add', this.onCategoryAdd);
+    user.socket?.off('category:edit', this.onCategoryEdit);
+    user.socket?.off('category:delete', this.onCategoryDelete);
+
     user.socket?.off('plate:add', this.onPlateAdd);
     user.socket?.off('plate:edit', this.onPlateEdit);
     user.socket?.off('plate:delete', this.onPlateDelete);
@@ -77,8 +97,42 @@ export class DataService {
       id,
       name: name ?? plate?.name ?? '',
       price: price ?? plate?.price ?? 0,
-      categoryId: plate?.categoryId ?? 0
+      categoryId: plate?.categoryId ?? 0,
+      description: plate?.description ?? '',
+      allergens: plate?.allergens ?? [],
+      soldOut: plate?.soldOut ?? false
     };
+  }
+
+  /**
+   * Conta le porzioni di uno o più piatti ordinati per ogni stato, dal meno al più avanzato
+   */
+  getStatuses(plates: PlateAmount[]): Array<{ status: PlateStatus, amount: number }> {
+    const infos = plates.reduce((acc, { info }) => [ ...acc, ...info ], [] as PlateAmount['info']);
+
+    return (['new', 'sent', 'ready', 'delivered'] as PlateStatus[])
+      .map((status) => ({ status, amount: infos.filter((info) => info.status === status).length }))
+      .filter(({ amount }) => amount > 0);
+  }
+
+  /**
+   * Ottiene l'etichetta di uno stato da mostrare al cliente
+   */
+  getCustomerStatus(status: PlateStatus): string {
+    return { new: 'Received', sent: 'In preparation', ready: 'Ready', delivered: 'Delivered' }[status];
+  }
+
+
+  private onCategoryAdd = (category: Category) => {
+    this.categories.push(category);
+  }
+
+  private onCategoryEdit = (category: Category) => {
+    this.categories = this.categories.map((current) => (current.id === category.id) ? category : current);
+  }
+
+  private onCategoryDelete = (categoryId: number) => {
+    this.categories = this.categories.filter(({ id }) => id !== categoryId);
   }
 
 

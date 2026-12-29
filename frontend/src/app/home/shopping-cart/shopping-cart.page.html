@@ -6,12 +6,12 @@
     </ion-button>
 
     <!-- Intestazione -->
-    <h3>{{ language.get('Shopping cart') }}</h3>
+    <h3>{{ (order == undefined || order.id === 0) ? language.get('Shopping cart') : language.get('Order number') + ' ' + order.id }}</h3>
   </div>
 
-  <div id="content" [class.has-footer]="!notFound && order?.id !== 0">
-    <div class="box" [class.center]="notFound">
-      @if (!notFound) {
+  <div id="content" [class.has-footer]="error == undefined">
+    <div class="box" [class.center]="error != undefined">
+      @if (error == undefined) {
         <!-- Piatti selezionati -->
         <div class="options">
           @if (order != undefined) {
@@ -20,7 +20,7 @@
                 <div class="option">
                   <!-- Immagine -->
                   <div class="image">
-                    <img [src]="plate.id | getPlateImage | async">
+                    <img [src]="(plate.id | getPlateImage | async) || 'assets/images/default-food.svg'" alt="">
                     @if (order.id !== 0) {
                       <div class="badge">
                         {{ amount[plate.id] }}
@@ -31,6 +31,16 @@
                   <div class="info">
                     <h3>{{ plate.name }}</h3>
                     <p>{{ (plate.price * amount[plate.id]) | getPrice }}</p>
+                    @if (order.id === 0) {
+                      @if (plate.soldOut) {
+                        <p class="sold-out">{{ language.get('Sold out') }}</p>
+                      }
+                    } @else {
+                      <!-- Stato delle porzioni -->
+                      @for (item of data.getStatuses([ getPlate(plate.id, false)! ]); track item.status) {
+                        <p class="status" [ngClass]="item.status">{{ item.amount }} × {{ language.get(data.getCustomerStatus(item.status)) }}</p>
+                      }
+                    }
                   </div>
                   <!-- Quantità -->
                   @if (order.id === 0) {
@@ -39,11 +49,26 @@
                         <ion-icon slot="icon-only" name="remove"></ion-icon>
                       </ion-button>
                       <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-                      <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
+                      <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small" [disabled]="plate.soldOut">
                         <ion-icon slot="icon-only" name="add"></ion-icon>
                       </ion-button>
                     </div>
                   }
+                  <!-- Note di ogni porzione -->
+                  <div class="notes">
+                    @for (info of getPlate(plate.id, false)!.info; track $index) {
+                      @if (order.id === 0) {
+                        <input
+                          type="text"
+                          maxlength="200"
+                          [placeholder]="language.get('Notes') + (amount[plate.id] > 1 ? ' (' + ($index + 1) + ')' : '')"
+                          [(ngModel)]="info.notes"
+                          />
+                      } @else if (info.notes.trim().length > 0) {
+                        <p>– {{ info.notes }}</p>
+                      }
+                    }
+                  </div>
                 </div>
               }
             }
@@ -55,18 +80,24 @@
         </div>
       }
 
-      <!-- Scritta non trovata-->
-      @if (notFound) {
+      <!-- Errore di caricamento -->
+      @if (error != undefined) {
         <div class="message">
-          {{ language.get('Order not found') }}
+          {{ error }}
         </div>
       }
     </div>
   </div>
 
-  @if (!notFound && order?.id === 0) {
+  @if (error == undefined && order != undefined) {
     <div id="footer">
-      <ion-button color="light" fill="solid" shape="round" [disabled]="total === 0" (click)="submit()">{{ language.get('Proceed to order') }}</ion-button>
+      @if (order.id === 0) {
+        <ion-button color="light" fill="solid" shape="round" [disabled]="order.plates.length === 0 || hasSoldOut" (click)="submit()">
+          {{ (data.addToOrder == undefined) ? language.get('Proceed to order') : language.get('Add to the order') + ' ' + data.addToOrder }}
+        </ion-button>
+      } @else {
+        <ion-button color="light" fill="solid" shape="round" (click)="addPlates()">{{ language.get('Add plates') }}</ion-button>
+      }
     </div>
   }
 </div>

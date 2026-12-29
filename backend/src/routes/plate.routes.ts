@@ -10,6 +10,7 @@ router.get('/:id', verifyToken('accessToken'), PlateController.get);
 router.get('/:id/picture', verifyToken('accessToken'), PlateController.getPicture);
 router.post('/', parseMultipart, verifyToken('accessToken'), verifyRole('Administrator'), PlateController.insert);
 router.patch('/:id', parseMultipart, verifyToken('accessToken'), verifyRole('Administrator'), PlateController.update);
+router.patch('/:id/sold-out', verifyToken('accessToken'), verifyRole('Cashier', 'Cook', 'Administrator'), PlateController.updateSoldOut);
 router.delete('/:id', verifyToken('accessToken'), verifyRole('Administrator'), PlateController.delete);
 
 export default router;

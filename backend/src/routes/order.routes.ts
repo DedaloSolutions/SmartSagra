@@ -10,6 +10,8 @@ router.get('/kitchen', verifyToken('accessToken'), verifyRole('Cook', 'Administr
 router.get('/:id', verifyToken('accessToken'), verifyRole('User', 'Receptionist', 'Administrator'), OrderController.get);
 router.post('/', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'Administrator'), OrderController.insert);
 router.patch('/:id', verifyToken('accessToken'), verifyRole('Waiter', 'Administrator'), OrderController.update);
+router.post('/:id/plates', verifyToken('accessToken'), verifyRole('User'), OrderController.addPlates);
+router.patch('/:id/notes', verifyToken('accessToken'), verifyRole('Waiter', 'Administrator'), OrderController.updateNotes);
 router.patch('/:id/status', verifyToken('accessToken'), verifyRole('Waiter', 'Cook', 'Administrator'), OrderController.updateStatus);
 // router.delete('/:id', verifyToken('accessToken'), OrderController.delete);
 

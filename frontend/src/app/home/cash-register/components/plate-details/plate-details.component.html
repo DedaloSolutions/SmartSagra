@@ -1,0 +1,26 @@
+<div id="header">
+  <h3>{{ plate.name }}</h3>
+
+  <ion-button fill="clear" (click)="modalCtrl.dismiss()">
+    <ion-icon slot="icon-only" name="close"></ion-icon>
+  </ion-button>
+</div>
+
+<div id="content">
+  <!-- Descrizione -->
+  <h5>{{ language.get('Description') }}</h5>
+  <textarea rows="3" maxlength="500" [(ngModel)]="description"></textarea>
+
+  <!-- Allergeni -->
+  <h5>{{ language.get('Allergens') }}</h5>
+  <div class="allergens">
+    @for (allergen of possibleAllergens; track allergen) {
+      <label>
+        <input type="checkbox" [checked]="allergens.includes(allergen)" (change)="toggle(allergen)"/>
+        {{ language.get(allergen) }}
+      </label>
+    }
+  </div>
+</div>
+
+<ion-button color="primary" expand="block" (click)="save()">{{ language.get('Save') }}</ion-button>

@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ToastController } from '@ionic/angular';
 import { Order } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
@@ -10,7 +10,7 @@ import { DataService, LanguageService, RestException, UserService } from 'src/pr
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class PreviousOrdersPage {
+export class PreviousOrdersPage implements OnInit, OnDestroy {
   orders: Order[] = [];
 
   constructor(private toast: ToastController,
@@ -18,7 +18,28 @@ export class PreviousOrdersPage {
               public user: UserService,
               public data: DataService) { }
 
-  async ionViewWillEnter() {
+  ngOnInit(): void {
+    // Aggiorno gli ordini quando cambiano e dopo una riconnessione
+    this.user.socket?.on('order:add', this.load);
+    this.user.socket?.on('order:edit', this.onOrderEdit);
+    this.user.socket?.on('connect', this.load);
+  }
+
+  ngOnDestroy(): void {
+    this.user.socket?.off('order:add', this.load);
+    this.user.socket?.off('order:edit', this.onOrderEdit);
+    this.user.socket?.off('connect', this.load);
+  }
+
+  ionViewWillEnter() {
+    this.load();
+  }
+
+  private onOrderEdit = (order: Order) => {
+    this.orders = this.orders.map((current) => (current.id === order.id) ? order : current);
+  }
+
+  private load = async (): Promise<void> => {
     try {
       // Effettuo la richiesta
       this.orders = await this.user.api('GET', 'order/list');

@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { Order, Plate, PlateAmount } from 'src/models';
+import { Category, Plate, PlateAmount } from 'src/models';
 import { DataService, LanguageService, UserService } from 'src/providers';
 
 @Component({
@@ -10,7 +10,8 @@ import { DataService, LanguageService, UserService } from 'src/providers';
     standalone: false
 })
 export class MainPage {
-  
+  q: string = '';
+
   constructor(public language: LanguageService,
               public user: UserService,
               public data: DataService) { }
@@ -25,6 +26,33 @@ export class MainPage {
       return true;
     }
   })
+
+  /**
+   * Piatti da mostrare, divisi per categoria e filtrati dalla ricerca
+   */
+  get menu(): Array<{ category: Category, plates: Plate[] }> {
+    const q = this.normalize(this.q);
+
+    return this.data.categories
+      .map((category) => ({
+        category,
+        plates: this.data.plates.filter(({ categoryId, name, description }) =>
+          categoryId === category.id && [ category.name, name, description ].some((str) => this.normalize(str).includes(q))
+        )
+      }))
+      .filter(({ plates }) => plates.length > 0);
+  }
+
+  /**
+   * Rende un testo confrontabile, ignorando maiuscole e accenti
+   */
+  private normalize(str: string): string {
+    return str.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  getAllergens({ allergens }: Plate): string {
+    return allergens.map((allergen) => this.language.get(allergen)).join(', ');
+  }
 
   private getPlate(plateId: number): PlateAmount {
     // Cerco il piatto nell'ordine
@@ -68,7 +96,10 @@ export class MainPage {
     const plate = this.getPlate(plateId);
 
     // Lo incremento
-    plate.amount = Math.min(99, plate.amount + 1);
+    if(plate.amount >= 99)
+      return;
+
+    plate.amount++;
     plate.info.push({ status: 'new', notes: '' });
   }
 

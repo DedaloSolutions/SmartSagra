@@ -34,10 +34,20 @@
         <div class="plates" [class.editable]="edit" (drop)="onDrop($event, category)" (dragover)="allowDrop($event)">
           <!-- Piatto -->
           @for (plate of (category.id | getPlatesByCategory: data.plates); track plate) {
-            <div class="plate" [draggable]="edit" (dragstart)="onDragStart($event, plate)">
+            <div class="plate" [class.sold-out]="plate.soldOut" [draggable]="edit" (dragstart)="onDragStart($event, plate)">
               <!-- Icona Elimina -->
               @if (plate.id !== data.placeId) {
                 <ion-icon name="trash-outline" (click)="removePlate(plate)"></ion-icon>
+              }
+              <!-- Descrizione e allergeni -->
+              @if (edit) {
+                <ion-icon class="details" name="list-outline" [title]="language.get('Description and allergens')" (click)="editDetails(plate)"></ion-icon>
+              }
+              <!-- Disponibilità -->
+              @if (!edit && plate.id !== data.placeId) {
+                <button type="button" class="availability" (click)="toggleSoldOut(plate)">
+                  {{ language.get(plate.soldOut ? 'Sold out' : 'Available') }}
+                </button>
               }
               <!-- Immagine -->
               <dedalo-editable-image
@@ -64,7 +74,7 @@
                       <ion-icon slot="icon-only" name="remove"></ion-icon>
                     </ion-button>
                     <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-                    <ion-button color="light" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
+                    <ion-button color="light" (click)="increment(plate.id)" fill="solid" shape="round" size="small" [disabled]="plate.soldOut">
                       <ion-icon slot="icon-only" name="add"></ion-icon>
                     </ion-button>
                   </span>

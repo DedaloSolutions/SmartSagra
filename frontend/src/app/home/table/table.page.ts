@@ -356,10 +356,14 @@ export class TablePage implements OnInit, OnDestroy {
     }
   }
 
-  async saveOrder(order: Order) {
+  async saveNotes({ order, plate, index, info }: TablePlate) {
+    // Fuori dalla modalità modifica le note sono in sola lettura
+    if(!this.edit)
+      return;
+
     try {
-      // Aggiorno l'ordine
-      await this.user.api('PATCH', 'order/' + order.id, { body: { ...order, id: undefined, group: undefined } });
+      // Aggiorno solo la nota, perché nel frattempo il cliente potrebbe aver aggiunto dei piatti
+      await this.user.api('PATCH', 'order/' + order.id + '/notes', { body: { plateId: plate.id, index, notes: info.notes } });
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({

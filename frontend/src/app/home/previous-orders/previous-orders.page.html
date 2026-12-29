@@ -12,13 +12,19 @@
   <div id="content">
     <div class="orders" [class.center]="orders.length === 0">
       <!-- Ordini precedenti -->
-      @for (order of orders; track order) {
+      @for (order of orders; track order.id) {
         <div class="order" routerLink="../shopping-cart" [queryParams]="{ orderId: order.id }">
           <h3>{{ language.get('Order of') }} {{ order.createdAt | date: 'EEEE dd MMMM, y' }}</h3>
+          <p>
+            {{ language.get('Order number') }} <b>{{ order.id }}</b>
+            @for (item of data.getStatuses(order.plates); track item.status) {
+              · {{ item.amount }} {{ language.get(data.getCustomerStatus(item.status)) }}
+            }
+          </p>
           <div class="plates">
             @for (plate of order.plates; track plate) {
               <div class="plate">
-                <img [src]="plate.id | getPlateImage | async">
+                <img [src]="(plate.id | getPlateImage | async) || 'assets/images/default-food.svg'" alt="">
                 @if (order.id !== 0) {
                   <div class="badge">{{ plate.amount }}</div>
                 }

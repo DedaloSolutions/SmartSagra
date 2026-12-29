@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { ToastController } from '@ionic/angular';
+import { AlertController, ToastController } from '@ionic/angular';
 import { KitchenPlate, KitchenTicket } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 
@@ -29,7 +29,8 @@ export class KitchenPage implements OnInit, OnDestroy {
   private loading: boolean = false;
   private reload: boolean = false;
 
-  constructor(private toast: ToastController,
+  constructor(private alert: AlertController,
+              private toast: ToastController,
               public language: LanguageService,
               public user: UserService,
               public data: DataService) { }
@@ -163,6 +164,45 @@ export class KitchenPage implements OnInit, OnDestroy {
     await this.load();
   }
 
+
+  /**
+   * Mostra l'elenco dei piatti per scegliere quelli esauriti
+   */
+  async editSoldOut() {
+    const plates = this.data.plates.filter(({ id }) => id !== this.data.placeId);
+
+    const alert = await this.alert.create({
+      header: this.language.get('Sold out plates'),
+      mode: 'ios',
+      inputs: plates.map(({ id, name, soldOut }) => ({ type: 'checkbox', label: name, value: id, checked: soldOut })),
+      buttons: [
+        { role: 'cancel', text: this.language.get('Cancel') },
+        { role: 'confirm', text: this.language.get('Save') }
+      ]
+    });
+
+    await alert.present();
+
+    const { role, data } = await alert.onDidDismiss<{ values: number[] }>();
+
+    if(role !== 'confirm' || data == undefined)
+      return;
+
+    try {
+      // Aggiorno solo i piatti la cui scelta è cambiata
+      for(const plate of plates) {
+        const soldOut = data.values.includes(plate.id);
+
+        if(soldOut === plate.soldOut)
+          continue;
+
+        await this.user.api('PATCH', 'plate/' + plate.id + '/sold-out', { body: { soldOut } });
+        plate.soldOut = soldOut;
+      }
+    } catch (exception) {
+      await this.showError(exception);
+    }
+  }
 
   async toggleFullscreen() {
     this.data.fullscreen = !this.data.fullscreen;

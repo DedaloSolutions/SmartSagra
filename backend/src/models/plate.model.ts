@@ -1,6 +1,7 @@
 import { BaseEntity, Column, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import Category from "./category.model";
 
+import { Allergen } from "../common/allergens";
 import decimalTransformer from "../common/decimalTransformer";
 
 @Entity()
@@ -13,6 +14,15 @@ export default class Plate extends BaseEntity {
 
     @Column({ type: 'decimal', precision: 10, scale: 2, transformer: decimalTransformer })
     price: number;
+
+    @Column({ length: 500, default: '' })
+    description: string;
+
+    @Column({ type: 'json' })
+    allergens: Allergen[];
+
+    @Column({ default: false })
+    soldOut: boolean;
 
     @DeleteDateColumn()
     deletedAt: Date;
@@ -31,6 +41,9 @@ export default class Plate extends BaseEntity {
             id: this.id,
             name: this.name,
             price: this.price,
+            description: this.description,
+            allergens: this.allergens,
+            soldOut: this.soldOut,
             categoryId: this.categoryId
         }
     }

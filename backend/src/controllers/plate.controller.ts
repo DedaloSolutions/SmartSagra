@@ -7,10 +7,32 @@ import { getTransaction } from '../common/Transaction';
 
 import { emit } from '../socket-io';
 
+import { ALLERGENS, Allergen } from '../common/allergens';
+
 import mime from 'mime';
 import * as fs from 'fs';
 import path from "path";
 
+
+/**
+ * Valida e imposta la descrizione e gli allergeni di un piatto, se presenti
+ */
+function setDetails(plate: Plate, { description, allergens }: { description?: string, allergens?: Allergen[] }): void {
+    if(description != undefined) {
+        if(typeof description !== 'string' || description.trim().length > 500)
+            throw new RestException('Invalid description', undefined, 400);
+
+        plate.description = description.trim();
+    }
+
+    if(allergens != undefined) {
+        if(!Array.isArray(allergens) || allergens.some((allergen) => !ALLERGENS.includes(allergen)))
+            throw new RestException('Invalid allergens', undefined, 400);
+
+        // Li salvo sempre nello stesso ordine e senza ripetizioni
+        plate.allergens = ALLERGENS.filter((allergen) => allergens.includes(allergen));
+    }
+}
 
 export default class PlateController {
 
@@ -163,6 +185,8 @@ export default class PlateController {
                 plate.name = name;
                 plate.price = price;
                 plate.category = category;
+                plate.allergens = [];
+                setDetails(plate, req.body);
 
                 await manager.save(plate);
 
@@ -267,9 +291,12 @@ export default class PlateController {
                 plate.category = category;
             }
     
+            // Valido e aggiorno la descrizione e gli allergeni
+            setDetails(plate, req.body);
+    
             // Creo la transaction
             const transaction = await getTransaction();
-            const { manager, commit, rollback } = transaction;
+            const { manager, commit } = transaction;
     
             try {
                 // Aggiorno e salvo il piatto
@@ -279,6 +306,9 @@ export default class PlateController {
                     const picturePath = path.join(process.env.PLATE_PICTURES_FOLDER!, plate.id.toString());
 
                     transaction.commit = async () => {
+                        // Confermo le modifiche al database
+                        await commit();
+
                         // Se picture è una stringa vuota, elimino l'immagine esistente
                         if(picture === '') {
                             if(fs.existsSync(picturePath))
@@ -291,14 +321,6 @@ export default class PlateController {
                             
                             // Sposta la nuova immagine caricata
                             fs.renameSync(picture.filepath, picturePath);
-
-                            // Modifico la funzione di rollback per eliminare anche il nuovo file
-                            transaction.rollback = async () => {
-                                if(fs.existsSync(picturePath)) 
-                                    fs.unlinkSync(picturePath);
-                                
-                                await rollback();
-                            };
                         }  
                     }
                 }
@@ -315,6 +337,42 @@ export default class PlateController {
             }
     
             // Restituisco il piatto aggiornato
+            res.json(plate);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static updateSoldOut = async (req: Request & { params: { id: string }, body: { soldOut: boolean } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id
+            const id = Number.parseInt(req.params.id);
+
+            // Controllo sia un id valido
+            if(Number.isNaN(id) || id < 1)
+                throw new RestException('Invalid id', undefined, 400);
+
+            // Estrapolo e valido il body
+            const { soldOut } = req.body as { soldOut: boolean };
+
+            if(typeof soldOut !== 'boolean')
+                throw new RestException('Invalid value', undefined, 400);
+
+            // Ottengo il piatto
+            const plate = await Plate.findOneBy({ id });
+
+            if(plate == undefined)
+                throw new RestException('Plate not found', undefined, 404);
+
+            // Aggiorno il piatto
+            plate.soldOut = soldOut;
+            await plate.save();
+
+            // Sollevo l'evento per la modifica del piatto
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'] } }, 'plate:edit', plate);
+
+            // Restituisco il piatto
             res.json(plate);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione

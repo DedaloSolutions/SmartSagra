@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ModalController } from '@ionic/angular';
 import { LanguageService } from 'src/providers';
 
@@ -10,6 +10,7 @@ import { LanguageService } from 'src/providers';
     standalone: false
 })
 export class OrderSuccessfulComponent  {
+  @Input() id!: number;
 
   constructor(public modalCtrl: ModalController,
               public language: LanguageService) { }

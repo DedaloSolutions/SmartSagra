@@ -3,7 +3,7 @@ import RestException from '../common/RestException';
 
 import { emit } from '../socket-io';
 
-import { Category, Session } from '../models';
+import { Category, Plate, Session } from '../models';
 
 export default class CategoryController {
 
@@ -84,7 +84,7 @@ export default class CategoryController {
             await category.save();
 
             // Sollevo l'evento per l'inserimento di una nuova categoria
-            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Cashier', 'Administrator'] } }, 'category:add', category);
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Administrator'] } }, 'category:add', category);
 
             // Restituisco la categoria
             res.json(category);
@@ -130,11 +130,11 @@ export default class CategoryController {
                 category.name = name;
             }
 
-            // Sollevo l'evento per l'aggiornamento di una nuova categoria
-            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Cashier', 'Administrator'] } }, 'category:edit', category);
-            
             // Salvo le modifiche
             await category.save();
+
+            // Sollevo l'evento per l'aggiornamento della categoria
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Administrator'] } }, 'category:edit', category);
 
             // Restituisco la categoria
             res.json(category);
@@ -169,11 +169,15 @@ export default class CategoryController {
             if(category == undefined)
                 throw new RestException('Category not found', undefined, 404);
 
+            // I piatti di una categoria eliminata sparirebbero dal menu
+            if(await Plate.existsBy({ categoryId: id }))
+                throw new RestException('You cannot delete a category if it has plates in it', undefined, 409);
+
             // Elimino la categoria
             await category.softRemove();
 
             // Sollevo l'evento per l'aggiornamento di una nuova categoria
-            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Cashier', 'Administrator'] } }, 'category:delete', category.id);
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Administrator'] } }, 'category:delete', category.id);
 
             // Restituisco 204 No Content
             res.status(204).end();
