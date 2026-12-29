@@ -10,6 +10,10 @@ export default (route: ActivatedRouteSnapshot, state: RouterStateSnapshot): Mayb
     // Se l'utente non è loggato
     if(user.data == undefined)
        return true;
+
+    // Il link di recupero deve funzionare anche se in questo browser è già presente una sessione
+    if(state.url.startsWith('/reset-password'))
+       return true;
     
     // Lo reindirizzo alla home page
     router.navigateByUrl(user.homePage);

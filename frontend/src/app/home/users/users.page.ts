@@ -151,13 +151,26 @@ export class UsersPage implements OnInit, OnDestroy {
         body.set('picture', await (await fetch(pictureUrl)).blob());
 
       // Effettuo la richiesta
-      const user: User = await this.userService.api('POST', 'user', { body });
+      const { generatedPassword, ...user }: User & { generatedPassword?: string } = await this.userService.api('POST', 'user', { body });
 
       // Aggiungo l'utente all'array
       this.users.unshift(user);
 
       // Elimino l'utente temporaneo
       this.tmpUser = undefined;
+
+      // Se le credenziali non sono state inviate per email, le mostro all'amministratore
+      if(generatedPassword != undefined)
+        await this.showPassword(user, generatedPassword, 'The email was not sent: give the password to the user yourself');
+      else {
+        const toast = await this.toast.create({
+          message: this.language.get('Credentials sent to') + ' ' + user.email,
+          duration: 3000,
+          color: 'success'
+        });
+
+        await toast.present();
+      }
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({
@@ -168,6 +181,20 @@ export class UsersPage implements OnInit, OnDestroy {
 
       await toast.present();
     }
+  }
+
+  private async showPassword(user: Omit<User, 'id'>, password: string, note?: string) {
+    const alert = await this.alert.create({
+      header: this.language.get('New password generated'),
+      subHeader: this.language.get('The new password for the user') + ' ' + user.name + ' ' + user.surname + ' ' + this.language.get('is') + ' ' + password,
+      ...(note == undefined ? {} : { message: this.language.get(note) }),
+      mode: 'ios',
+      // La password non è più recuperabile dopo la chiusura
+      backdropDismiss: false,
+      buttons: [ { role: 'cancel', text: this.language.get('Ok') } ]
+    });
+
+    await alert.present();
   }
 
   async selectUserRole(event: MouseEvent) {
@@ -325,12 +352,12 @@ export class UsersPage implements OnInit, OnDestroy {
           return;
 
         try {
-          // Genero una nuova password casuale di otto caratteri
+          // Genero una nuova password casuale di dodici caratteri
           const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
           let newPassword = '';
 
-          for (let i=0; i<8; i++) 
-            newPassword += characters.charAt(Math.floor(Math.random() * characters.length));
+          for(const value of crypto.getRandomValues(new Uint32Array(12)))
+            newPassword += characters.charAt(value % characters.length);
           
 
           // Effettuo la richiesta
@@ -338,14 +365,7 @@ export class UsersPage implements OnInit, OnDestroy {
 
 
           // Mostro un alert con la nuova password
-          const alert = await this.alert.create({
-            header: this.language.get('New password generated'),
-            subHeader: this.language.get('The new password for the user') + ' ' + user.name + ' ' + user.surname + ' ' + this.language.get('is'),
-            message: newPassword,
-            mode: 'ios'
-          });
-
-          await alert.present();
+          await this.showPassword(user, newPassword);
         } catch (exception) {
           // Creo un toast di errore
           const toast = await this.toast.create({

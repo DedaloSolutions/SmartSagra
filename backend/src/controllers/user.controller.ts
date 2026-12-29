@@ -2,19 +2,24 @@ import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 import { File } from 'formidable';
 
-import { FindOptionsWhere, ILike, Not, QueryFailedError } from 'typeorm';
+import { FindOptionsWhere, ILike, MoreThan, Not, QueryFailedError } from 'typeorm';
 import { Device, Session, User, Password } from '../models';
 import { getTransaction } from '../common/Transaction';
 
 import { Mail } from '../channels';
 
-import { emit } from '../socket-io';
+import { disconnectUser, emit } from '../socket-io';
 
 import generateRandomStr from '../common/generateRandomStr';
+import { getAppUrl } from '../common/appUrl';
+import { createHash } from 'crypto';
 import jwt from 'jsonwebtoken';
 import mime from 'mime';
 import path from 'path';
 import fs from 'fs';
+
+// Nel database conservo solo l'impronta dei token di recupero, che da sola non permette di cambiare la password
+const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 export default class UserController {
 
@@ -27,10 +32,10 @@ export default class UserController {
         };
 
         // Valido il nome utente e password
-        if(email == undefined || email.trim().length === 0)
+        if(typeof email !== 'string' || email.trim().length === 0)
             return next(new RestException('Insert a username', 'username', 400));
 
-        if(password == undefined || password.trim().length === 0)
+        if(typeof password !== 'string' || password.trim().length === 0)
             return next(new RestException('Insert a password', 'password', 400));
 
         // Estrapolo il device token dai headers
@@ -55,6 +60,7 @@ export default class UserController {
 
         // Inizializzo una transazione
         const transaction = await getTransaction();
+        let passwordChanged: boolean = false;
 
         try {
             // Ottengo il dispositivo
@@ -73,10 +79,11 @@ export default class UserController {
                 // Se nessuna nuova password è stata specificata
                 if(newPassword == undefined)
                     // Sollevo l'eccezione
-                    throw new RestException('Password expired', undefined, 400, { uuid: device.uuid });
+                    throw new RestException('Password expired', undefined, 400);
 
                 // Inserisco la nuova password
                 await user.changePassword(newPassword, transaction);
+                passwordChanged = true;
             }
 
 
@@ -116,6 +123,10 @@ export default class UserController {
             // Confermo le modifiche al database
             await transaction.commit();
 
+            // Se la password è cambiata, le altre sessioni sono state chiuse
+            if(passwordChanged)
+                disconnectUser(user.id);
+
             // Restituisco i dati dell'utente e di login
             res.json({
                 user,
@@ -124,10 +135,8 @@ export default class UserController {
                 accessToken: jwt.sign({ id: session.id }, process.env.ACCESS_TOKEN_PRIVATE_KEY!, { expiresIn: '5m' })
             });
         } catch (exception) {
-            // Se non si tratta di un'eccezione di validazione
-            if(!(exception instanceof RestException))
-                // Annullo le modifica al database
-                await transaction.rollback();
+            // Annullo le modifiche al database
+            await transaction.rollback();
 
             // Continuo lo stack per gestire l'eccezione
             return next(exception);
@@ -307,16 +316,31 @@ export default class UserController {
                 if(res.locals.session?.user.roleName !== 'Administrator')
                     throw new RestException('You cannot choose the user\'s role', undefined, 400);
             
+            // Solo per gli utenti creati da un'amministratore la password può essere generata
+            const generatedPassword = (password == undefined && res.locals.session?.user.roleName === 'Administrator') ? generateRandomStr(12) : undefined;
+
             // Aggiungo l'utente
-            const user = await User.add({ name, surname, email, password, picture }, { generatePassword: (password == undefined), role });
+            const user = await User.add({ name, surname, email, password: generatedPassword ?? password, picture }, { generatePassword: (generatedPassword != undefined), role });
 
             // Se è presente una sessione, ovvero si tratta dell'inserimento di un'utente dello staff
             if(res.locals.session != undefined) 
                 // Sollevo l'evento per l'inserimento dell'utente
                 emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Administrator'] } }, 'user:add', user);
             
-            // Termino la richiesta
-            res.json(user);
+            // Se la password è stata scelta dall'utente
+            if(generatedPassword == undefined) {
+                // Mando l'email di benvenuto, senza far attendere la risposta
+                Mail.send('registration', user.email, { name: user.name, email: user.email, url: getAppUrl() });
+
+                res.json(user);
+                return;
+            }
+
+            // Mando le credenziali all'utente
+            const sent = await Mail.send('first-registration', user.email, { name: user.name, email: user.email, password: generatedPassword, url: getAppUrl() });
+
+            // Se l'email non è partita, la password va consegnata dall'amministratore
+            res.json({ ...user.toJSON(), ...(sent ? {} : { generatedPassword }) });
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -427,7 +451,10 @@ export default class UserController {
                     throw new RestException('Invalid current password', 'currentPassword', 401);
 
             // Cambio la password
-            await target.changePassword(newPassword, undefined, (target.id === res.locals.session!.user.id));
+            await target.changePassword(newPassword, undefined, (target.id === res.locals.session!.user.id), res.locals.session!.id);
+
+            // Chiudo le connessioni delle sessioni terminate
+            disconnectUser(target.id, res.locals.session!.id);
 
             // Restituisco 204 No Content
             res.status(204).end();
@@ -444,14 +471,11 @@ export default class UserController {
             const { token }: { token: string } = req.body;
 
             // Controllo sia presente
-            if(token == undefined)
-                return next(new RestException('No token specified', 'token', 400));
+            if(typeof token !== 'string')
+                throw new RestException('No token specified', 'token', 400);
 
-            // Cerco 'utente che corrisponde al token
-            const user = await User.findOneBy({ recover_token: token });
-
-            // Restituisco il risultato
-            res.json(user !== null);
+            // Cerco un'utente con un token corrispondente e non scaduto
+            res.json(await User.existsBy({ recover_token: hashToken(token), recover_expiresAt: MoreThan(new Date()) }));
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -464,57 +488,34 @@ export default class UserController {
             const { email }: { email?: string } = req.body;
 
             // Controllo sia presente
-            if(email == undefined)
+            if(typeof email !== 'string')
                 throw new RestException('No email specified', undefined, 400);
 
-            // Cerco l'utente che corrisponde al nome utente
+            // Senza un provider email il link non può essere inviato
+            if(!Mail.enabled)
+                throw new RestException('Password recovery is not available, ask an administrator for a new password', undefined, 503);
+
+            // Cerco l'utente che corrisponde all'email
             const user = await User.findOneBy({ email });
 
-            // Mi assicuro di averlo trovato
-            if(user == undefined)
-                throw new RestException('User not found', undefined, 404);
+            // Se non esiste rispondo allo stesso modo, per non rivelare quali email sono registrate
+            if(user != undefined) {
+                const duration = Number.parseInt(process.env.RECOVER_DURATION || '3600');
+                const token = generateRandomStr(43);
 
+                // Salvo l'impronta del token, che sostituisce quella precedente
+                await User.update({ id: user.id }, {
+                    recover_token: hashToken(token),
+                    recover_expiresAt: new Date(new Date().getTime() + duration * 1000)
+                });
 
-            // Inizializzo una transazione
-            const transaction = await getTransaction();
-
-            // Genero un token di recupero password univoco
-            while(true) {
-                try {
-                    // Inserisco un token di recupero password generato casualmente
-                    user.recover_token = generateRandomStr(30);
-
-                    // Salvo il token
-                    await transaction.manager.save(user);
-                } catch (exception) {
-                    // Se l'eccezione è relativa alla query
-                    if(exception instanceof QueryFailedError)
-                        if(exception.message.startsWith('Duplicate entry') || exception.message.startsWith('ER_DUP_ENTRY')) {
-                            let field = exception.message.substring(0, exception.message.length - 1);
-                            field = field.substring(field.lastIndexOf('\'') + 1);
-
-                            switch(field) {
-                                case 'recover_token':
-                                    continue;
-                            }
-                        }
-
-
-                    // Se non è un'eccezione riconosciuta, annullo le modifiche al database
-                    await transaction.rollback();
-
-                    // Rimbalzo l'eccezione
-                    throw exception;
-                }
-
-                // Esco dal ciclo
-                break;
+                // Mando l'email senza far attendere la risposta: la durata rivelerebbe che l'utente esiste
+                Mail.send('forget-password', user.email, {
+                    name: user.name,
+                    url: getAppUrl('reset-password?token=' + token),
+                    minutes: Math.max(1, Math.round(duration / 60)).toString()
+                });
             }
-
-            // TODO: Mando la mail di recupero password
-            
-            // Applico le modifiche al database
-            await transaction.commit();
 
             // Restituisco 204 No Content
             res.status(204).end();
@@ -530,28 +531,24 @@ export default class UserController {
             const { token, newPassword }: { token?: string, newPassword?: string } = req.body;
 
             // Controllo sia presente
-            if(token == undefined)
+            if(typeof token !== 'string')
                 throw new RestException('No token specified', 'token', 400);
 
             if(newPassword == undefined)
                 throw new RestException('No password specified', 'newPassword', 400);
 
             // Cerco l'utente che corrisponde al token
-            const user = await User.findOne({ relations: ['passwords'], where: { recover_token: token } });
+            const user = await User.findOne({ relations: ['passwords'], where: { recover_token: hashToken(token), recover_expiresAt: MoreThan(new Date()) } });
 
             // Controllo di aver trovato l'utente
             if(user == undefined)
-                throw new RestException('User not found', undefined, 404);
+                throw new RestException('The link is no longer valid, request a new one', 'token', 400);
 
             // Creo una transaction
             const transaction = await getTransaction();
 
             try {
-                // Elimino il token
-                user.recover_token = null;
-                await transaction.manager.save(user);
-
-                // Cambio la password
+                // Cambio la password, eliminando anche il token
                 await user.changePassword(newPassword, transaction);
 
                 // Confermo le modifiche al database
@@ -563,6 +560,9 @@ export default class UserController {
                 // Rimbalzo l'eccezione
                 throw exception;
             }
+
+            // Chiudo le connessioni delle sessioni terminate
+            disconnectUser(user.id);
 
             // Restituisco 204 No Content
             res.status(204).end();

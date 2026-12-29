@@ -69,13 +69,25 @@ export const iterate = async (callback: (socket: Socket, session: Session) => vo
     io.sockets.sockets.forEach(
         (socket) => {
             // Estrapolo la sessione
-            const { session } = socket.data as { session: Session };
+            const { session } = socket.data as { session?: Session };
+
+            // Se la connessione non è ancora stata identificata, la ignoro
+            if(session == undefined)
+                return;
 
             // Richiamo il callback
             callback(socket, session);
         }
     )
 }
+
+// Chiude le connessioni di un utente, tranne quella della sessione indicata
+export const disconnectUser = (userId: number, exceptSessionId?: number) => iterate(
+    (socket, session) => {
+        if(session.userId === userId && session.id !== exceptSessionId)
+            socket.disconnect();
+    }
+);
 
 // Esporto la funzione per sollevare eventi 
 type Role = 'User' | 'Cashier' | 'Receptionist' | 'Waiter' | 'Cook' | 'Administrator';

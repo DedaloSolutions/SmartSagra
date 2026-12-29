@@ -228,10 +228,21 @@ export class UserService {
 
   
   /**
-   * Rimuove i dati di una sessione scaduta e reindirizza l'utente alla pagina di login
+   * Reindirizza l'utente alla pagina di login quando la sessione è scaduta
    */
   private async onSessionExpired(): Promise<void> {
     // Più richieste possono fallire insieme: eseguo le operazioni una volta sola
+    if(this.data == undefined)
+      return;
+
+    await this.clearSession();
+    await this.router.navigateByUrl('/login');
+  }
+
+  /**
+   * Rimuove i dati di una sessione già chiusa dal server
+   */
+  public async clearSession(): Promise<void> {
     if(this.data == undefined)
       return;
 
@@ -241,8 +252,6 @@ export class UserService {
     UserAvatarComponent.clearCache();
     await this.postLogout();
     this.disconnectWebsocket();
-
-    await this.router.navigateByUrl('/login');
   }
 
   /**

@@ -27,6 +27,10 @@ const routes: Routes = [
       {
         path: 'recovery-email-sent',
         loadChildren: () => import('../main/recovery-email-sent/recovery-email-sent.module').then( m => m.RecoveryEmailSentPageModule)
+      },
+      {
+        path: 'reset-password',
+        loadChildren: () => import('./reset-password/reset-password.module').then( m => m.ResetPasswordPageModule)
       }
     ]
   },

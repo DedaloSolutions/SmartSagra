@@ -2,20 +2,35 @@ import { Transporter, createTransport } from "nodemailer";
 
 import fs from 'fs';
 import path from 'path';
-import RestException from "../../common/RestException";
 import Log from "../../common/Log";
 
 interface ConnectionInfo {
     host: string,
     port: number,
     secure: boolean,
-    user: string,
-    password: string
+    user?: string,
+    password?: string,
+    from: string
 }
+
+interface Templates {
+    'forget-password': { name: string, url: string, minutes: string },
+    'first-registration': { name: string, email: string, password: string, url: string },
+    'registration': { name: string, email: string, url: string }
+}
+
+const TEMPLATES_PATH: string = path.join(__dirname, 'templates');
 
 export default class Mail {
     protected static transporter?: Transporter;
     protected static from?: string;
+
+    /**
+     * Indica se è configurato un provider per l'invio delle email
+     */
+    static get enabled(): boolean {
+        return this.transporter !== undefined;
+    }
 
     /**
      * Inizializza la connessione con il provider dell'email
@@ -32,96 +47,88 @@ export default class Mail {
             host: info.host,
             port: info.port,
             secure: info.secure,
-            auth: {
-                user: info.user,
-                pass: info.password
-            }
+            // Le caselle di prova locali non richiedono l'autenticazione
+            ...(info.user ? { auth: { user: info.user, pass: info.password } } : {}),
+            connectionTimeout: 10000,
+            greetingTimeout: 10000,
+            socketTimeout: 20000
         });
 
-        // Testo la connessione
-        await this.transporter.verify();
-
         // Imposto l'email del mittente
-        this.from = info.user;
+        this.from = info.from;
 
-        // Log
-        Log.log(`Connessione al provider email effettuata: ${info.user}`, 'Mail');
+        try {
+            // Testo la connessione
+            await this.transporter.verify();
+
+            // Log
+            Log.log(`Connessione al provider email effettuata: ${info.host}`, 'Mail');
+        } catch (exception) {
+            // Il resto dell'applicazione funziona anche senza email: gli invii verranno ritentati alla prossima richiesta
+            Log.warn(`Provider email ${info.host} non raggiungibile: ${(exception as Error).message}`, 'Mail');
+        }
     }
 
     /**
      * Invia un'email
      * @param template Il nome del template da utilizzare
      * @param to L'indirizzo email del destinatario
+     * @param dict I valori da inserire nel template
+     * @returns True se l'email è stata inviata, altrimenti false
      */
-    static async send(template: 'forget-password', to: string, dict: { name: string, surname: string, token: string }): Promise<void>
-    static async send(template: 'first-registration', to: string, dict: { name: string, surname: string, username: string, password: string }): Promise<void>
-    static async send(template: 'registration', to: string, dict: { name: string, surname: string, username: string }): Promise<void>
-    static async send(template: string, to: string, dict: { [key: string]: string } = {}): Promise<void> {
+    static async send<T extends keyof Templates>(template: T, to: string, dict: Templates[T]): Promise<boolean> {
+        // Se nessun provider è configurato
+        if(this.transporter == undefined)
+            return false;
+
         try {
-            // Se nessun transporter è stato inizializzato, sollevo un'errore
-            if(this.transporter == undefined)
-                throw new Error('Impossible to send the email');
+            // Ottengo il template e la struttura comune a tutte le email
+            const layout = fs.readFileSync(path.join(TEMPLATES_PATH, 'layout.html'), { encoding: 'utf-8' });
+            const source = fs.readFileSync(path.join(TEMPLATES_PATH, template + '.html'), { encoding: 'utf-8' });
 
-            // Ottengo il percorso del template
-            const templatePath = path.join('src/channels/Mail/templates', template);
+            // Il titolo del template è l'oggetto dell'email
+            const subject = source.match(/<title>(.*?)<\/title>/)?.[1] ?? 'SmartSagra';
+            const body = source.replace(/<title>.*?<\/title>/, '').trim();
 
-            // Se la cartella del template non esiste, sollevo un'errore
-            if(!fs.existsSync(templatePath))
-                throw new Error('Template not found');
-
-
-            // Ottengo il codice HTML
-            let html = await fs.readFileSync(path.join(templatePath, 'index.html'), { encoding: 'utf-8' });
-
-            // Ottengo il titolo della pagina html da usare come oggetto per la mail
-            const subjectMatch = html.match(/<title>(.*?)<\/title>/);
-            const subject = subjectMatch ? subjectMatch[1] : 'Curanova';
-    
-
-            // Trovo tutti i media utilizzati dall pagina HTML
-            const imageMatches = Array.from(html.matchAll(/src="\.\/assets\/(.*?)"/g));
-
-            // Converto le immagini in allegati
-            const attachments = imageMatches.map(
-                (match) => {
-                    const filename = match[1];
-
-                    return {
-                        filename,
-                        path: path.join(templatePath, 'assets', filename),
-                        cid: filename
-                    };
-                }
-            );
-
-            // Modifico l'HTML e sostituisco il percorso dei media con il loro relativo CID
-            for(const [ originalPath, CID ] of imageMatches)
-                html = html.replace(originalPath, `src="cid:${CID}"`);
-
-
-            // Modifico i placeholder
-            for (const key in dict) {
-                const placeholder = new RegExp(`\\$\\{${key}\\}`, 'g');
-                html = html.replace(placeholder, dict[key]);
-            }
-            
+            // Compongo la versione HTML e quella testuale
+            const html = this.fill(layout, { subject, content: this.fill(body, dict, this.escape) });
+            const text = this.fill(this.toText(body), dict);
 
             // Mando l'email
-            await this.transporter.sendMail({ from: this.from, to, subject, html, attachments });
+            await this.transporter.sendMail({ from: { name: 'SmartSagra', address: this.from! }, to, subject, html, text });
 
             // Log
             Log.log(`Email inviata all'indirizzo ${to} con template ${template}`, 'Mail');
+            return true;
         } catch (exception) {
             // Warn
-            Log.warn(`Errore durante l'invio all'indirizzo ${to} con template ${template}`, 'Mail');
-
-            // In caso di eccezione, se sono in modalita debug
-            if(process.env.ENVIRONMENT === 'development')
-                // Rimbalzo l'eccezione
-                throw exception;
-
-            // Altrimenti sollevo un'eccezione di default
-            throw new RestException('Impossible to send the email');
+            Log.warn(`Errore durante l'invio all'indirizzo ${to} con template ${template}: ${(exception as Error).message}`, 'Mail');
+            return false;
         }
+    }
+
+    /**
+     * Sostituisce i segnaposto di un testo in un solo passaggio, così i valori non vengono a loro volta interpretati
+     */
+    protected static fill(str: string, dict: { [key: string]: string }, transform: (value: string) => string = (value) => value): string {
+        return str.replace(/\$\{(\w+)\}/g, (placeholder, key) => (dict[key] === undefined) ? placeholder : transform(dict[key]));
+    }
+
+    /**
+     * Rende innocuo un valore inserito in una pagina HTML
+     */
+    protected static escape(value: string): string {
+        return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Converte un template HTML in testo semplice, conservando i link
+     */
+    protected static toText(html: string): string {
+        return html
+            .replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g, '$2: $1')
+            .replace(/<\/p>/g, '\n')
+            .replace(/<[^>]+>/g, '')
+            .trim();
     }
 }

@@ -32,6 +32,9 @@
             background-color: rgba(255, 255, 255, 0.95);
             color: black;
 
+            // Lo sfondo è sempre chiaro, anche con il tema scuro
+            color-scheme: light;
+
             border-radius: 40px;
 
             > .router-wrapper {

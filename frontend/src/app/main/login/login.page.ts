@@ -9,8 +9,11 @@ import { LanguageService, RestException, UserService } from 'src/providers';
     standalone: false
 })
 export class LoginPage {
-  credentials: { email: string, password: string } = { email: '', password: '' }
-  errors: { email?: string, password?: string } = {}
+  credentials: { email: string, password: string, newPassword: string } = { email: '', password: '', newPassword: '' }
+  errors: { email?: string, password?: string, newPassword?: string } = {}
+
+  // Indica se la password è scaduta e va sostituita per accedere
+  expired: boolean = false;
 
   constructor(public language: LanguageService,
               private user: UserService) { }
@@ -19,8 +22,11 @@ export class LoginPage {
     // Ripulisco le credenziali
     this.credentials = {
       email: '',
-      password: ''
+      password: '',
+      newPassword: ''
     }
+
+    this.expired = false;
 
     // Ripulisco gli errori
     this.errors = {};
@@ -61,6 +67,17 @@ export class LoginPage {
       }
     }
 
+    // Nuova password
+    if(this.expired && (field === undefined || field === 'newPassword')) {
+      // Elimino l'errore
+      delete this.errors.newPassword;
+
+      if(this.credentials.newPassword.length === 0) {
+        this.errors.newPassword = this.language.get('Insert the new password');
+        return false;
+      }
+    }
+
     // Restituisco true
     return true;
   }
@@ -74,7 +91,8 @@ export class LoginPage {
       // Effettuo la richiesta
       await this.user.loginByCredentials({
         email: this.credentials.email,
-        password: this.credentials.password
+        password: this.credentials.password,
+        ...(this.expired ? { newPassword: this.credentials.newPassword } : {})
       });
 
       // Ripulisco il form
@@ -87,7 +105,9 @@ export class LoginPage {
       if(exception instanceof RestException) {
         // Se l'errore è sulla password scaduta
         if(exception.message === 'Password expired') {
-          // TODO
+          // Chiedo la nuova password
+          this.expired = true;
+          return;
         }
 
         switch(exception.field) {
@@ -100,7 +120,7 @@ export class LoginPage {
             return;
 
           case 'newPassword':
-            // TODO
+            this.errors.newPassword = this.language.get(exception.message);
             return;
 
           default:

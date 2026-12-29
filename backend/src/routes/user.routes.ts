@@ -21,11 +21,12 @@ router.get('/:id/picture', verifyToken('accessToken'), UserController.getPicture
 
 router.post('/', parseMultipart, verifyToken('accessToken', false), UserController.registration);
 
+// '/password' deve precedere '/:id', che altrimenti la intercetta
+router.patch('/password', verifyToken('accessToken'), UserController.updatePassword);
+router.patch('/:id/password', verifyToken('accessToken'), verifyRole('Administrator'), UserController.updatePassword);
+
 router.patch('/:id', parseMultipart, verifyToken('accessToken'), verifyRole('Administrator'), UserController.update);
 router.patch('/', parseMultipart, verifyToken('accessToken'), UserController.update);
-
-router.patch('/:id/password', verifyToken('accessToken'), verifyRole('Administrator'), UserController.updatePassword);
-router.patch('/password', verifyToken('accessToken'), UserController.updatePassword);
 
 router.post('/check-recover', recoverLimit, UserController.checkRecover);
 router.post('/recover-password', recoverLimit, UserController.recoverPassword);

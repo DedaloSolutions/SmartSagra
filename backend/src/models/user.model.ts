@@ -1,4 +1,4 @@
-import { BaseEntity, Entity, PrimaryGeneratedColumn, Column, QueryFailedError, ManyToOne, DeleteDateColumn, JoinColumn, In, OneToMany, Unique } from "typeorm";
+import { BaseEntity, Entity, PrimaryGeneratedColumn, Column, QueryFailedError, ManyToOne, DeleteDateColumn, JoinColumn, In, OneToMany, Unique, IsNull, Not } from "typeorm";
 import { getTransaction, Transaction } from "../common/Transaction";
 import Session from "./session.model";
 import Password from "./password.model";
@@ -12,7 +12,6 @@ import * as fs from 'fs';
 import path from "path";
 import generateRandomStr from "../common/generateRandomStr";
 
-import { Mail } from "../channels";
 import Role from "./role.model";
 
 @Entity()
@@ -35,6 +34,9 @@ export default class User extends BaseEntity {
 
     @Column({ type: 'varchar', unique: true, default: null })
     recover_token: string | null;
+
+    @Column({ type: 'timestamp', default: null })
+    recover_expiresAt: Date | null;
 
     @DeleteDateColumn()
     deletedAt: Date;
@@ -298,7 +300,10 @@ export default class User extends BaseEntity {
         }
     }
 
-    async changePassword(newPassword: string, transaction?: Transaction, validate: boolean = true) {
+    async changePassword(newPassword: string, transaction?: Transaction, validate: boolean = true, currentSessionId?: number) {
+        if(typeof newPassword !== 'string' || newPassword.length === 0)
+            throw new RestException('Insert the new password', 'newPassword', 400);
+
         // Inizializzo una transazione
         const commitAfter: boolean = (transaction == undefined);
         transaction = (transaction == undefined) ? await getTransaction() : transaction;
@@ -348,6 +353,18 @@ export default class User extends BaseEntity {
             if(this.passwords.length > 4)
                 for(let i=4; i<this.passwords.length; i++)
                     await transaction.manager.remove(this.passwords[i]);
+
+            // Un eventuale link di recupero non è più valido
+            this.recover_token = null;
+            this.recover_expiresAt = null;
+            await transaction.manager.update(User, { id: this.id }, { recover_token: null, recover_expiresAt: null });
+
+            // Chiudo le altre sessioni dell'utente, che potrebbero non essere sue
+            await transaction.manager.update(Session, {
+                userId: this.id,
+                logoutAt: IsNull(),
+                ...(currentSessionId == undefined ? {} : { id: Not(currentSessionId) })
+            }, { logoutAt: new Date() });
 
             // Se devo confermare le modifiche
             if(commitAfter)

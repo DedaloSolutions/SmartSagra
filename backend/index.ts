@@ -34,7 +34,6 @@ import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
     // Valido la configurazione
     const fields = [
         'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD',
-        'EMAIL_HOST', 'EMAIL_PORT', 'EMAIL_SECURE', 'EMAIL_USER', 'EMAIL_PASSWORD',
         'ACCESS_TOKEN_PRIVATE_KEY', 'PASSWORD_DURATION', 'SESSION_TIMEOUT_DURATION',
         'PROFILE_PICTURES_FOLDER', 'PLATE_PICTURES_FOLDER', 'LOG_PATH'
     ];
@@ -46,15 +45,29 @@ import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
     if(process.env.ACCESS_TOKEN_PRIVATE_KEY!.length < 32)
         throw new Error('The ACCESS_TOKEN_PRIVATE_KEY variable configuration must contain at least 32 characters');
 
-    for(const key of ['DB_PORT', 'EMAIL_PORT', 'FARSIAD_ID', 'PASSWORD_DURATION', 'OTP_SESSION_DURATION', 'SESSION_TIMEOUT_DURATION']) {
-        const portStr: string | undefined = process.env[key];
+    // L'invio delle email è facoltativo, ma se è presente deve essere configurato per intero
+    if(process.env.EMAIL_HOST) {
+        if(!process.env.EMAIL_PORT)
+            throw new Error('Missing EMAIL_PORT variable configuration');
 
-        if(portStr != undefined) {
-            const port = Number.parseInt(portStr);
+        if(!process.env.EMAIL_FROM && !process.env.EMAIL_USER)
+            throw new Error('Missing EMAIL_FROM variable configuration');
 
-            if(port < 0 || Number.isNaN(port))
-                throw new Error('The ' + key + ' variable configuration is below 0 or isn\'t a number');
-        }
+        if(!process.env.APP_URL && getAllowedOrigins().length === 0)
+            throw new Error('Missing APP_URL variable configuration, needed by the links in the emails');
+    }
+
+    for(const key of ['DB_PORT', 'EMAIL_PORT', 'RECOVER_DURATION', 'PASSWORD_DURATION', 'SESSION_TIMEOUT_DURATION']) {
+        const valueStr: string | undefined = process.env[key];
+
+        // Le variabili facoltative possono essere vuote
+        if(valueStr == undefined || (valueStr === '' && !fields.includes(key)))
+            continue;
+
+        const value = Number.parseInt(valueStr);
+
+        if(value < 0 || Number.isNaN(value))
+            throw new Error('The ' + key + ' variable configuration is below 0 or isn\'t a number');
     }
 
     for(const key of ['PROFILE_PICTURES_FOLDER', 'PLATE_PICTURES_FOLDER', 'LOG_PATH']) {
@@ -93,14 +106,18 @@ import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
     await seed();
 
 
-    // Inizializzo il collegamento al provider email
-    await Mail.init({
-        host: process.env.EMAIL_HOST!,
-        port: Number.parseInt(process.env.EMAIL_PORT || 'NaN'),
-        secure: process.env.EMAIL_SECURE === 'true',
-        user: process.env.EMAIL_USER!,
-        password: process.env.EMAIL_PASSWORD!
-    });
+    // Inizializzo il collegamento al provider email, se configurato
+    if(process.env.EMAIL_HOST)
+        await Mail.init({
+            host: process.env.EMAIL_HOST,
+            port: Number.parseInt(process.env.EMAIL_PORT!),
+            secure: process.env.EMAIL_SECURE === 'true',
+            user: process.env.EMAIL_USER,
+            password: process.env.EMAIL_PASSWORD,
+            from: process.env.EMAIL_FROM || process.env.EMAIL_USER!
+        });
+    else
+        Log.warn('Nessun provider email configurato: le email non verranno inviate', 'Mail');
 
 
     // Ottengo la porta su cui avviare il server

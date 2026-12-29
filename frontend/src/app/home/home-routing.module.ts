@@ -14,6 +14,10 @@ const routes: Routes = [
         loadChildren: () => import('./profile/profile.module').then( m => m.ProfilePageModule)
       },
       {
+        path: 'change-password',
+        loadChildren: () => import('./change-password/change-password.module').then( m => m.ChangePasswordPageModule)
+      },
+      {
         path: '',
         loadChildren: () => import('./main/main.module').then( m => m.MainPageModule),
         canActivate: [ LoggedGuard('User') ]
