@@ -14,7 +14,7 @@
       <section class="card">
         <!-- Persone -->
         <h2>{{ language.get('How many people?') }}</h2>
-        <div class="people">
+        <div class="people-picker">
           <ion-button color="dark" fill="outline" shape="round" [disabled]="people <= 1" [attr.aria-label]="language.get('Remove a person')" (click)="setPeople(people - 1)">
             <ion-icon aria-hidden="true" slot="icon-only" name="remove"></ion-icon>
           </ion-button>

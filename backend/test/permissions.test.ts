@@ -9,10 +9,10 @@ const STAFF: Role[] = [ 'Receptionist', 'Administrator' ];
 
 // Ruoli ammessi da ogni richiesta. L'elenco è scritto a mano, così una modifica per errore ai permessi viene notata
 const RULES: { [route: string]: Role[] } = {
-    'GET /booking/shifts': [ 'User' ],
+    'GET /booking/shifts': [ 'User', ...STAFF ],
     'GET /booking/mine': [ 'User' ],
     'GET /booking/list': STAFF,
-    'POST /booking/': [ 'User' ],
+    'POST /booking/': [ 'User', ...STAFF ],
     'PATCH /booking/:id': STAFF,
     'POST /booking/:id/cancel': [ 'User', ...STAFF ],
     'GET /booking/:id/orders': STAFF,

@@ -1,0 +1,15 @@
+:host {
+    text-align: left;
+
+    ion-spinner {
+        display: block;
+        margin: var(--app-space-6) auto;
+    }
+
+    h3 {
+        margin: 0 0 var(--app-space-2) 0;
+
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+}

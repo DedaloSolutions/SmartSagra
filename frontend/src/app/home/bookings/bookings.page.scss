@@ -23,55 +23,6 @@
         }
     }
 
-    .people {
-        display: flex;
-        align-items: center;
-        gap: var(--app-space-4);
-
-        margin-bottom: var(--app-space-5);
-
-        > ion-button {
-            width: 48px;
-            height: 48px;
-            margin: 0;
-
-            --padding-start: 0;
-            --padding-end: 0;
-        }
-
-        > b {
-            min-width: 32px;
-
-            font-size: 1.6rem;
-            font-variant-numeric: tabular-nums;
-            text-align: center;
-        }
-
-        + p {
-            margin-top: 0;
-
-            color: var(--app-text-soft);
-            font-size: 0.9rem;
-        }
-    }
-
-    ion-button[fill="outline"], .button-outline {
-        --border-color: var(--app-border);
-        --border-width: 1px;
-    }
-
-    .choices {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--app-space-2);
-
-        margin-bottom: var(--app-space-5);
-
-        > ion-button {
-            margin: 0;
-        }
-    }
-
     .submit {
         min-height: 52px;
         margin: 0;

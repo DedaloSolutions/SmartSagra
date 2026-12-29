@@ -1,0 +1,65 @@
+<div class="sheet-header">
+  <h2>{{ language.get('New booking') }}</h2>
+
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
+    <ion-icon aria-hidden="true" slot="icon-only" name="close"></ion-icon>
+  </ion-button>
+</div>
+
+@if (!loaded) {
+  <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
+} @else if (days.length === 0) {
+  <dedalo-empty icon="calendar-outline" [text]="language.get('Bookings are closed at the moment.')"></dedalo-empty>
+} @else {
+  <label class="field">
+    <span>{{ language.get('Name') }}</span>
+    <input type="text" autocomplete="off" maxlength="100" [class.invalid]="errors.name != undefined" [(ngModel)]="name">
+    @if (errors.name != undefined) {
+      <div class="error" role="alert">{{ language.get(errors.name) }}</div>
+    }
+  </label>
+  <label class="field">
+    <span>{{ language.get('Phone (optional)') }}</span>
+    <input type="tel" autocomplete="off" maxlength="30" [class.invalid]="errors.phone != undefined" [(ngModel)]="phone">
+    @if (errors.phone != undefined) {
+      <div class="error" role="alert">{{ language.get(errors.phone) }}</div>
+    }
+  </label>
+
+  <!-- Persone -->
+  <h3>{{ language.get('How many people?') }}</h3>
+  <div class="people-picker">
+    <ion-button color="dark" fill="outline" shape="round" [disabled]="people <= 1" [attr.aria-label]="language.get('Remove a person')" (click)="setPeople(people - 1)">
+      <ion-icon aria-hidden="true" slot="icon-only" name="remove"></ion-icon>
+    </ion-button>
+    <b aria-live="polite">{{ people }}</b>
+    <ion-button color="dark" fill="outline" shape="round" [disabled]="people >= maxPeople" [attr.aria-label]="language.get('Add a person')" (click)="setPeople(people + 1)">
+      <ion-icon aria-hidden="true" slot="icon-only" name="add"></ion-icon>
+    </ion-button>
+  </div>
+  @if (people >= maxPeople) {
+    <p>{{ language.get('This is the size of the largest table.') }}</p>
+  }
+
+  <!-- Giorno -->
+  <h3>{{ language.get('Day') }}</h3>
+  <div class="choices">
+    @for (current of days; track current.day) {
+      <ion-button [color]="current.day === day ? 'secondary' : 'dark'" [fill]="current.day === day ? 'solid' : 'outline'" [attr.aria-pressed]="current.day === day" (click)="selectDay(current.day)">
+        {{ current.day + 'T12:00' | date: 'EEE d MMM' : undefined : language.getLanguage() }}
+      </ion-button>
+    }
+  </div>
+
+  <!-- Turno -->
+  <h3>{{ language.get('Time') }}</h3>
+  <div class="choices">
+    @for (shift of shifts; track shift.startAt) {
+      <ion-button [color]="shift.startAt === startAt ? 'secondary' : 'dark'" [fill]="shift.startAt === startAt ? 'solid' : 'outline'" [disabled]="!shift.available" [attr.aria-pressed]="shift.startAt === startAt" (click)="startAt = shift.startAt">
+        {{ shift.startAt | date: 'HH:mm' : undefined : language.getLanguage() }} – {{ shift.endAt | date: 'HH:mm' : undefined : language.getLanguage() }}{{ shift.available ? '' : ' · ' + language.get('Full') }}
+      </ion-button>
+    }
+  </div>
+
+  <ion-button class="submit" color="primary" expand="block" [disabled]="name.trim().length === 0 || startAt == undefined || saving" (click)="submit()">{{ language.get('Book') }}</ion-button>
+}

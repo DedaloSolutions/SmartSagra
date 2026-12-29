@@ -25,6 +25,10 @@ export default class Booking extends BaseEntity {
     @Column()
     name: string;
 
+    // Recapito, chiesto solo per le prenotazioni telefoniche
+    @Column({ type: 'varchar', length: 30, nullable: true })
+    phone: string | null;
+
     @CreateDateColumn()
     createdAt: Date;
 
@@ -35,12 +39,13 @@ export default class Booking extends BaseEntity {
     cancelledAt: Date | null;
 
 
-    @Column()
-    userId: number;
+    // Assente nelle prenotazioni telefoniche
+    @Column({ type: 'int', nullable: true })
+    userId: number | null;
 
     @ManyToOne(() => User)
     @JoinColumn({ name: 'userId' })
-    user: User;
+    user: User | null;
 
 
     @Column()
@@ -68,6 +73,7 @@ export default class Booking extends BaseEntity {
             endAt: this.endAt,
             people: this.people,
             name: this.name,
+            phone: this.phone ?? undefined,
             arrivedAt: this.arrivedAt ?? undefined,
             cancelledAt: this.cancelledAt ?? undefined,
             table: (this.table == undefined) ? undefined : { id: this.table.id, name: this.table.name }

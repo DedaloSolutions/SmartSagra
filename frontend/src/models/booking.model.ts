@@ -7,6 +7,7 @@ export default interface Booking {
     endAt: string,
     people: number,
     name: string,
+    phone?: string, // Solo nelle prenotazioni telefoniche
     table?: { id: number, name: string },
 
     // Presenti solo dopo l'arrivo o l'annullamento

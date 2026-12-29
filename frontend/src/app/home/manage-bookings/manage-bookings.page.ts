@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Booking, Order } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
+import { AddBookingComponent } from './components/add-booking/add-booking.component';
 
 @Component({
     selector: 'app-manage-bookings',
@@ -19,6 +20,7 @@ export class ManageBookingsPage implements OnInit, OnDestroy {
   private loadId: number = 0;
 
   constructor(private alert: AlertController,
+              private modalCtrl: ModalController,
               private toast: ToastController,
               public data: DataService,
               public language: LanguageService,
@@ -96,6 +98,43 @@ export class ManageBookingsPage implements OnInit, OnDestroy {
     return this.isOpen(booking) && new Date(booking.startAt).getTime() - this.data.now < 12 * 60 * 60 * 1000;
   }
 
+
+  /**
+   * Toglie dal numero spazi e simboli, non ammessi nei link
+   */
+  getPhoneLink(phone: string): string {
+    return phone.replace(/[^\d+]/g, '');
+  }
+
+  /**
+   * Inserisce la prenotazione di chi telefona
+   */
+  async add() {
+    const modal = await this.modalCtrl.create({
+      component: AddBookingComponent,
+      componentProps: { day: this.day },
+      cssClass: 'sheet'
+    });
+
+    await modal.present();
+
+    const { data: booking } = await modal.onDidDismiss<Booking>();
+
+    if(booking == undefined)
+      return;
+
+    // Mostro il giorno della nuova prenotazione
+    this.day = booking.day;
+    await this.load();
+
+    const toast = await this.toast.create({
+      message: `${this.language.get('Booking confirmed')} · ${booking.table?.name ?? ''}`,
+      duration: 2500,
+      color: 'success'
+    });
+
+    await toast.present();
+  }
 
   async arrive({ id, name, people, table }: Booking) {
     try {

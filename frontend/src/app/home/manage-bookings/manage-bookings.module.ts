@@ -8,6 +8,7 @@ import { DedaloModule } from 'src/custom/dedalo.module';
 import { ManageBookingsPageRoutingModule } from './manage-bookings-routing.module';
 
 import { ManageBookingsPage } from './manage-bookings.page';
+import { AddBookingComponent } from './components/add-booking/add-booking.component';
 
 @NgModule({
   imports: [
@@ -17,6 +18,6 @@ import { ManageBookingsPage } from './manage-bookings.page';
     DedaloModule,
     ManageBookingsPageRoutingModule
   ],
-  declarations: [ManageBookingsPage]
+  declarations: [ManageBookingsPage, AddBookingComponent]
 })
 export class ManageBookingsPageModule {}

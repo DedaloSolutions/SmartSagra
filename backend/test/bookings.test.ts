@@ -21,6 +21,16 @@ const getDay = (days: number): string => new Date(getTime(days, 12)).toLocaleDat
 
 const book = (session: Session, people: unknown, startAt: string = getTime(1, 19)) => server.request(session, 'POST', 'booking', { people, startAt });
 
+/**
+ * Sposta una prenotazione in un turno appena iniziato
+ */
+async function startShift(id: number): Promise<void> {
+    const startAt = new Date(Date.now() - 5 * 60000);
+    const toSql = (date: Date) => date.toISOString().slice(0, 19).replace('T', ' ');
+
+    await server.db.query('UPDATE `booking` SET `day` = ?, `startAt` = ?, `endAt` = ? WHERE `id` = ?', [ startAt.toLocaleDateString('sv'), toSql(startAt), toSql(new Date(Date.now() + 55 * 60000)), id ]);
+}
+
 before(async () => {
     server = await TestServer.start('bookings');
     customers = await Promise.all(Array.from({ length: 6 }, () => server.createUser()));
@@ -119,10 +129,7 @@ test('l\'arrivo crea il gruppo con gli ordini del cliente, una volta sola', asyn
     // Non si può confermare l'arrivo prima del giorno prenotato
     assert.equal((await server.request(receptionist, 'POST', `booking/${id}/arrive`, {})).status, 409);
 
-    // Sposto la prenotazione in un turno appena iniziato
-    const startAt = new Date(Date.now() - 5 * 60000);
-    const toSql = (date: Date) => date.toISOString().slice(0, 19).replace('T', ' ');
-    await server.db.query('UPDATE `booking` SET `day` = ?, `startAt` = ?, `endAt` = ? WHERE `id` = ?', [ startAt.toLocaleDateString('sv'), toSql(startAt), toSql(new Date(Date.now() + 55 * 60000)), id ]);
+    await startShift(id);
 
     const pasta = await server.createPlate('Pasta', 8);
     const { id: orderId } = await server.ok(customer, 'POST', 'order', { plates: [ item(pasta, 1) ] });
@@ -143,4 +150,59 @@ test('un tavolo prenotato non è eliminabile', async () => {
     await book(customers[0], 4);
 
     assert.equal((await server.request(server.admin, 'DELETE', 'table/' + small)).status, 409);
+});
+
+test('l\'accoglienza prenota per chi telefona, con le stesse regole sui posti', async () => {
+    const call = (body: object) => server.request(receptionist, 'POST', 'booking', { name: ' Rossi ', phone: '+39 055 123456', people: 4, startAt: getTime(1, 19), ...body });
+
+    const { status, body: booking } = await call({});
+    assert.equal(status, 200);
+    assert.equal(booking.name, 'Rossi');
+    assert.equal(booking.phone, '+39 055 123456');
+    assert.equal(booking.table.id, small);
+
+    // Nello stesso turno possono telefonare più persone, anche senza lasciare il numero
+    const { body: other } = await call({ name: 'Bianchi', phone: '', people: 8 });
+    assert.equal(other.table.id, large);
+    assert.equal(other.phone, undefined);
+    assert.equal((await call({ people: 1 })).status, 409);
+    assert.equal((await book(customers[0], 1)).status, 409);
+
+    // Una prenotazione telefonica non appartiene a nessun cliente
+    assert.deepEqual(await server.ok(customers[0], 'GET', 'booking/mine'), []);
+    assert.equal((await server.request(customers[0], 'POST', `booking/${booking.id}/cancel`)).status, 404);
+    assert.equal((await server.request(receptionist, 'POST', `booking/${booking.id}/cancel`)).status, 204);
+    assert.equal((await book(customers[0], 4)).status, 200);
+});
+
+test('nome e telefono di chi chiama vengono controllati', async () => {
+    const call = (body: object) => server.request(receptionist, 'POST', 'booking', { name: 'Rossi', people: 2, startAt: getTime(1, 19), ...body });
+
+    for(const name of [ undefined, null, '', '  ', 5, 'a'.repeat(101) ])
+        assert.equal((await call({ name })).status, 400, String(name));
+
+    for(const phone of [ 'abc', '12', '1'.repeat(16), 55123456, '055 1234; 5' ])
+        assert.equal((await call({ phone })).status, 400, String(phone));
+
+    // Un cliente prenota solo a proprio nome
+    const { body } = await server.request(customers[0], 'POST', 'booking', { name: 'Rossi', phone: '055123456', people: 2, startAt: getTime(1, 19) });
+    assert.notEqual(body.name, 'Rossi');
+    assert.equal(body.phone, undefined);
+});
+
+test('chi ha telefonato si siede senza ordini da collegare', async () => {
+    const { id } = await server.ok(receptionist, 'POST', 'booking', { name: 'Verdi', people: 6, startAt: getTime(1, 19) });
+    await startShift(id);
+
+    const pasta = await server.createPlate('Pasta al telefono', 8);
+    const { id: orderId } = await server.ok(customers[0], 'POST', 'order', { plates: [ item(pasta, 1) ] });
+
+    assert.deepEqual(await server.ok(receptionist, 'GET', `booking/${id}/orders`), []);
+    assert.equal((await server.request(receptionist, 'POST', `booking/${id}/arrive`, { ordersId: [ orderId ] })).status, 400);
+    await server.ok(receptionist, 'POST', `booking/${id}/arrive`, {});
+
+    const { groups } = await server.ok(server.admin, 'GET', 'table/' + large);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].name, 'Verdi');
+    assert.equal(groups[0].people, 6);
 });

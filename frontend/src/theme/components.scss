@@ -162,6 +162,59 @@ a {
     }
 }
 
+// Scelta del numero di persone di una prenotazione
+.people-picker {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-4);
+
+    margin-bottom: var(--app-space-5);
+
+    > ion-button {
+        width: 48px;
+        height: 48px;
+        margin: 0;
+
+        --padding-start: 0;
+        --padding-end: 0;
+        --border-color: var(--app-border);
+        --border-width: 1px;
+    }
+
+    > b {
+        min-width: 32px;
+
+        font-size: 1.6rem;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
+    + p {
+        margin-top: 0;
+
+        color: var(--app-text-soft);
+        font-size: 0.9rem;
+    }
+}
+
+// Scelta del giorno e del turno
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+
+    margin-bottom: var(--app-space-5);
+
+    > ion-button {
+        margin: 0;
+    }
+
+    > ion-button[fill="outline"] {
+        --border-color: var(--app-border);
+        --border-width: 1px;
+    }
+}
+
 // Contenuto di una pagina, che scorre sotto l'intestazione
 .page-body {
     flex-grow: 1;

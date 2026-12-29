@@ -158,16 +158,19 @@ export async function seedDemo(): Promise<void> {
         /**
          * Inserisce una prenotazione nel turno indicato, se non è già iniziato
          */
-        const book = async (user: User, dayIndex: number, minutes: number | undefined, people: number, table: Table): Promise<void> => {
+        const book = async (customer: User | { name: string, phone: string }, dayIndex: number, minutes: number | undefined, people: number, table: Table): Promise<void> => {
             if(minutes == undefined)
                 return;
 
             const startAt = new Date(days[dayIndex] + 'T00:00:00');
             startAt.setHours(0, minutes, 0, 0);
 
+            // Chi ha prenotato al telefono non ha un utente
+            const contact = (customer instanceof User) ? { name: `${customer.name} ${customer.surname}`, userId: customer.id } : customer;
+
             await manager.insert(Booking, {
                 day: days[dayIndex], startAt, endAt: new Date(startAt.getTime() + hours.shiftDuration * 60000),
-                people, name: `${user.name} ${user.surname}`, userId: user.id, tableId: table.id
+                people, ...contact, tableId: table.id
             });
         };
 
@@ -176,6 +179,7 @@ export async function seedDemo(): Promise<void> {
 
         await book(luca, 0, next, 4, tables[3]);
         await book(sara, 0, next, 6, tables[7]);
+        await book({ name: 'Famiglia Conti', phone: '055 0000000' }, 0, next, 2, tables[2]);
         await book(customer, 1, shifts[5], 4, tables[3]);
         await book(davide, 1, shifts[5], 8, tables[0]);
         await book(luca, 2, shifts[4], 5, tables[4]);

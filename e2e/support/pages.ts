@@ -25,6 +25,10 @@ export const PAGES: Array<{ name: string, url: string, role?: Role, ready: strin
 
     { name: 'tavoli', url: '/home/tables', role: 'Receptionist', ready: 'app-tables dedalo-page-header' },
     { name: 'prenotazioni', url: '/home/manage-bookings', role: 'Receptionist', ready: 'app-manage-bookings input' },
+    { name: 'nuova prenotazione', url: '/home/manage-bookings', role: 'Receptionist', ready: 'app-manage-bookings input', open: async (page) => {
+        await page.locator('app-manage-bookings dedalo-page-header ion-button').filter({ hasText: 'Nuova prenotazione' }).click();
+        await expect(page.locator('app-add-booking .submit')).toBeVisible();
+    } },
 
     { name: 'menu in modifica', url: '/home/cash-register', role: 'Administrator', ready: 'app-cash-register .plate', open: (page) => page.locator('app-cash-register #header ion-button').click() },
     { name: 'riepilogo', url: '/home/report', role: 'Administrator', ready: 'app-report .chart' },

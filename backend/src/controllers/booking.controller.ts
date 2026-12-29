@@ -41,6 +41,38 @@ function parsePeople(value: unknown): number {
 }
 
 /**
+ * Valida il nome di chi prenota al telefono
+ */
+function parseName(value: unknown): string {
+    if(typeof value !== 'string' || value.trim().length === 0 || value.trim().length > 100)
+        throw new RestException('Invalid name', 'name', 400);
+
+    return value.trim();
+}
+
+/**
+ * Valida il numero di telefono, che è facoltativo
+ */
+function parsePhone(value: unknown): string | null {
+    if(value == undefined || value === '')
+        return null;
+
+    if(typeof value !== 'string')
+        throw new RestException('Invalid phone number', 'phone', 400);
+
+    const phone = value.trim();
+    const digits = phone.replace(/\D/g, '').length;
+
+    if(phone.length === 0)
+        return null;
+
+    if(!/^\+?[\d ()./-]+$/.test(phone) || phone.length > 30 || digits < 5 || digits > 15)
+        throw new RestException('Invalid phone number', 'phone', 400);
+
+    return phone;
+}
+
+/**
  * Esegue un'operazione in cui nessun'altra richiesta può modificare le prenotazioni
  */
 async function exclusive<T>(callback: (transaction: Transaction, settings: Settings) => Promise<T>): Promise<T> {
@@ -144,12 +176,17 @@ export default class BookingController {
         }
     }
 
-    static insert = async (req: Request & { body: { startAt: string, people: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { startAt: string, people: number, name?: string, phone?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo e valido il body
             const { startAt } = req.body as { startAt: string };
             const people = parsePeople(req.body.people);
             const { user } = res.locals.session!;
+
+            // Lo staff prenota per chi telefona, un cliente solo per sé
+            const customer = (user.roleName === 'User') ? user : null;
+            const name = (customer != null) ? `${customer.name} ${customer.surname}` : parseName(req.body.name);
+            const phone = (customer != null) ? null : parsePhone(req.body.phone);
 
             const booking = await exclusive(async (transaction, settings) => {
                 const { manager } = transaction;
@@ -162,7 +199,7 @@ export default class BookingController {
 
                 const bookings = await getActiveBookings(manager, settings, shift);
 
-                if(bookings.some(({ userId }) => userId === user.id))
+                if(customer != null && bookings.some(({ userId }) => userId === customer.id))
                     throw new RestException('You already have a booking in this shift', undefined, 409);
 
                 const table = findTable(settings, await manager.find(Table), bookings, shift, people);
@@ -175,11 +212,12 @@ export default class BookingController {
                 booking.startAt = shift.startAt;
                 booking.endAt = shift.endAt;
                 booking.people = people;
-                booking.name = `${user.name} ${user.surname}`;
+                booking.name = name;
+                booking.phone = phone;
                 booking.arrivedAt = null;
                 booking.cancelledAt = null;
                 booking.groupId = null;
-                booking.userId = user.id;
+                booking.userId = customer?.id ?? null;
                 booking.tableId = table.id;
                 await manager.save(booking);
 
@@ -189,9 +227,10 @@ export default class BookingController {
             });
 
             // Mando la conferma, senza far attendere la risposta
-            Mail.send('booking-confirmation', user.email, user.language, { name: user.name, ...describe(booking, user.language), url: getAppUrl('home/bookings') });
+            if(customer != null)
+                Mail.send('booking-confirmation', customer.email, customer.language, { name: customer.name, ...describe(booking, customer.language), url: getAppUrl('home/bookings') });
 
-            refreshBookings(user.id);
+            refreshBookings(booking.userId);
 
             // Restituisco la prenotazione
             res.json(booking);
@@ -272,8 +311,8 @@ export default class BookingController {
             if(booking == undefined)
                 throw new RestException('Booking not found', undefined, 404);
 
-            // Ottengo gli ordini recenti del cliente che non sono ancora stati portati a un tavolo
-            const orders = await Order.find({
+            // Ottengo gli ordini recenti del cliente che non sono ancora stati portati a un tavolo: chi ha telefonato non ne ha
+            const orders = (booking.userId == null) ? [] : await Order.find({
                 relations: { plates: true },
                 where: { userId: booking.userId, groupId: IsNull(), createdAt: MoreThan(new Date(Date.now() - 7 * DAY)) },
                 order: { id: 'ASC' }
@@ -315,7 +354,7 @@ export default class BookingController {
                     throw new RestException('The table does not have enough free seats', undefined, 409);
 
                 // Collego solo gli ordini del cliente non ancora portati a un tavolo
-                const orders = (ordersId.length === 0) ? [] : await manager.find(Order, { relations: { plates: true }, where: { id: In(ordersId), userId: booking.userId, groupId: IsNull() } });
+                const orders = (ordersId.length === 0 || booking.userId == null) ? [] : await manager.find(Order, { relations: { plates: true }, where: { id: In(ordersId), userId: booking.userId, groupId: IsNull() } });
 
                 if(orders.length !== new Set(ordersId).size)
                     throw new RestException('Invalid orders', undefined, 400);

@@ -37,7 +37,7 @@
 
         "Do you really want to logout?": "Sei sicuro di voler disconnetterti?",
         "No": "No",
-        "Yes": "Si",
+        "Yes": "Sì",
 
         "Change password": "Cambia password",
         "Logout": "Esci",
@@ -230,6 +230,10 @@
         "Add a person": "Aggiungi una persona",
         "Remove a person": "Togli una persona",
         "This is the size of the largest table: for more people contact the staff.": "È la dimensione del tavolo più grande: per più persone contatta il personale.",
+        "This is the size of the largest table.": "È la dimensione del tavolo più grande.",
+        "New booking": "Nuova prenotazione",
+        "Phone (optional)": "Telefono (facoltativo)",
+        "Invalid phone number": "Numero di telefono non valido",
         "Day": "Giorno",
         "Time": "Orario",
         "Full": "Completo",
