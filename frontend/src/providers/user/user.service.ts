@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, retry, throwError, timer } from 'rxjs';
 import { User } from 'src/models';
 import { RestException } from './RestException';
 import { AlertController, ToastController } from '@ionic/angular';
@@ -376,7 +376,10 @@ export class UserService {
    
     switch(method) {
       case 'GET': {
-        observable = this.http.get(urlStr, { headers: options.headers, observe: 'response', reportProgress: true, responseType: (options.blob ? 'arraybuffer' : 'json') as any });
+        observable = this.http.get(urlStr, { headers: options.headers, observe: 'response', reportProgress: true, responseType: (options.blob ? 'arraybuffer' : 'json') as any }).pipe(
+          // Una lettura rimasta senza risposta si può ripetere senza conseguenze: succede quando cambia la rete
+          retry({ count: 2, delay: (error, attempt) => (error.status === 0) ? timer(attempt * 700) : throwError(() => error) })
+        );
         break;
       }
 

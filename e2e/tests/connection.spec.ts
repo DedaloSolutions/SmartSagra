@@ -28,10 +28,18 @@ async function controlConnection(page: Page) {
     };
 }
 
+/**
+ * Fa fallire le prime richieste a un indirizzo, come con una rete ancora instabile
+ */
+async function failFirst(page: Page, url: string, count: number): Promise<void> {
+    await page.route(url, (route) => (count-- > 0) ? route.abort() : route.fallback());
+}
+
 test.describe('cliente', () => {
     test.use({ storageState: session('User') });
 
-    test('il menu si aggiorna dopo una riconnessione', async ({ page }) => {
+    test('il menu si aggiorna dopo una riconnessione', async ({ page }, { repeatEachIndex }) => {
+        const name = `Piatto offline ${repeatEachIndex}.`;
         const admin = await login('Administrator');
         const connection = await controlConnection(page);
 
@@ -41,24 +49,27 @@ test.describe('cliente', () => {
         await connection.drop();
 
         const [ { id: categoryId } ] = await api(admin, 'GET', 'category/list');
-        const { id } = await api(admin, 'POST', 'plate', { name: 'Piatto aggiunto offline', price: 3, categoryId });
+        const { id } = await api(admin, 'POST', 'plate', { name, price: 3, categoryId });
 
         // Senza connessione l'evento non arriva
         await page.waitForTimeout(500);
-        await expect(page.getByText('Piatto aggiunto offline')).toHaveCount(0);
+        await expect(page.getByText(name)).toHaveCount(0);
 
+        // Più tentativi di quelli ripetuti da ogni singola richiesta
+        await failFirst(page, '**/plate/list', 4);
         connection.restore();
-        await expect(page.getByText('Piatto aggiunto offline').first()).toBeVisible({ timeout: 15000 });
+        await expect(page.getByText(name).first()).toBeVisible({ timeout: 15000 });
 
         await api(admin, 'DELETE', 'plate/' + id);
-        await expect(page.getByText('Piatto aggiunto offline')).toHaveCount(0);
+        await expect(page.getByText(name)).toHaveCount(0);
     });
 });
 
 test.describe('accoglienza', () => {
     test.use({ storageState: session('Receptionist'), viewport: { width: 390, height: 844 } });
 
-    test('i tavoli si aggiornano dopo una riconnessione', async ({ page }) => {
+    test('i tavoli si aggiornano dopo una riconnessione', async ({ page }, { repeatEachIndex }) => {
+        const name = `Tavolo offline ${repeatEachIndex}.`;
         const admin = await login('Administrator');
         const connection = await controlConnection(page);
 
@@ -67,12 +78,13 @@ test.describe('accoglienza', () => {
         await page.waitForTimeout(500);
         await connection.drop();
 
-        const { id } = await api(admin, 'POST', 'table', { name: 'Tavolo offline', rotated: false, seats: Array(4).fill(null), position: { x: 20, y: 400 }, size: { width: 200, height: 300 }, userIds: [] });
+        const { id } = await api(admin, 'POST', 'table', { name, rotated: false, seats: Array(4).fill(null), position: { x: 20, y: 400 }, size: { width: 200, height: 300 }, userIds: [] });
 
+        await failFirst(page, '**/table/list', 1);
         connection.restore();
-        await expect(page.getByText('Tavolo offline').first()).toBeVisible({ timeout: 15000 });
+        await expect(page.getByText(name).first()).toBeVisible({ timeout: 15000 });
 
         await api(admin, 'DELETE', 'table/' + id);
-        await expect(page.getByText('Tavolo offline')).toHaveCount(0);
+        await expect(page.getByText(name)).toHaveCount(0);
     });
 });

@@ -56,8 +56,12 @@ io.on('connection',
             // Warn
             Log.warn(`Errore nell'identificare la connessione websocket ${socket.id}`, 'WS');
 
-            // Disconnetto il socket
-            socket.disconnect();
+            // Se la sessione non è valida disconnetto il socket, e l'app non riprova
+            if(exception instanceof RestException)
+                socket.disconnect();
+            else
+                // Un errore momentaneo chiude solo la connessione, così l'app si riconnette da sola
+                socket.conn.close();
         }
     }
 );

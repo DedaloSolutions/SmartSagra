@@ -37,7 +37,8 @@ module.exports = function (config) {
     colors: true,
     logLevel: config.LOG_INFO,
     autoWatch: true,
-    browsers: ['Chrome'],
+    // Senza finestra, così funziona anche nei controlli automatici. Per il debug: ng test --browsers=Chrome
+    browsers: ['ChromeHeadless'],
     singleRun: false,
     restartOnFileChange: true
   });

@@ -28,8 +28,10 @@ export async function api<T = any>(session: Session | undefined, method: string,
     return (text.length === 0) ? undefined : JSON.parse(text);
 }
 
-export async function login(role: Role): Promise<Session> {
-    const { user, uuid, accessToken, refreshToken } = await api(undefined, 'POST', 'user/login', { email: EMAILS[role], password: PASSWORD });
+export const login = (role: Role): Promise<Session> => loginAs(EMAILS[role]);
+
+export async function loginAs(email: string): Promise<Session> {
+    const { user, uuid, accessToken, refreshToken } = await api(undefined, 'POST', 'user/login', { email, password: PASSWORD });
 
     return { id: user.id, uuid, accessToken, refreshToken };
 }

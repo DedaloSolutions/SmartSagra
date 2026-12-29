@@ -20,6 +20,7 @@ export class DataService {
 
   public reloading: Promise<void> = Promise.resolve(); // Termina quando i dati sono aggiornati dopo una riconnessione
 
+  private readonly retryDelay: number = 2000;
   private reload?: () => Promise<void>;
   private loadBookings?: () => Promise<void>;
 
@@ -37,7 +38,7 @@ export class DataService {
     await this.load(user);
 
     // Dopo una riconnessione li ricarico, perché gli eventi nel frattempo sono andati persi
-    this.reload = () => this.reloading = this.load(user).catch(() => {});
+    this.reload = () => this.reloading = this.retryLoad(user);
     user.socket?.on('connect', this.reload);
 
     user.socket?.on('settings:edit', this.onSettingsEdit);
@@ -122,6 +123,19 @@ export class DataService {
     for(let i = this.currentOrder.plates.length - 1; i >= 0; i--)
       if(!plates.some(({ id }) => id === this.currentOrder.plates[i].id))
         this.currentOrder.plates.splice(i, 1);
+  }
+
+  /**
+   * Ricarica i dati e, se la rete è ancora instabile, riprova finché la connessione resta aperta
+   */
+  private async retryLoad(user: UserService): Promise<void> {
+    while(user.data != undefined && user.socket?.connected)
+      try {
+        await this.load(user);
+        return;
+      } catch (exception) {
+        await new Promise((resolve) => setTimeout(resolve, this.retryDelay));
+      }
   }
 
   async destroy(user: UserService) {

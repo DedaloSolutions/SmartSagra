@@ -4,15 +4,15 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 
-const database = process.env.E2E_DB_NAME || 'smartsagra_test';
+const database = process.env.TEST_DB_NAME || 'smartsagra_test';
 
 // Il database viene eliminato a ogni avvio: evito di cancellarne uno vero per errore
 if(!/^\w+_test$/.test(database))
     throw new Error('Il nome del database di prova deve terminare con _test');
 
-const host = process.env.E2E_DB_HOST || '127.0.0.1';
-const user = process.env.E2E_DB_USER || 'root';
-const password = process.env.E2E_DB_PASSWORD || '';
+const host = process.env.TEST_DB_HOST || '127.0.0.1';
+const user = process.env.TEST_DB_USER || 'root';
+const password = process.env.TEST_DB_PASSWORD || '';
 
 const connection = await mysql.createConnection({ host, user, password });
 await connection.query(`DROP DATABASE IF EXISTS \`${database}\``);

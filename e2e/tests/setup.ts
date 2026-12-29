@@ -1,6 +1,6 @@
 import { test as setup } from '@playwright/test';
 import { api, login } from '../support/api';
-import { APP_URL, EMAILS, PASSWORD, Role, session } from '../support/env';
+import { EMAILS, getStorageState, PASSWORD, Role, session } from '../support/env';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const STAFF: Array<{ role: Role, name: string, surname: string }> = [
@@ -67,15 +67,6 @@ setup('dati di prova', async () => {
 
     mkdirSync('.data', { recursive: true });
 
-    for(const role of Object.keys(sessions) as Role[]) {
-        const { uuid, refreshToken } = sessions[role];
-
-        writeFileSync(session(role), JSON.stringify({
-            cookies: [],
-            origins: [ {
-                origin: APP_URL,
-                localStorage: Object.entries({ uuid, refreshToken }).map(([ name, value ]) => ({ name: 'CapacitorStorage.' + name, value: JSON.stringify(value) }))
-            } ]
-        }));
-    }
+    for(const role of Object.keys(sessions) as Role[])
+        writeFileSync(session(role), JSON.stringify(getStorageState(sessions[role])));
 });
