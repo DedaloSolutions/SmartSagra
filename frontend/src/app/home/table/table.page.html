@@ -1,158 +1,121 @@
-<dedalo-bottom-slider [disabled]="table == undefined">
-  <!-- Contenuto principale -->
-  <div part="content">
-    <!-- Intestazione -->
-    <div id="header">
-      <!-- Tasto menu -->
-      @if (user.data?.user?.role !== 'Administrator') {
-        <ion-menu-button mode="md"></ion-menu-button>
-      }
+<dedalo-page-header
+  id="header"
+  [title]="table?.name ?? language.get('Table')"
+  [back]="user.data?.user?.role === 'Administrator' ? '/home/tables' : undefined"
+>
+  @if (table != undefined && table.groups.length > 0) {
+    <ion-button fill="outline" color="dark" (click)="edit = !edit">
+      <ion-icon slot="start" [name]="edit ? 'checkmark' : 'create-outline'"></ion-icon>
+      {{ language.get(edit ? 'Done' : 'Edit') }}
+    </ion-button>
+  }
+</dedalo-page-header>
 
-      <!-- Tasto indietro -->
-      @if (user.data?.user?.role === 'Administrator') {
-        <ion-button color="dark" fill="clear" routerLink="/home/tables">
-          <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
-        </ion-button>
-      }
+@if (table == undefined) {
+  <dedalo-empty icon="grid-outline" [text]="language.get('Table not found')"></dedalo-empty>
+} @else if (table.groups.length === 0) {
+  <dedalo-empty icon="people-outline" [text]="language.get('No group is sitting at this table')"></dedalo-empty>
+} @else {
+  <!-- Gruppi -->
+  <div class="chips groups">
+    @for (group of table.groups; track group.id) {
+      <button type="button" class="group" [class.active]="group.id === selectedGroup?.id" [attr.aria-pressed]="group.id === selectedGroup?.id" (click)="selectGroup(group)">
+        <span class="color-box" [style.background-color]="group.color"></span>
+        {{ group.name }} · {{ data.getPeople(group) }}
+      </button>
+    }
+  </div>
 
-      <!-- Intestazione -->
-      <h3>{{ table?.name || '' }}</h3>
-
-      <!-- Tasto ordinazioni -->
-      @if (table != undefined) {
-        <ion-button fill="clear" (click)="showOrders = !showOrders">
-          <ion-icon slot="icon-only" name="fast-food-outline"></ion-icon>
-        </ion-button>
-      }
-    </div>
-
-    <div
-      id="slots"
-      [class.center]="table == undefined"
-      [class.show-slot]="table != undefined && showOrders"
-      >
-      <!-- Messaggio di errore -->
-      @if (table == undefined) {
-        <span>{{ language.get('Table not found') }}</span>
-      }
-
-      <!-- Tavolo e ordinazioni -->
-      @if (table != undefined) {
-        <!-- Tavolo -->
-        <div class="main">
-          <!-- Posti a sinistra -->
-          <div class="seats">
-            @for (groupId of table.seats; track groupId; let i = $index) {
-              @if (i % 2 === 0) {
-                <div
-                  (click)="selectSeat(i)"
-                  class="seat"
-                  [class.clickable]="edit"
-                  [style.height]="'calc((var(--table-height) / ' + Math.ceil(table.seats.length / 2) + ') - var(--margin))'"
-                  [style.backgroundColor]="getSeatColor(i)"
-                  [style.borderColor]="getSeatColor(i)"
-                ></div>
-              }
-            }
-          </div>
-          <!-- Tavolo -->
-          <div class="table"></div>
-          <!-- Posti a destra -->
-          <div class="seats">
-            @for (groupId of table.seats; track groupId; let i = $index) {
-              @if (i % 2 !== 0) {
-                <div
-                  (click)="selectSeat(i)"
-                  class="seat"
-                  [class.clickable]="edit"
-                  [style.height]="'calc((var(--table-height) / ' + Math.ceil(table.seats.length / 2) + ') - var(--margin))'"
-                  [style.backgroundColor]="getSeatColor(i)"
-                  [style.borderColor]="getSeatColor(i)"
-                ></div>
-              }
-            }
-          </div>
-        </div>
+  <div class="page-body">
+    @if (selectedGroup; as group) {
+      <div class="columns">
         <!-- Ordini -->
-        <div class="slotted">
-          <div class="box">
-            <div class="header">
-              <h3>{{ language.get('Order ') }}</h3>
-              @if (selectedGroup != undefined && data.getDue(...selectedGroup.orders) > 0) {
-                <span class="due">{{ language.get('To pay') }}: {{ data.getDue(...selectedGroup.orders) | getPrice }}</span>
-              }
+        <section class="content">
+          <!-- Dati del gruppo -->
+          @if (edit) {
+            <div class="card group-form">
+              <button type="button" class="color-box" [style.background-color]="group.color" [attr.aria-label]="language.get('Color of the group')" (click)="setGroupColor(group)"></button>
+              <input type="text" [attr.aria-label]="language.get('Name of the group')" [(ngModel)]="group.name" (blur)="saveGroup(group)">
+              <ion-button fill="clear" color="danger" [attr.aria-label]="language.get('Delete') + ' ' + group.name" (click)="deleteGroup(group)">
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
             </div>
-            <div class="content" [class.message]="selectedGroup == undefined">
-              @if (selectedGroup != undefined) {
-                @for (plate of plates; track plate) {
-                  <div class="row">
-                    <div class="info">
-                      <h4>{{ plate.plate.name }}</h4>
-                      @if (plate.info.status === 'new') {
-                        <ion-button
-                          (click)="setStatus(plate, 'sent')"
-                          [disabled]="!canSend(plate.order)"
-                          color="light"
-                          size="small"
-                          shape="round"
-                        >{{ language.get('Send to kitchen') }}</ion-button>
+          }
+
+          @if (data.getDue(...group.orders); as due) {
+            <p class="badge due">{{ language.get('To pay') }}: {{ due | getPrice }}</p>
+          }
+
+          <!-- Piatti, a partire da quelli da portare al tavolo -->
+          @for (section of sections; track section.status) {
+            <h2>{{ language.get(section.label) }}</h2>
+            <div class="card">
+              @for (row of section.rows; track row.key) {
+                <div class="row">
+                  <div class="info">
+                    <h3>{{ row.items.length > 1 ? row.items.length + ' × ' : '' }}{{ row.name }}</h3>
+                    @if (edit) {
+                      <input
+                        type="text"
+                        maxlength="200"
+                        [attr.aria-label]="language.get('Notes') + ' ' + row.name"
+                        [placeholder]="language.get('Notes')"
+                        [(ngModel)]="row.items[0].info.notes"
+                        (blur)="saveNotes(row.items[0])"
+                      >
+                    } @else if (row.notes.length > 0) {
+                      <p class="notes">{{ row.notes }}</p>
+                    }
+                    @if (section.status === 'new' && !row.canSend) {
+                      <p>{{ language.get('To be paid before sending to the kitchen') }}</p>
+                    }
+                  </div>
+
+                  @if (!edit) {
+                    <div class="actions">
+                      @if (row.items.length > 1) {
+                        <ion-button fill="clear" color="dark" (click)="split(row)">{{ language.get('Split') }}</ion-button>
                       }
-                      @if (plate.info.status === 'new' || plate.info.status === 'ready') {
-                        <ion-button
-                          (click)="setStatus(plate, 'delivered')"
-                          color="light"
-                          size="small"
-                          shape="round"
-                        >{{ language.get('Delivered') }}</ion-button>
+                      @if (section.status === 'new') {
+                        <ion-button color="primary" [disabled]="!row.canSend || saving" (click)="setStatus(row, 'sent')">{{ language.get('Send to kitchen') }}</ion-button>
+                      }
+                      @if (section.status === 'new' || section.status === 'ready') {
+                        <ion-button color="primary" [fill]="section.status === 'new' ? 'outline' : 'solid'" [disabled]="saving" (click)="setStatus(row, 'delivered')">{{ language.get('Delivered') }}</ion-button>
                       }
                     </div>
-                    <span>
-                      {{ getStatusLabel(plate.info.status) }}
-                      @if (plate.info.status === 'new' && !canSend(plate.order)) {
-                        · {{ language.get('To be paid before sending to the kitchen') }}
-                      }
-                    </span>
-                    <textarea
-                      [(ngModel)]="plate.info.notes"
-                      maxlength="200"
-                      [autogrow]="true"
-                      [hide]="!edit"
-                      [rows]="1"
-                      [readonly]="!edit"
-                      [placeholder]="language.get('Enter notes here') + '...'"
-                      [style.cursor]="edit ? 'default' : 'unset'"
-                      (blur)="saveNotes(plate)"
-                    ></textarea>
-                  </div>
-                }
+                  }
+                </div>
               }
-              @if (selectedGroup == undefined) {
-                <span>{{ language.get('Select a group to continue') }}</span>
+            </div>
+          }
+        </section>
+
+        <!-- Disegno del tavolo -->
+        <section class="drawing">
+          <h2>{{ language.get('Seats') }}</h2>
+          <div class="card">
+            @if (edit) {
+              <p>{{ language.get('Tap the seats where the group is sitting') }}</p>
+            }
+            <div class="seats">
+              <div class="table" [style.grid-row]="'1 / span ' + Math.max(1, Math.ceil(table.seats.length / 2))"></div>
+              @for (groupId of table.seats; track $index; let i = $index) {
+                <button
+                  type="button"
+                  class="seat"
+                  [class.right]="i % 2 !== 0"
+                  [disabled]="!edit"
+                  [attr.aria-label]="language.get('Seat') + ' ' + (i + 1)"
+                  [attr.aria-pressed]="groupId != undefined"
+                  [style.background-color]="getSeatColor(i)"
+                  [style.grid-row]="Math.floor(i / 2) + 1"
+                  (click)="selectSeat(i)"
+                ></button>
               }
             </div>
           </div>
-        </div>
-      }
-    </div>
-  </div>
-
-  <div part="slider-header" swipe (previous)="changeGroup('previous')" (next)="changeGroup('next')">
-    <h3>{{ selectedGroup == undefined ? this.language.get('Groups') : selectedGroup.name }}</h3>
-
-    <ion-button fill="clear" shape="round" (click)="edit = !edit;" (mouseup)="$event.stopPropagation();" (mousedown)="$event.stopPropagation();">
-      <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
-    </ion-button>
-  </div>
-
-  <div part="slider-content">
-    @for (group of (table?.groups || []); track group) {
-      <div class="group" [class.selected]="group.id === selectedGroup?.id" (click)="selectGroup(group)" [class.clickable]="!edit">
-        <div class="color-box" [class.clickable]="edit" (click)="setGroupColor(group)" [style]="'background-color: ' + group.color + ';'"></div>
-        <input type="text" [(ngModel)]="group.name" [readonly]="!edit" (blur)="saveGroup(group)">
-        <ion-button fill="clear" color="dark" shape="round" (click)="$event.stopPropagation(); deleteGroup(group);">
-          <ion-icon slot="icon-only" name="close"></ion-icon>
-        </ion-button>
+        </section>
       </div>
     }
   </div>
-</dedalo-bottom-slider>
+}

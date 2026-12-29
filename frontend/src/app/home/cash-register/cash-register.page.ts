@@ -19,6 +19,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
 
   order: Omit<Order, 'id' | 'createdAt'> = { plates: [] }
   showOrder: boolean = false;
+  selectedCategory?: number;
 
   edit: boolean = false;
 
@@ -83,17 +84,34 @@ export class CashRegisterPage implements OnInit, OnDestroy {
 
 
 
+  /**
+   * Categorie con almeno un piatto
+   */
+  get filledCategories(): Category[] {
+    return this.categories.filter(({ id }) => this.data.plates.some(({ categoryId }) => categoryId === id));
+  }
 
+  /**
+   * Categorie mostrate, secondo il filtro scelto
+   */
+  get visibleCategories(): Category[] {
+    // La categoria scelta potrebbe essere stata eliminata
+    if(!this.categories.some(({ id }) => id === this.selectedCategory))
+      return this.categories;
 
-  amount = new Proxy<any>({}, {
-    get: (_, propertyKey) => {
-      const plate = this.order.plates.find(({ id }) => id === Number.parseInt(propertyKey.toString()));
-      return plate?.amount || 0;
-    },
-    set: (_, propertyKey, value) => {
-      return true;
-    }
-  })
+    return this.categories.filter(({ id }) => id === this.selectedCategory);
+  }
+
+  /**
+   * Porzioni presenti nell'ordine
+   */
+  get count(): number {
+    return this.order.plates.reduce((acc, { amount }) => acc + amount, 0);
+  }
+
+  getAmount(plateId: number): number {
+    return this.getPlate(plateId, false)?.amount ?? 0;
+  }
 
   getPlate(plateId: number, createIfMissing: true): PlateAmount
   getPlate(plateId: number, createIfMissing: false): PlateAmount | undefined
@@ -167,7 +185,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       const modal = await this.modalCtrl.create({
         component: CollectPaymentComponent,
         componentProps: { due: amount },
-        cssClass: 'round'
+        cssClass: 'sheet'
       });
 
       await modal.present();
@@ -186,25 +204,19 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       
       // Rimuovo l'ordine corrente
       this.order.plates = [];
+      this.showOrder = false;
 
       // Mostro il modal di conferma
       const modal = await this.modalCtrl.create({
         component: OrderSuccessfulComponent,
         componentProps: { id, change: (received == undefined) ? undefined : received - amount },
         backdropDismiss: false,
-        cssClass: 'round'
+        cssClass: 'sheet'
       });
 
       await modal.present();
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -217,21 +229,14 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       // Inserisco la categoria nell'array
       this.categories.push(category);
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
-  async updateCategory<T extends keyof Category>(category: Category, propertyKey: T, element: HTMLElement) {
+  async updateCategory<T extends keyof Category>(category: Category, propertyKey: T, element: HTMLInputElement) {
     try {
       // Estrapolo il valore
-      const value = element.innerText;
+      const value = element.value;
 
       // Se il valore non è cambiato
       if(value === category[propertyKey])
@@ -244,16 +249,9 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       category[propertyKey] = value as Category[T];
     } catch (exception) {
       // Imposto nuovamente il valore precedente
-      element.innerText = category[propertyKey] as any;
+      element.value = String(category[propertyKey]);
 
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -316,14 +314,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       if(index !== -1)
         this.categories.splice(index, 1);
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -339,23 +330,15 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       // Riassegno l'array per aggiornare la pipe
       this.data.plates = [ ...this.data.plates ];
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
-  async updatePlate<T extends keyof Plate>(plate: Plate, propertyKey: T, element: HTMLElement) {
+  async updatePlate<T extends keyof Plate>(plate: Plate, propertyKey: T, element: HTMLInputElement) {
     try {
       // Estrapolo il valore
-      const value = (propertyKey === 'price') ? Number.parseFloat((element as HTMLInputElement).value) : element.innerText;
+      const value = (propertyKey === 'price') ? Number.parseFloat(element.value) : element.value;
 
-      
       // Se il valore non è cambiato
       if(value === plate[propertyKey])
         return;
@@ -370,16 +353,9 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       plate[propertyKey] = value as Plate[T];
     } catch (exception) {
       // Imposto nuovamente il valore precedente
-      (element as any)[propertyKey === 'price' ? 'value' : 'innerText'] = plate[propertyKey];
+      element.value = String(plate[propertyKey]);
 
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -387,7 +363,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
     const modal = await this.modalCtrl.create({
       component: PlateDetailsComponent,
       componentProps: { plate },
-      cssClass: 'round'
+      cssClass: 'sheet'
     });
 
     await modal.present();
@@ -399,14 +375,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       const { soldOut }: Plate = await this.user.api('PATCH', 'plate/' + plate.id + '/sold-out', { body: { soldOut: !plate.soldOut } });
       plate.soldOut = soldOut;
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -426,14 +395,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       // Aggiorno l'url
       GetPlateImagePipe.cache[plate.id]?.next(url);
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -482,14 +444,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       // Riassegno l'array per fare aggiornare le pipe
       this.data.plates = [ ...this.data.plates ];
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -533,25 +488,42 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       // Esco dalla funzione
       return;
 
+    await this.setCategory(plate, targetCategory.id);
+  }
+
+  /**
+   * Sposta un piatto nella categoria scelta dall'elenco
+   */
+  async movePlate(plate: Plate, element: HTMLSelectElement) {
+    await this.setCategory(plate, Number.parseInt(element.value));
+
+    // Se il server ha rifiutato la modifica, ripristino la scelta
+    element.value = String(plate.categoryId);
+  }
+
+  private async setCategory(plate: Plate, categoryId: number) {
     try {
       // Effettuo la richiesta
-      await this.user.api('PATCH', 'plate/' + plateId, { body: { categoryId: targetCategory.id } });
+      await this.user.api('PATCH', 'plate/' + plate.id, { body: { categoryId } });
 
       // Imposto la nuova categoria
-      plate.categoryId = targetCategory.id;
+      plate.categoryId = categoryId;
 
       // Riassegno l'array per aggiornare le pipe
       this.data.plates = [ ...this.data.plates ];
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
+  }
+
+  private async showError(exception: unknown) {
+    const toast = await this.toast.create({
+      message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+      duration: 1500,
+      color: 'danger'
+    });
+
+    await toast.present();
   }
 
 }

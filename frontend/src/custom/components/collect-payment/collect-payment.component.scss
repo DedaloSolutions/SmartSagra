@@ -1,44 +1,56 @@
+@use 'breakpoints' as *;
+
 :host {
-    display: flex;
-    flex-direction: column;
+    .field {
+        margin-bottom: var(--app-space-3);
+        text-align: left;
+    }
 
-    height: 100%;
-    padding: 16px;
+    .suggestions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+        gap: var(--app-space-2);
 
-    > .header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-
-        > h3 {
+        > ion-button {
             margin: 0;
+
+            --border-width: 1px;
+            --padding-start: 4px;
+            --padding-end: 4px;
         }
     }
 
-    > .content {
-        flex-grow: 1;
-        overflow-y: auto;
+    // Occupa sempre il suo spazio, così il pulsante non si sposta
+    .change {
+        visibility: hidden;
 
-        font-size: 1.2em;
+        margin: var(--app-space-4) 0 var(--app-space-2) 0;
+        padding: var(--app-space-3);
 
-        > input {
-            width: 100%;
-            padding: 12px;
+        background-color: var(--app-success-soft);
+        color: var(--app-success-text);
 
-            border: thin solid var(--ion-color-medium);
-            border-radius: 8px;
+        border-radius: var(--app-radius-small);
+        font-size: 1.2rem;
+
+        &.visible {
+            visibility: visible;
+        }
+    }
+
+    // Sui telefoni in orizzontale il pulsante deve restare visibile
+    @include short {
+        .sheet-header {
+            margin-bottom: 0;
         }
 
-        > .suggestions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-
-            margin-top: 12px;
+        .content > p:first-child {
+            display: none;
         }
 
-        > .change {
-            font-size: 1.4em;
+        .change {
+            margin: var(--app-space-2) 0 var(--app-space-1) 0;
+            padding: var(--app-space-1);
         }
     }
 }

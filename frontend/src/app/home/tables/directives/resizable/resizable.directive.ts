@@ -11,6 +11,8 @@ export class ResizableDirective implements OnInit, OnChanges {
   @Output() resize = new EventEmitter<{ width: number, height: number }>();
   @Output() endResize = new EventEmitter<void>();
 
+  @Input() scale: number = 1; // Ingrandimento del contenitore
+
   @Input({ alias: 'resizable' }) enabled: boolean = false;
   private resizer!: HTMLElement;
   private isResizing: boolean = false;
@@ -23,9 +25,11 @@ export class ResizableDirective implements OnInit, OnChanges {
     // Creo un punto da cui far partire il ridimensionamento
     this.resizer = this.renderer.createElement('span');
     this.renderer.setStyle(this.resizer, 'display', (this.enabled ? 'block' : 'none'));
-    this.renderer.setStyle(this.resizer, 'width', '10px');
-    this.renderer.setStyle(this.resizer, 'height', '10px');
-    this.renderer.setStyle(this.resizer, 'background-color', 'var(--ion-color-medium)');
+    this.renderer.setStyle(this.resizer, 'width', '28px');
+    this.renderer.setStyle(this.resizer, 'height', '28px');
+    this.renderer.setStyle(this.resizer, 'background', 'linear-gradient(135deg, transparent 50%, var(--app-accent) 50%)');
+    this.renderer.setStyle(this.resizer, 'border-bottom-right-radius', 'var(--app-radius-small)');
+    this.renderer.setStyle(this.resizer, 'touch-action', 'none');
     this.renderer.setStyle(this.resizer, 'position', 'absolute');
     this.renderer.setStyle(this.resizer, 'right', '0');
     this.renderer.setStyle(this.resizer, 'bottom', '0');
@@ -35,8 +39,9 @@ export class ResizableDirective implements OnInit, OnChanges {
     this.renderer.setStyle(this.element.nativeElement, 'position', 'relative');
     this.renderer.appendChild(this.element.nativeElement, this.resizer);
     
-    // Aggiungo il listener per iniziare il trascinamento
-    this.renderer.listen(this.resizer, 'mousedown', (event) => this.onResizeStart(event));
+    // Aggiungo i listener per iniziare il trascinamento
+    for(const name of [ 'mousedown', 'touchstart' ])
+      this.renderer.listen(this.resizer, name, (event) => this.onResizeStart(event));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -52,7 +57,7 @@ export class ResizableDirective implements OnInit, OnChanges {
   }
 
 
-  onResizeStart(event: MouseEvent) {
+  onResizeStart(event: Event) {
     // Fermo la propagazione del click
     event.stopPropagation();
     
@@ -64,15 +69,24 @@ export class ResizableDirective implements OnInit, OnChanges {
   }
 
   @HostListener('document:mousemove', ['$event'])
-  onResizing(event: MouseEvent) {
+  onMouseMove(event: MouseEvent) {
+    this.onResizing(event.clientX, event.clientY);
+  }
+
+  @HostListener('document:touchmove', ['$event'])
+  onTouchMove(event: TouchEvent) {
+    this.onResizing(event.touches[0].clientX, event.touches[0].clientY);
+  }
+
+  private onResizing(x: number, y: number) {
     // Se non sto trascinando o la direttiva non è abilitata, esco dalla funzione
     if(!this.isResizing || !this.enabled)
       return;
 
-    // Calcola la nuova grandezza rispetto al trascinamento
+    // Calcolo la nuova grandezza rispetto al trascinamento, senza scendere sotto una dimensione leggibile
     const rect = this.element.nativeElement.getBoundingClientRect();
-    const width = event.clientX - rect.left;
-    const height = event.clientY - rect.top;
+    const width = Math.max(100, Math.round((x - rect.left) / this.scale));
+    const height = Math.max(100, Math.round((y - rect.top) / this.scale));
 
     // Imposto la nuova dimensione all'elemento
     this.renderer.setStyle(this.element.nativeElement, 'width', `${width}px`);
@@ -83,6 +97,7 @@ export class ResizableDirective implements OnInit, OnChanges {
   }
 
   @HostListener('document:mouseup')
+  @HostListener('document:touchend')
   onResizeEnd() {
     // Verifico di essere in modalità ridimensionamento
     if(!this.isResizing)

@@ -1,143 +1,159 @@
-<div id="header">
-  <!-- Tasto menu -->
-  <ion-menu-button mode="md"></ion-menu-button>
-
-  <!-- Intestazione -->
-  <h3>{{ language.get('Cash register') }}</h3>
-
+<dedalo-page-header id="header" [title]="language.get('Cash register')">
   <!-- Tasto modifica -->
   @if (user.data?.user?.role === 'Administrator') {
-    <ion-button fill="clear" (click)="edit = !edit">
-      <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+    <ion-button fill="outline" color="dark" (click)="edit = !edit">
+      <ion-icon slot="start" [name]="edit ? 'checkmark' : 'create-outline'"></ion-icon>
+      {{ language.get(edit ? 'Done' : 'Edit menu') }}
     </ion-button>
   }
+</dedalo-page-header>
 
-  <!-- Mostra / Nascondi Sidebar -->
-  <ion-button class="showOrderBtn" fill="clear" [disabled]="edit" (click)="showOrder = !showOrder">
-    <ion-icon slot="icon-only" name="fast-food-outline"></ion-icon>
-  </ion-button>
-</div>
-
-<div id="container" [class.show-sidebar]="showOrder" [class.disabled]="edit">
+<div id="container">
   <div id="main">
-    <div class="box">
-      @for (category of categories; track category) {
-        <!-- Nome Categoria -->
-        <div class="category" [class.editable]="edit">
-          <!-- Titolo -->
-          <h5 [contentEditable]="edit" (blur)="updateCategory(category, 'name', $any($event).srcElement)">
-            {{ category.name }}
-          </h5>
-          <!-- Icona Elimina -->
-          <ion-icon name="trash-outline" class="danger" (click)="removeCategory(category)"></ion-icon>
-        </div>
-        <div class="plates" [class.editable]="edit" (drop)="onDrop($event, category)" (dragover)="allowDrop($event)">
-          <!-- Piatto -->
-          @for (plate of (category.id | getPlatesByCategory: data.plates); track plate) {
-            <div class="plate" [class.sold-out]="plate.soldOut" [draggable]="edit" (dragstart)="onDragStart($event, plate)">
-              <!-- Icona Elimina -->
-              @if (plate.id !== data.placeId) {
-                <ion-icon name="trash-outline" (click)="removePlate(plate)"></ion-icon>
-              }
-              <!-- Descrizione e allergeni -->
-              @if (edit) {
-                <ion-icon class="details" name="list-outline" [title]="language.get('Description and allergens')" (click)="editDetails(plate)"></ion-icon>
-              }
-              <!-- Disponibilità -->
-              @if (!edit && plate.id !== data.placeId) {
-                <button type="button" class="availability" (click)="toggleSoldOut(plate)">
-                  {{ language.get(plate.soldOut ? 'Sold out' : 'Available') }}
-                </button>
-              }
-              <!-- Immagine -->
-              <dedalo-editable-image
-                [edit]="edit"
-                [labelOverlay]="language.get('Edit image')"
-                [showOverlay]="false"
-                [url]="plate.id | getPlateImage | async"
-                (urlChange)="updatePlatePicture(plate, $event)"
-                [defaultUrl]="'assets/images/default-food-contrast.svg'"
-                />
-              <div>
-                <!-- Nome -->
-                <span
-                  class="name"
-                  [contentEditable]="edit"
-                  (blur)="updatePlate(plate, 'name', $any($event).srcElement)"
-                  >
-                  {{ plate.name }}
-                </span>
-                <!-- Quantità -->
-                @if (!edit) {
-                  <span class="amount">
-                    <span>{{ plate.price | getPrice }}</span>
-                    <ion-button color="light" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
-                      <ion-icon slot="icon-only" name="remove"></ion-icon>
-                    </ion-button>
-                    <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-                    <ion-button color="light" (click)="increment(plate.id)" fill="solid" shape="round" size="small" [disabled]="plate.soldOut">
-                      <ion-icon slot="icon-only" name="add"></ion-icon>
-                    </ion-button>
-                  </span>
-                }
-                <!-- Prezzo -->
-                <span class="price">
-                  @if (edit) {
-                    <input
-                      type="number"
-                      step="0.01"
-                      [value]="plate.price"
-                      (blur)="updatePlate(plate, 'price', $any($event).srcElement)"
-                      >
-                  }
-                  €
-                </span>
-              </div>
-            </div>
-          }
-          <!-- Bottone aggiungi -->
-          @if (edit) {
-            <ion-button fill="outline" (click)="addPlate(category)">
-              <ion-icon name="add-outline"></ion-icon>
-            </ion-button>
-          }
-        </div>
-      }
+    <!-- Filtro per categoria -->
+    @if (!edit && filledCategories.length > 1) {
+      <div class="chips categories">
+        <button type="button" [class.active]="selectedCategory == undefined" [attr.aria-pressed]="selectedCategory == undefined" (click)="selectedCategory = undefined">{{ language.get('All') }}</button>
+        @for (category of filledCategories; track category.id) {
+          <button type="button" [class.active]="selectedCategory === category.id" [attr.aria-pressed]="selectedCategory === category.id" (click)="selectedCategory = category.id">{{ category.name }}</button>
+        }
+      </div>
+    }
 
-      <!-- Aggiungi Categoria -->
-      @if (edit) {
-        <ion-button fill="outline" (click)="addCategory()">
-          Aggiungi categoria
+    <div class="scroll">
+      @if (!edit) {
+        @for (category of visibleCategories; track category.id) {
+          @if (category.id | getPlatesByCategory: data.plates; as plates) {
+            @if (plates.length > 0) {
+              <h2>{{ category.name }}</h2>
+              <div class="plates">
+                @for (plate of plates; track plate.id) {
+                  <div class="plate" [class.sold-out]="plate.soldOut" [class.selected]="getAmount(plate.id) > 0">
+                    <!-- Tutto il riquadro aggiunge il piatto -->
+                    <button type="button" class="add" [disabled]="plate.soldOut" [attr.aria-label]="language.get('Add') + ' ' + plate.name" (click)="increment(plate.id)">
+                      <span class="name">{{ plate.name }}</span>
+                      <span class="price">{{ plate.price | getPrice }}</span>
+                    </button>
+
+                    <div class="commands">
+                      <!-- Disponibilità -->
+                      @if (plate.id !== data.placeId) {
+                        <button type="button" class="availability" [attr.aria-pressed]="plate.soldOut" (click)="toggleSoldOut(plate)">
+                          <span class="dot"></span><span class="label">{{ language.get(plate.soldOut ? 'Sold out' : 'Available') }}</span>
+                        </button>
+                      }
+                      <!-- Quantità -->
+                      @if (getAmount(plate.id) > 0) {
+                        <button type="button" class="remove" [attr.aria-label]="language.get('Remove') + ' ' + plate.name" (click)="decrement(plate.id)">
+                          <ion-icon name="remove"></ion-icon>
+                        </button>
+                        <b class="amount">{{ getAmount(plate.id) }}</b>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        }
+      } @else {
+        <!-- Modifica del menu -->
+        @for (category of categories; track category.id) {
+          <div class="category">
+            <input type="text" [attr.aria-label]="language.get('Category')" [value]="category.name" (blur)="updateCategory(category, 'name', $any($event).target)">
+            <ion-button fill="clear" color="danger" [attr.aria-label]="language.get('Delete') + ' ' + category.name" (click)="removeCategory(category)">
+              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            </ion-button>
+          </div>
+
+          <div class="plates editable" (drop)="onDrop($event, category)" (dragover)="allowDrop($event)">
+            @for (plate of (category.id | getPlatesByCategory: data.plates); track plate.id) {
+              <div class="plate" [draggable]="true" (dragstart)="onDragStart($event, plate)">
+                <!-- Immagine -->
+                <dedalo-editable-image
+                  [edit]="true"
+                  [labelOverlay]="language.get('Edit image')"
+                  [showOverlay]="false"
+                  [url]="plate.id | getPlateImage | async"
+                  (urlChange)="updatePlatePicture(plate, $event)"
+                  [defaultUrl]="'assets/images/default-food.svg'"
+                  />
+                <!-- Nome -->
+                <input type="text" class="name" [attr.aria-label]="language.get('Name')" [value]="plate.name" (blur)="updatePlate(plate, 'name', $any($event).target)">
+                <!-- Prezzo -->
+                <label class="price">
+                  <input type="number" inputmode="decimal" step="0.01" min="0" [attr.aria-label]="language.get('Price')" [value]="plate.price" (blur)="updatePlate(plate, 'price', $any($event).target)">
+                  €
+                </label>
+                <!-- Categoria: il trascinamento non funziona sugli schermi a tocco -->
+                <select [attr.aria-label]="language.get('Category')" (change)="movePlate(plate, $any($event).target)">
+                  @for (option of categories; track option.id) {
+                    <option [value]="option.id" [selected]="option.id === plate.categoryId">{{ option.name }}</option>
+                  }
+                </select>
+
+                <div class="commands">
+                  <!-- Descrizione e allergeni -->
+                  <ion-button class="details" fill="clear" color="dark" [attr.aria-label]="language.get('Description and allergens')" [title]="language.get('Description and allergens')" (click)="editDetails(plate)">
+                    <ion-icon slot="icon-only" name="list-outline"></ion-icon>
+                  </ion-button>
+                  <!-- Elimina -->
+                  @if (plate.id !== data.placeId) {
+                    <ion-button class="delete" fill="clear" color="danger" [attr.aria-label]="language.get('Delete') + ' ' + plate.name" (click)="removePlate(plate)">
+                      <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                    </ion-button>
+                  }
+                </div>
+              </div>
+            }
+            <!-- Aggiungi piatto -->
+            <button type="button" class="new" (click)="addPlate(category)">
+              <ion-icon name="add-outline"></ion-icon>
+              {{ language.get('Add plate') }}
+            </button>
+          </div>
+        }
+
+        <!-- Aggiungi categoria -->
+        <ion-button fill="outline" color="dark" (click)="addCategory()">
+          <ion-icon slot="start" name="add-outline"></ion-icon>
+          {{ language.get('Add category') }}
         </ion-button>
       }
     </div>
   </div>
 
-  <div id="sidebar">
-    <div class="box">
+  <!-- Ordine in corso: di lato, oppure in basso su telefono -->
+  @if (!edit) {
+    <div id="sidebar" [class.open]="showOrder">
+      <h2>{{ language.get('Current order') }}</h2>
+
       <div class="content">
-        @for (plate of data.plates; track plate) {
-          @if (getPlate(plate.id, false) != undefined) {
+        @for (item of order.plates; track item.id) {
+          @if (data.getOrderedPlate(item); as plate) {
             <div class="item">
               <div class="info">
-                <span class="round">{{ getPlate(plate.id, false)?.amount || 0 }}</span>
                 <span class="name">{{ plate.name }}</span>
+                <span class="price">{{ (plate.price * item.amount) | getPrice }}</span>
               </div>
-              <div class="price">
-                {{ getPlate(plate.id, false)?.amount || 0 }} x {{ plate.price | getPrice }}
-              </div>
+              <dedalo-quantity [value]="item.amount" [name]="plate.name" (increment)="increment(item.id)" (decrement)="decrement(item.id)"></dedalo-quantity>
             </div>
           }
+        } @empty {
+          <p class="empty">{{ language.get('Tap the plates to add them to the order') }}</p>
         }
       </div>
 
       <div class="footer">
-        <span>{{ language.get('Total') }}: {{ total | getPrice }}</span>
+        <!-- Su telefono apre e chiude il riepilogo -->
+        <button type="button" class="total" [attr.aria-expanded]="showOrder" (click)="showOrder = !showOrder">
+          <span>{{ language.get('Total') }} · {{ count }}</span>
+          <b>{{ total | getPrice }}</b>
+          <ion-icon [name]="showOrder ? 'chevron-down-outline' : 'chevron-up-outline'"></ion-icon>
+        </button>
 
-        <ion-button color="primary" shape="round" [disabled]="order.plates.length === 0" (click)="submit()">
-          <ion-icon slot="icon-only" name="chevron-forward"></ion-icon>
-        </ion-button>
+        <ion-button color="primary" [disabled]="order.plates.length === 0" (click)="submit()">{{ language.get(total > 0 ? 'Collect' : 'Confirm') }}</ion-button>
       </div>
     </div>
-  </div>
+  }
 </div>

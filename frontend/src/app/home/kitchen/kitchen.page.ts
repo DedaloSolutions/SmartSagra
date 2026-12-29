@@ -22,6 +22,7 @@ export class KitchenPage implements OnInit, OnDestroy {
 
   tickets: KitchenTicket[] = [];
   summary: Summary[] = [];
+  loaded: boolean = false;
 
   private now: number = Date.now();
   private timer?: ReturnType<typeof setInterval>;
@@ -82,6 +83,7 @@ export class KitchenPage implements OnInit, OnDestroy {
       await this.showError(exception);
     } finally {
       this.loading = false;
+      this.loaded = true;
     }
 
     if(this.reload) {

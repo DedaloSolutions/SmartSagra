@@ -1,13 +1,23 @@
-<div id="header">
-  <ion-searchbar [animated]="true" [debounce]="300" (ionInput)="load(true)" [(ngModel)]="q" [placeholder]="language.get('Search') + '...'" mode="ios"></ion-searchbar>
+<div class="sheet-header">
+  <h2>{{ language.get('Manage waiters') }}</h2>
+
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
+    <ion-icon slot="icon-only" name="close"></ion-icon>
+  </ion-button>
 </div>
 
-<div id="content" class="ion-content-scroll-host" role="feed">
-  @for (user of users; track user) {
-    <div class="user" [class.selected]="isSelected(user)" (click)="click(user)" role="article">
-      <img [src]="(user.id | getUserImage | async) || 'assets/images/avatar.svg'">
-      <h3>{{ user.name }} {{ user.surname }}</h3>
-    </div>
+<label class="field">
+  <span>{{ language.get('Search') }}</span>
+  <input type="search" [(ngModel)]="q" [dabounce]="300" (debounced)="load(true)">
+</label>
+
+<div class="users ion-content-scroll-host">
+  @for (user of users; track user.id) {
+    <button type="button" class="user" [class.selected]="isSelected(user)" [attr.aria-pressed]="isSelected(user)" (click)="click(user)">
+      <img [src]="(user.id | getUserImage | async) || 'assets/images/avatar.svg'" alt="">
+      <span>{{ user.name }} {{ user.surname }}</span>
+      <ion-icon [name]="isSelected(user) ? 'checkmark-circle' : 'ellipse-outline'"></ion-icon>
+    </button>
   }
 
   <!-- Infinite scroll -->
@@ -15,3 +25,5 @@
     <ion-infinite-scroll-content></ion-infinite-scroll-content>
   </ion-infinite-scroll>
 </div>
+
+<ion-button color="primary" expand="block" (click)="modalCtrl.dismiss(selectedUsers, 'confirm')">{{ language.get('Save') }}</ion-button>

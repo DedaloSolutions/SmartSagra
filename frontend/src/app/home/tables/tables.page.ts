@@ -1,11 +1,10 @@
-import { Component, ElementRef, HostListener, Input, QueryList, Renderer2, ViewChild, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Group, Order, Table } from 'src/models';
 import { AddOrderComponent } from './components/add-order/add-order.component';
+import { UserListComponent } from './components/user-list/user-list.component';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
-import { TableComponent } from './components/table/table.component';
 import { Router } from '@angular/router';
-import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 
 @Component({
     selector: 'app-tables',
@@ -14,73 +13,182 @@ import { ContextMenuComponent } from './components/context-menu/context-menu.com
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class TablesPage {
-  @ViewChild(ContextMenuComponent) contextMenu?: ContextMenuComponent;
-  contextUserList: boolean = false;
+export class TablesPage implements AfterViewInit, OnDestroy {
+  readonly minZoom: number = 0.3;
+  readonly maxZoom: number = 2;
+  readonly labels = { free: 'Free', booked: 'Booked', occupied: 'Occupied' };
 
-  @Input() edit: boolean = false;
+  @ViewChild('map') map?: ElementRef<HTMLElement>;
 
-  @ViewChildren(TableComponent) tableElements?: QueryList<TableComponent>;
+  view?: 'map' | 'list'; // Finché non è scelta, dipende dallo schermo
+  edit: boolean = false;
   selectedTable?: Table;
 
   currentOrders?: Order[];
+
+  // Finché non è scelto, l'ingrandimento mostra tutti i tavoli
+  private userZoom?: number;
+  private pinch?: { distance: number, zoom: number };
+
+  private size: { width: number, height: number } = { width: 0, height: 0 };
+  private observer?: ResizeObserver;
 
 
   constructor(private alert: AlertController,
               private toast: ToastController,
               private modalCtrl: ModalController,
-              private renderer: Renderer2,
               private router: Router,
+              private element: ElementRef<HTMLElement>,
+              private zone: NgZone,
               public language: LanguageService,
               public user: UserService,
               public data: DataService) {}
 
+  ngAfterViewInit(): void {
+    // Lo spazio cambia con la finestra e con l'orientamento del dispositivo
+    this.observer = new ResizeObserver(([ { contentRect: { width, height } } ]) => this.zone.run(() => this.size = { width, height }));
+    this.observer.observe(this.element.nativeElement);
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+  }
 
 
+  /**
+   * Su telefono la mappa è troppo piccola, quindi parto dall'elenco
+   */
+  get showList(): boolean {
+    return !this.edit && (this.view ?? ((this.size.width > 0 && this.size.width < 600) ? 'list' : 'map')) === 'list';
+  }
 
-  @HostListener('mousedown', ['$event'])
-  onMouseDown(event: MouseEvent) {
+  /**
+   * Spazio occupato dai tavoli, con un margine
+   */
+  private get extent(): { width: number, height: number } {
+    return {
+      width: Math.max(0, ...this.data.tables.map(({ position, size }) => position.x + size.width)) + 16,
+      height: Math.max(0, ...this.data.tables.map(({ position, size }) => position.y + size.height)) + 16
+    };
+  }
+
+  get mapSize(): { width: number, height: number } {
+    const { width, height } = this.extent;
+    const margin = this.edit ? 300 : 0; // Spazio in cui spostare i tavoli
+
+    return { width: Math.max(width + margin, this.size.width / this.zoom), height: Math.max(height + margin, (this.size.height - 220) / this.zoom) };
+  }
+
+  get zoom(): number {
+    if(this.userZoom != undefined)
+      return this.userZoom;
+
+    return (this.size.width === 0) ? 1 : Math.min(1, Math.max(this.minZoom, this.size.width / this.extent.width));
+  }
+
+  setZoom(value: number, center?: { x: number, y: number }) {
+    const previous = this.zoom;
+    this.userZoom = Math.min(this.maxZoom, Math.max(this.minZoom, value));
+
+    const map = this.map?.nativeElement;
+
+    if(map == undefined)
+      return;
+
+    // Mantengo fermo il punto al centro dell'ingrandimento
+    const { x, y } = center ?? { x: map.clientWidth / 2, y: map.clientHeight / 2 };
+    const ratio = this.userZoom / previous;
+    const left = (map.scrollLeft + x) * ratio - x;
+    const top = (map.scrollTop + y) * ratio - y;
+
+    requestAnimationFrame(() => map.scrollTo(left, top));
+  }
+
+  fit() {
+    this.userZoom = undefined;
+  }
+
+  onTouch(event: TouchEvent) {
+    if(event.touches.length !== 2) {
+      this.pinch = undefined;
+      return;
+    }
+
+    event.preventDefault();
+
+    const [ a, b ] = [ event.touches[0], event.touches[1] ];
+    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+    if(this.pinch == undefined) {
+      this.pinch = { distance, zoom: this.zoom };
+      return;
+    }
+
+    const { left, top } = this.map!.nativeElement.getBoundingClientRect();
+    this.setZoom(this.pinch.zoom * distance / this.pinch.distance, { x: (a.clientX + b.clientX) / 2 - left, y: (a.clientY + b.clientY) / 2 - top });
+  }
+
+  onWheel(event: WheelEvent) {
+    // Il gesto di ingrandimento dei touchpad arriva come rotellina con Ctrl
+    if(!event.ctrlKey)
+      return;
+
+    event.preventDefault();
+
+    const { left, top } = this.map!.nativeElement.getBoundingClientRect();
+    this.setZoom(this.zoom * Math.exp(-event.deltaY / 200), { x: event.clientX - left, y: event.clientY - top });
+  }
+
+
+  /**
+   * Persone presenti negli ordini da assegnare
+   */
+  get people(): number {
+    return (this.currentOrders ?? []).reduce((acc, { plates }) => acc + (plates.find(({ id }) => id === this.data.placeId)?.amount ?? 0), 0);
+  }
+
+  getFreeSeats(table: Table): number {
+    const occupied = table.groups.reduce((acc, group) => acc + this.data.getPeople(group), 0);
+
+    return Math.max(0, table.seats.length - occupied - this.data.getReservedSeats(table));
+  }
+
+  isAvailable(table: Table): boolean {
+    return this.people <= this.getFreeSeats(table);
+  }
+
+  isClickable(table: Table): boolean {
+    if(this.currentOrders != undefined)
+      return this.isAvailable(table);
+
+    return !this.edit && this.user.data?.user.role === 'Administrator';
+  }
+
+  getGroupNames({ groups }: Table): string {
+    return groups.map(({ name }) => name).join(', ');
+  }
+
+  toggleEdit() {
+    this.edit = !this.edit;
     this.selectedTable = undefined;
   }
 
 
   async click(table: Table) {
-    // Se nessun ordine è selezionato
+    // Se sono in modalità modifica, seleziono il tavolo
+    if(this.edit) {
+      this.selectedTable = table;
+      return;
+    }
+
+    if(!this.isClickable(table))
+      return;
+
+    // Se nessun ordine è selezionato, apro il tavolo
     if(this.currentOrders == undefined) {
-      // Se sono in modalità modifica
-      if(this.edit)
-        // Seleziono il tavolo
-        this.selectedTable = table;
-      else
-        // Se è l'amministratore a cliccare
-        if(this.user.data?.user.role === 'Administrator')
-          // Navigo verso il tavolo
-          this.router.navigate(['home', 'table', table.id]);
-        
-      // Esco dalla funzione
+      await this.router.navigate(['home', 'table', table.id]);
       return;
     }
-
-
-    // Ottengo il componente
-    let component: TableComponent | undefined = undefined;
-
-    if(this.tableElements == undefined)
-      return;
-
-    for(const tableElement of this.tableElements) {
-      if(tableElement.id === table.id) {
-        component = tableElement;
-        break;
-      }
-    }
-
-    if(component == undefined)
-      return;
-
-    // Verifico se il tavolo è disponibile
-    if(!component.element.nativeElement.classList.contains('clickable'))
-      return;
 
     try {
       // Ottengo un colore a caso
@@ -98,18 +206,11 @@ export class TablesPage {
       });
 
       // Aggiungo il gruppo al tavolo
-      component.groups.push(group);
+      table.groups.push(group);
 
       this.closeSelection();
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -117,12 +218,6 @@ export class TablesPage {
    * Esce dalla selezione del tavolo
    */
   closeSelection() {
-    // Rimuovo tutte le classi ai tavoli
-    this.tableElements?.forEach(({ element }) => {
-      this.renderer.removeClass(element.nativeElement, 'disabled');
-      this.renderer.removeClass(element.nativeElement, 'clickable');
-    });
-
     // Rimuovo l'ordine corrente
     this.currentOrders = undefined;
   }
@@ -137,27 +232,24 @@ export class TablesPage {
         }
       });
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
 
       // Ripristino il tavolo salvato
       const saved: Table | null = await this.user.api('GET', 'table/' + table.id, { reject: false });
 
-      if(saved != undefined)
+      if(saved != undefined) {
         this.data.tables = this.data.tables.map((current) => (current.id === saved.id) ? saved : current);
+
+        if(this.selectedTable?.id === saved.id)
+          this.selectedTable = saved;
+      }
     }
   }
 
   async add() {
     const modal = await this.modalCtrl.create({
       component: AddOrderComponent,
-      cssClass: 'round'
+      cssClass: 'sheet'
     });
 
     modal.onDidDismiss().then(
@@ -166,31 +258,6 @@ export class TablesPage {
         if(orders == undefined)
           // Esco dalla funzione
           return;
-
-        // Dichiaro l'id del coperto
-        const idPlace = 1;
-
-        // Conto quanti coperti sono presenti in tutti gli ordini
-        const nPeople = orders.reduce(
-          (sum, order) => {
-            return sum + (order.plates.find(({ id }) => id === idPlace)?.amount || 0);
-          },
-        0);
-
-        // Per ogni tavolo
-        if(this.tableElements == undefined)
-          return;
-
-        for(const tableElement of this.tableElements) {
-          const availableSeats = tableElement.seats.length - tableElement.occupatedSeats - tableElement.reserved;
-
-          if(nPeople > availableSeats)
-            // Non disponibile
-            this.renderer.addClass(tableElement.element.nativeElement, 'disabled');
-          else
-            // Disponibile
-            this.renderer.addClass(tableElement.element.nativeElement, 'clickable');
-        }
 
         // Imposto gli ordini nella variabile globale
         this.currentOrders = orders;
@@ -201,256 +268,144 @@ export class TablesPage {
   }
 
 
-  contextOptionsWithoutTable = [
-    {
-      text: this.language.get('Add table'),
-      icon: 'add',
-      callback: async () => {
-        try {
-          // Eseguo la richiesta per un nuovo tavolo
-          const table = await this.user.api('POST', 'table', {
-            body: {
-              name: 'Nuovo tavolo',
-              rotated: false,
-              seats: [null, null, null, null, null, null, null, null],
+  async addTable() {
+    try {
+      // Eseguo la richiesta per un nuovo tavolo
+      const table: Table = await this.user.api('POST', 'table', {
+        body: {
+          name: this.language.get('New table'),
+          rotated: false,
+          seats: Array(8).fill(null),
 
-              position: { x: 10, y: 10 },
-              size: { width: 200, height: 300 },
+          position: { x: 10, y: 10 },
+          size: { width: 200, height: 300 },
 
-              userIds: []
-            }
-          });
-
-          // Inserisco il nuovo tavolo
-          this.data.tables.push(table);
-        } catch (exception) {
-          // Creo un toast di errore
-          const toast = await this.toast.create({
-            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-            duration: 1500,
-            color: 'danger'
-          });
-
-          await toast.present();
+          userIds: []
         }
+      });
 
-        // Restituisco true per chiudere il menu
-        return true;
-      }
+      // Inserisco il nuovo tavolo e lo seleziono
+      this.data.tables.push(table);
+      this.selectedTable = table;
+    } catch (exception) {
+      await this.showError(exception);
     }
-  ]
-
-  contextOptionsWithTable = [
-    {
-      text: this.language.get('Manage waiters'),
-      icon: 'people',
-      callback: () => {
-        // Imposto il flag
-        this.contextUserList = true;
-
-        // Conservo il riferimento al tavolo
-        const table = this.selectedTable!;
-
-        // Conservo una copia per valore
-        const users = JSON.parse(JSON.stringify(table.users));
-
-        // Imposto la promise
-        this.contextMenu?.onDidDismiss().then(
-          async () => {
-            // Imposto il flag
-            this.contextUserList = false;
-
-            try {
-              // Effettuo la richiesta per aggiornare il tavolo
-              await this.user.api('PATCH', 'table/' + table.id, { body: { userIds: table.users.map(({ id }) => id) } });
-            } catch (exception) {
-              // Imposto nuovamente il valore precedente alla modifica
-              table.users = users;
-
-              // Creo un toast di errore
-              const toast = await this.toast.create({
-                message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-                duration: 1500,
-                color: 'danger'
-              });
-
-              await toast.present();
-            }
-          }
-        );
-
-        // Restituisco false per prevenire la chiusura del menu
-        return false;
-      }
-    },
-    { 
-      text: this.language.get('Set seats'),
-      icon: 'build',
-      callback: async () => {
-        const alert = await this.alert.create({
-          header: 'Inserisci il numero di sedie',
-          mode: 'ios',
-          inputs: [
-            {
-              type: 'number',
-              min: 0,
-              name: 'seats',
-              label: 'Numero di posti',
-              value: this.selectedTable!.seats.length
-            }
-          ],
-          buttons: [
-            { role: 'cancel', text: 'Annulla' },
-            { role: 'confirm', text: 'Conferma' }
-          ]
-        });
-
-        alert.onDidDismiss().then(
-          ({ role, data: { values: { seats }} }) => {
-            // Verifico che sia stato confermato l'alert
-            if(role !== 'confirm')
-              return;
-
-            // Imposto i nuovi posti a sedere
-            const arr = this.selectedTable!.seats;
-            const length = Number.parseInt(seats);
-
-            // Se la nuova lunghezza è minore della lunghezza attuale dell'array
-            if(length < arr.length)
-              // Ritaglio l'array
-              arr.splice(length);
-            else if(length > arr.length) {
-              // Altrimenti, se la lunghezza è maggiore della lunghezza attuale dell'array
-              const oldLength = arr.length;
-
-              // Imposto la nuova dimensione e riempio con null
-              arr.length = length;
-              arr.fill(null, oldLength);
-            }
-
-            // Trovo il componente per richiamare ngOnChanges
-            if(this.tableElements != undefined) 
-              for(const tableElement of this.tableElements) {
-                // Se il componente è il corrente
-                if(this.selectedTable!.id === tableElement.id) {
-                  // Aggiorno il componente
-                  tableElement.ngOnChanges();
-
-                  // Esco dal ciclo
-                  break;
-                }
-              }
-
-            // Salvo il tavolo
-            this.saveTable(this.selectedTable!);
-          }
-        );
-
-        await alert.present();
-
-        // Restituisco true per chiudere il menu
-        return true;
-      }
-    },
-    { 
-      text: this.language.get('Rotate'),
-      icon: 'refresh',
-      callback: () => {
-        // Imposto il tavolo come ruotato
-        this.selectedTable!.rotated = !this.selectedTable!.rotated;
-
-        // Aggiorno il tavolo
-        this.saveTable(this.selectedTable!);
-
-        // Restituisco true per chiudere il menu
-        return true;
-      }
-    },
-    {
-      text: this.language.get('Rename'),
-      icon: 'text',
-      callback: async () => {
-        const alert = await this.alert.create({
-          header: 'Inserisci il nome del tavolo',
-          mode: 'ios',
-          inputs: [
-            {
-              type: 'text',
-              name: 'name',
-              label: 'Nome',
-              value: this.selectedTable!.name
-            }
-          ],
-          buttons: [
-            { role: 'cancel', text: 'Annulla' },
-            { role: 'confirm', text: 'Conferma' }
-          ]
-        });
-
-        alert.onDidDismiss().then(
-          ({ role, data: { values: { name }} }) => {
-            // Verifico che l'alert sia stato confermato
-            if(role !== 'confirm')
-              return;
-
-            // Aggiorno il nome
-            this.selectedTable!.name = name;
-
-            // Salvo il tavolo
-            this.saveTable(this.selectedTable!);
-          }
-        );
-
-        await alert.present();
-
-        // Restituisco true per chiudere il menu
-        return true;
-      }
-    },
-    { 
-      text: this.language.get('Delete'),
-      icon: 'trash',
-      callback: async () => {
-        // Trovo il tavolo
-        const index = this.data.tables.findIndex(({ id }) => this.selectedTable!.id == id);
-
-        if(index === -1)
-          return true;
-
-        try {
-          // Effettuo la richiesta per eliminarlo
-          const table = this.data.tables[index];
-          await this.user.api('DELETE', 'table/' + table.id);
-        } catch (exception) {
-          // Creo un toast di errore
-          const toast = await this.toast.create({
-            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-            duration: 1500,
-            color: 'danger'
-          });
-
-          await toast.present();
-
-          // Se il server lo ha rifiutato, il tavolo resta sulla mappa
-          return true;
-        }
-        
-        // Elimino il tavolo dall'array
-        this.data.tables.splice(index, 1);
-
-        // Restituisco true per chiudere il menu
-        return true;
-      }
-    }
-  ]
-
-  async contextOptionClick(option: { callback: () => Promise<boolean> | boolean }) {
-    // Se il callback restituisce true
-    if(await option.callback())
-      // Chiudo il menu
-      this.contextMenu?.close();
   }
 
+  async manageWaiters(table: Table) {
+    const modal = await this.modalCtrl.create({
+      component: UserListComponent,
+      componentProps: { selectedUsers: [ ...table.users ] },
+      cssClass: 'sheet'
+    });
 
+    await modal.present();
+
+    const { role, data: users } = await modal.onDidDismiss<Table['users']>();
+
+    if(role !== 'confirm' || users == undefined)
+      return;
+
+    try {
+      // Effettuo la richiesta per aggiornare il tavolo
+      await this.user.api('PATCH', 'table/' + table.id, { body: { userIds: users.map(({ id }) => id) } });
+      table.users = users;
+    } catch (exception) {
+      await this.showError(exception);
+    }
+  }
+
+  async setSeats(table: Table) {
+    const value = await this.ask('Number of seats', 'number', table.seats.length);
+
+    if(value == undefined)
+      return;
+
+    const length = Number.parseInt(value);
+
+    if(Number.isNaN(length) || length < 0)
+      return;
+
+    // Tolgo i posti in fondo, oppure ne aggiungo di liberi
+    table.seats = Array.from({ length }, (_, i) => table.seats[i] ?? null);
+
+    await this.saveTable(table);
+  }
+
+  async rotate(table: Table) {
+    table.rotated = !table.rotated;
+
+    await this.saveTable(table);
+  }
+
+  async rename(table: Table) {
+    const name = await this.ask('Name of the table', 'text', table.name);
+
+    if(name == undefined || name.trim().length === 0)
+      return;
+
+    table.name = name.trim();
+
+    await this.saveTable(table);
+  }
+
+  async remove(table: Table) {
+    const alert = await this.alert.create({
+      message: this.language.get('Are you sure to delete the table') + ' "' + table.name + '"?',
+      mode: 'ios',
+      buttons: [
+        { role: 'cancel', text: this.language.get('Cancel') },
+        { role: 'destructive', text: this.language.get('Delete') }
+      ]
+    });
+
+    await alert.present();
+
+    const { role } = await alert.onDidDismiss();
+
+    if(role !== 'destructive')
+      return;
+
+    try {
+      await this.user.api('DELETE', 'table/' + table.id);
+
+      this.data.tables = this.data.tables.filter(({ id }) => id !== table.id);
+      this.selectedTable = undefined;
+    } catch (exception) {
+      // Se il server lo ha rifiutato, il tavolo resta sulla mappa
+      await this.showError(exception);
+    }
+  }
+
+  /**
+   * Chiede un valore, e restituisce undefined se l'utente annulla
+   */
+  private async ask(header: string, type: 'text' | 'number', value: string | number): Promise<string | undefined> {
+    const alert = await this.alert.create({
+      header: this.language.get(header),
+      mode: 'ios',
+      inputs: [ { type, name: 'value', value, ...(type === 'number' ? { min: 0 } : {}) } ],
+      buttons: [
+        { role: 'cancel', text: this.language.get('Cancel') },
+        { role: 'confirm', text: this.language.get('Confirm') }
+      ]
+    });
+
+    await alert.present();
+
+    const { role, data } = await alert.onDidDismiss<{ values: { value: string } }>();
+
+    return (role === 'confirm') ? data?.values.value : undefined;
+  }
+
+  private async showError(exception: unknown) {
+    const toast = await this.toast.create({
+      message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+      duration: 1500,
+      color: 'danger'
+    });
+
+    await toast.present();
+  }
 
 }

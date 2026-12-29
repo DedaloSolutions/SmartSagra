@@ -9,7 +9,6 @@ import { TablesPageRoutingModule } from './tables-routing.module';
 
 import { TablesPage } from './tables.page';
 
-import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 import { TableComponent } from './components/table/table.component';
 import { AddOrderComponent } from './components/add-order/add-order.component';
 
@@ -29,7 +28,6 @@ import { UserListComponent } from './components/user-list/user-list.component';
   declarations: [
     TablesPage,
 
-    ContextMenuComponent,
     TableComponent,
     AddOrderComponent,
     UserListComponent,

@@ -8,6 +8,7 @@ import { LanguageService, RestException, UserService } from 'src/providers';
     templateUrl: './plate-details.component.html',
     styleUrls: ['./plate-details.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    host: { class: 'sheet-content' },
     standalone: false
 })
 export class PlateDetailsComponent implements OnInit {

@@ -1,41 +1,23 @@
 :host {
     display: flex;
-    align-items: stretch;
-    justify-content: stretch;
     flex-direction: column;
 
-    
-    --width: 200px;
-    --height: 300px;
+    width: var(--width);
+    height: var(--height);
+    padding: var(--app-space-2);
 
-    --label-height: 18px;
-    --margin: 12px;
-    --padding: 12px;
-
-    --seats: 8;
-
-    --table-width: calc(((var(--width) - (2 * var(--padding))) / 2) - (2 * var(--margin)));
-    --table-height: calc((var(--height) - (2 * var(--padding))) - (var(--label-height) + var(--margin)));
-
-    --seat-width: calc(var(--table-width) / 2);
-    --seat-height: calc((var(--table-height) / (var(--seats) / 2)) - var(--margin));
-
-
-    padding: var(--padding);
-
+    border-radius: var(--app-radius);
+    user-select: none;
 
     > #label {
-        min-width: 100%;
-        min-height: var(--label-height);
+        flex-shrink: 0;
 
-        margin-bottom: var(--margin);
+        margin-bottom: var(--app-space-2);
 
+        font-weight: 600;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
         text-align: center;
-        user-select: none;
-
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
 
         > .dot {
             display: inline-block;
@@ -48,7 +30,7 @@
             border-radius: 50%;
 
             &.booked {
-                background-color: var(--ion-color-warning);
+                background-color: var(--app-accent);
             }
 
             &.occupied {
@@ -57,110 +39,77 @@
         }
     }
 
-
     > #content {
         display: flex;
-        align-items: center;
-        justify-content: center;
         flex-grow: 1;
+        gap: var(--app-space-2);
+
+        min-height: 0;
 
         > .seats {
             display: flex;
-            align-items: flex-start;
-            justify-content: flex-start;
+            flex-direction: column;
+            flex: 1 1 0;
+            gap: var(--app-space-2);
+
+            min-width: 0;
+            min-height: 0;
 
             > .seat {
-                min-width: var(--seat-width);
-                min-height: var(--seat-height);
+                flex: 1 1 0;
 
-                background-color: var(--ion-color-light-shade);
-                color: var(--ion-color-light-contrast);
+                min-width: 0;
+                min-height: 0;
 
-                border: thin solid var(--ion-color-primary);
+                background-color: var(--app-surface);
+
+                border: 1px solid var(--app-border);
+                border-radius: 8px;
 
                 &.reserved {
-                    border: medium dashed var(--ion-color-warning);
+                    background-color: var(--app-accent-soft);
+                    border: 2px dashed var(--app-accent);
                 }
 
                 &.busy {
-                    border-style: none;
-                    background-color: var(--ion-color-medium);
+                    background-color: var(--app-text-soft);
+                    border-color: transparent;
                 }
             }
         }
 
         > .table {
-            min-width: var(--table-width);
-            min-height: var(--table-height);
+            flex: 2 1 0;
 
-            background-color: var(--ion-color-light-shade);
-            color: var(--ion-color-light-contrast);
+            background-color: var(--app-surface);
 
-            border: thin solid var(--ion-color-primary);
+            border: 1px solid var(--app-border);
+            border-radius: var(--app-radius-small);
+            box-shadow: var(--app-shadow);
         }
-    }
 
-    &:not(.rotated) {
-        > #content {
-            flex-direction: row;
-
-            > .seats {
-                flex-direction: column;
-        
-                min-width: var(--seat-width);
-                min-height: var(--table-height);
-    
-                > .seat {
-                    margin-bottom: var(--margin);
-    
-                    &:nth-child(1) {
-                        margin-top: calc(var(--margin) / 2);
-                    }
-    
-                    &:nth-last-child(1) {
-                        margin-bottom: calc(var(--margin) / 2);
-                    }
-                }
-            }
-    
-            > .table {
-                margin: 0 var(--margin);
-            }
-        }
-    }
-
-    &.rotated {
-        --table-width: calc((var(--width) - (2 * var(--padding))));
-        --table-height: calc(((var(--height) - (2 * var(--padding))) / 2) - (2 * var(--margin)));
-
-        --seat-height: calc(var(--table-height) / 2);
-        --seat-width: calc((var(--table-width) / (var(--seats) / 2)) - var(--margin));
-
-        > #content {
+        &.rotated {
             flex-direction: column;
 
             > .seats {
                 flex-direction: row;
-                
-                min-width: var(--table-width);
-                min-height: var(--seat-height);
-
-                > .seat {
-                    margin-right: var(--margin);
-    
-                    &:nth-child(1) {
-                        margin-left: calc(var(--margin) / 2);
-                    }
-    
-                    &:nth-last-child(1) {
-                        margin-right: calc(var(--margin) / 2);
-                    }
-                }
-            }
-    
-            > .table {
-                margin: var(--margin) 0;
             }
         }
+    }
+
+    &.clickable {
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--app-accent-soft);
+        }
+    }
+
+    &.disabled {
+        opacity: 0.4;
+    }
+
+    &.selected {
+        outline: 3px solid var(--app-accent);
     }
 }

@@ -9,6 +9,8 @@ export class DraggableDirective implements AfterViewInit {
   @Output() move = new EventEmitter<{ x: number, y: number }>();
   @Output() endDrag = new EventEmitter<void>();
 
+  @Input() scale: number = 1; // Ingrandimento del contenitore
+
   private enabled: boolean = false;
   private isDragging: boolean = false;
   private start: { x: number, y: number } = { x: 0, y: 0 };
@@ -32,7 +34,7 @@ export class DraggableDirective implements AfterViewInit {
     if(this.draggable)
       this.renderer.setStyle(this.element.nativeElement, 'cursor', 'move');
     else
-      this.renderer.setStyle(this.element.nativeElement, 'cursor', 'default');
+      this.renderer.removeStyle(this.element.nativeElement, 'cursor');
   }
 
   
@@ -63,26 +65,26 @@ export class DraggableDirective implements AfterViewInit {
     if(!this.isDragging)
       return;
 
-    // Ottengo la grandezza dell'elemento e del suo contenitore
-    const parentRect = this.element.nativeElement.parentElement.getBoundingClientRect();
-    const elementRect = this.element.nativeElement.getBoundingClientRect();
+    // Ottengo la grandezza dell'elemento e del suo contenitore, che non dipendono dall'ingrandimento
+    const { offsetWidth: parentWidth, offsetHeight: parentHeight } = this.element.nativeElement.parentElement;
+    const { offsetWidth: width, offsetHeight: height } = this.element.nativeElement;
 
     // Calcolo la nuova posizione dell'elemento
-    let left = currentX - (this.start.x - this.offset.x);
-    let top = currentY - (this.start.y - this.offset.y);
+    let left = this.offset.x + (currentX - this.start.x) / this.scale;
+    let top = this.offset.y + (currentY - this.start.y) / this.scale;
 
     // Mi assicuro che la coordinata x sia positivo e non faccia fuoriuscire l'elemento dal suo contenitore
     if(left < 0) {
       left = 0;
-    } else if (left + elementRect.width > parentRect.width) {
-      left = parentRect.width - elementRect.width;
+    } else if (left + width > parentWidth) {
+      left = parentWidth - width;
     }
 
     // Mi assicuro che la coordinata y sia positivo e non faccia fuoriuscire l'elemento dal suo contenitore
     if(top < 0) {
       top = 0;
-    } else if (top + elementRect.height > parentRect.height) {
-      top = parentRect.height - elementRect.height;
+    } else if (top + height > parentHeight) {
+      top = parentHeight - height;
     }
 
     // Imposto le coordinate all'elemento
@@ -153,7 +155,8 @@ export class DraggableDirective implements AfterViewInit {
 
   @HostListener('document:touchend', ['$event'])
   onTouchEnd(event: TouchEvent): void {
-    const touch = event.touches[0];
+    // Al termine del tocco il dito è solo tra quelli cambiati
+    const touch = event.changedTouches[0];
     this.stopDragging(touch.clientX, touch.clientY);
   }
 }

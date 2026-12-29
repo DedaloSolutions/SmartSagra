@@ -1,67 +1,36 @@
-<div id="header">
-  <!-- Tasto indietro -->
-  <ion-button fill="clear" (click)="modalCtrl.dismiss()">
-    <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+<div class="sheet-header">
+  <h2>{{ language.get('Add order') }}</h2>
+
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
+    <ion-icon slot="icon-only" name="close"></ion-icon>
   </ion-button>
-
-  <!-- Intestazione -->
-  <h3>{{ language.get('Add order') }}</h3>
 </div>
 
-<div id="content">
-  <div class="info">
-    <p>
-      {{ language.get('Below you will find an') }}
-      <b>{{ language.get('input field') }}</b>
-      {{ language.get('where you can enter the') }}
-      <b>{{ language.get('order identification code') }}</b>.
-      {{ language.get('This code is located on the') }}
-      <b>{{ language.get('back of the customer\'s receipt') }}</b>.
-    </p>
+<p>{{ language.get('Enter the number on the customer\'s receipt or in their app. For more receipts, fill in the next fields too.') }}</p>
 
-    <p>
-      {{ language.get('If you have multiple receipts, you can enter them all:') }}
-      <b>{{ language.get('after') }}</b>
-      {{ language.get('filling out') }}
-      <b>{{ language.get('the first field') }}</b>,
-      <b>{{ language.get('a new field will appear') }}</b>
-      {{ language.get('automatically to enter another code.') }}
-      {{ language.get('Continue entering codes until you have added all your receipts.') }}
-    </p>
-  </div>
-
-  <div class="inputs">
-    @for (order of orders; track order) {
-      <div class="input" [class.invalid]="order.status === 'invalid'">
-        <!-- Label -->
-        <span class="label">{{ language.get('Order number') }}</span>
-        <!-- Input -->
-        <input
-          type="number"
-          [(ngModel)]="order.id"
-          [dabounce]="500"
-          (debounced)="check(order)"
-          (input)="createNewLine()"
-          >
-        <!-- Icona di stato -->
-        @if (order.status !== 'waiting') {
-          <div class="status">
-            @if (order.status === 'invalid') {
-              <ion-icon name="close" color="danger"></ion-icon>
-            }
-            @if (order.status === 'valid') {
-              <ion-icon name="checkmark" color="success"></ion-icon>
-            }
-            @if (order.status === 'checking') {
-              <ion-spinner name="crescent"></ion-spinner>
-            }
-          </div>
-        }
-      </div>
+@for (order of orders; track order) {
+  <label class="field">
+    <span>{{ language.get('Order number') }}</span>
+    <input
+      type="number"
+      inputmode="numeric"
+      [class.invalid]="order.status === 'invalid'"
+      [(ngModel)]="order.id"
+      [dabounce]="500"
+      (debounced)="check(order)"
+      (input)="order.status = 'waiting'; createNewLine()"
+      >
+    <!-- Icona di stato -->
+    @if (order.status === 'valid') {
+      <ion-icon name="checkmark-circle" color="success"></ion-icon>
     }
-  </div>
-</div>
+    @if (order.status === 'checking') {
+      <ion-spinner name="crescent"></ion-spinner>
+    }
+    @if (order.status === 'invalid') {
+      <div class="error" role="alert">{{ language.get('Order not found or already assigned to a table') }}</div>
+    }
+  </label>
+}
 
-<div id="footer">
-  <ion-button color="primary" [disabled]="!valid" (click)="submit()">{{ language.get('Add') }}</ion-button>
-</div>
+<ion-button color="primary" expand="block" [disabled]="!valid" (click)="submit()">{{ language.get('Choose the table') }}</ion-button>

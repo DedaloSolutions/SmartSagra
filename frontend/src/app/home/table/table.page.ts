@@ -1,15 +1,31 @@
 import { Component, ChangeDetectionStrategy, OnInit, OnDestroy } from '@angular/core';
 import { AlertController, PopoverController, ToastController } from '@ionic/angular';
-import { Group, Order, Plate, PlateAmount, PlateStatus, Table } from 'src/models';
+import { Group, Order, PlateAmount, PlateStatus, Table } from 'src/models';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 
 interface TablePlate {
   order: Order,
-  plate: Plate,
+  plateId: number,
   index: number,
   info: PlateAmount['info'][number]
+}
+
+// Porzioni uguali, mostrate insieme
+interface Row {
+  key: string,
+  name: string,
+  notes: string,
+  canSend: boolean,
+  items: TablePlate[]
+}
+
+interface Section {
+  status: PlateStatus,
+  label: string,
+  rows: Row[]
 }
 
 @Component({
@@ -20,12 +36,13 @@ interface TablePlate {
     standalone: false
 })
 export class TablePage implements OnInit, OnDestroy {
-  tableIndex: number = -1;
-  groupIndex: number = -1;
-  plates?: TablePlate[];
+  private tableId?: number;
+  private groupId?: number;
+  private splitKeys: Set<string> = new Set(); // Righe divise nelle singole porzioni
+  private subscription?: Subscription;
 
-  showOrders: boolean = false;
   edit: boolean = false;
+  saving: boolean = false;
 
   Math = Math;
 
@@ -35,173 +52,89 @@ export class TablePage implements OnInit, OnDestroy {
               private route: ActivatedRoute,
               public language: LanguageService,
               public user: UserService,
-              private data: DataService) { }
-  
+              public data: DataService) { }
+
   ngOnInit(): void {
-    // Creo la sottoscrizione per i parametri nell'url
-    this.route.paramMap.subscribe(
-      async (params) => {
-        // Ripulisco il gruppo selezionato
-        this.groupIndex = -1;
-
-
-        // Estrapolo l'id
-        const idStr: string | null = params.get('id');
-
-        // Verifico sia presente
-        if(idStr === null) {
-          // Imposto il tavolo a null
-          this.tableIndex = -1;
-
-          // Esco dalla funzione
-          return;
-        }
-        
-        // Converto l'id
-        const id = Number.parseInt(idStr);
-        
-        // Ottengo il tavolo
-        this.tableIndex = this.data.tables.findIndex(table => table.id === id);
-      }
-    );
-
-    // Aggiungo gli eventi asincroni
-    this.user.socket?.on('order:edit', this.onOrderEdit);
-    this.user.socket?.on('table:delete', this.onTableDelete);
-    this.user.socket?.on('group:delete', this.onGroupDelete);
-    this.user.socket?.on('order:delete', this.onOrderDelete);
+    // Passando da un tavolo all'altro cambia solo il parametro nell'url
+    this.subscription = this.route.paramMap.subscribe((params) => {
+      this.tableId = Number.parseInt(params.get('id') ?? '');
+      this.groupId = undefined;
+      this.splitKeys.clear();
+      this.edit = false;
+    });
   }
 
   ngOnDestroy(): void {
-    // Rimuovo gli eventi asincroni
-    this.user.socket?.off('order:edit', this.onOrderEdit);
-    this.user.socket?.off('table:delete', this.onTableDelete);
-    this.user.socket?.off('group:delete', this.onGroupDelete);
-    this.user.socket?.off('order:delete', this.onOrderDelete);
-  }
-
-
-  onTableDelete = (tableId: number) => {
-    // Se non riguarda il tavolo corrente, lo ignoro
-    if(this.table?.id !== tableId)
-      return;
-
-    // Altrimenti deseleziono tavolo e gruppo
-    this.tableIndex = -1;
-    this.groupIndex = -1;
-  }
-
-  onGroupDelete = (groupId: number) => {
-    // Se non c'è nessun gruppo selezionato, lo ignoro
-    if(this.selectedGroup == undefined)
-      return;
-
-    // Se non riguarda il gruppo selezionato, lo ignoro
-    if(this.selectedGroup.id !== groupId)
-      return;
-
-    // Altrimenti deseleziono il tavolo
-    this.groupIndex = -1;
-  }
-
-  onOrderEdit = (order: Order) => {
-    // Mi assicuro ci sia un tavolo selezionato
-    if(this.table == undefined)
-      return;
-
-    // Mi assicuro ci sia un gruppo selezionato
-    if(this.selectedGroup == undefined)
-      return;
-
-    // Ottengo il gruppo
-    const group = this.table.groups.find(({ orders }) => orders.some(({ id }) => id === order.id));
-
-    if(group == undefined || group.id !== this.selectedGroup.id)
-      return;
-
-    // Aggiorno i piatti
-    this.updatePlates();
-  }
-
-  onOrderDelete = (orderId: number) => {
-    // Mi assicuro ci sia un tavolo selezionato
-    if(this.table == undefined)
-      return;
-
-    // Mi assicuro ci sia un gruppo selezionato
-    if(this.selectedGroup == undefined)
-      return;
-
-    // Ottengo il gruppo
-    const group = this.table.groups.find(({ orders }) => orders.some(({ id }) => id === orderId));
-
-    if(group == undefined || group.id !== this.selectedGroup.id)
-      return;
-
-    // Aggiorno i piatti
-    this.updatePlates();
+    this.subscription?.unsubscribe();
   }
 
 
   get table(): Table | undefined {
-    if(this.tableIndex === -1)
-      return;
-
-    return this.data.tables[this.tableIndex];
+    return this.data.tables.find(({ id }) => id === this.tableId);
   }
 
+  /**
+   * Gruppo scelto, oppure il primo del tavolo
+   */
   get selectedGroup(): Group | undefined {
-    if(this.groupIndex === -1)
-      return;
-
-    return this.table?.groups[this.groupIndex];
+    return this.table?.groups.find(({ id }) => id === this.groupId) ?? this.table?.groups[0];
   }
-
-
-  changeGroup(direction: 'previous' | 'next') {
-    // Verifico che il tavolo sia presente
-    if(this.table == undefined)
-      return;
-
-    // Ottengo l'indice del gruppo corrente
-    let index = this.table.groups.findIndex((group) => group.id === this.selectedGroup?.id);
-
-    // Aggiorno l'indice secondo la direzione
-    if(direction === 'previous')
-        index = (index - 1 + this.table.groups.length) % this.table.groups.length;
-    else
-        index = (index + 1) % this.table.groups.length;
-    
-    // Ottengo il gruppo e aggiorno il gruppo selezionato
-    this.groupIndex = index;
-
-    // Aggiorno i piatti
-    this.updatePlates();
-}
 
   selectGroup(group: Group) {
-    // Controllo di non essere in modalità modifica
-    if(this.edit)
-      return;
+    this.groupId = group.id;
+    this.splitKeys.clear();
+  }
 
-    // Controllo sia presente un tavolo
-    if(this.table == undefined)
-      return;
 
-    if(this.selectedGroup?.id === group.id)
-      // Ripulisco le variabili
-      this.groupIndex = -1;
-    else {
-      // Ottengo l'indice del gruppo
-      const index = this.table.groups.findIndex(({ id }) => id === group.id);
+  /**
+   * Piatti del gruppo divisi per stato, con le porzioni uguali in una sola riga
+   */
+  get sections(): Section[] {
+    const sections: Section[] = [
+      { status: 'ready', label: 'Ready to serve', rows: [] },
+      { status: 'new', label: 'To send to the kitchen', rows: [] },
+      { status: 'sent', label: 'Sent to kitchen', rows: [] },
+      { status: 'delivered', label: 'Delivered to the table', rows: [] }
+    ];
 
-      // Seleziono il gruppo
-      this.groupIndex = index;
+    for(const order of this.selectedGroup?.orders ?? []) {
+      const canSend = this.canSend(order);
+
+      for(const plate of order.plates) {
+        // I coperti non passano dalla cucina e non si consegnano
+        if(plate.id === this.data.placeId)
+          continue;
+
+        const { name } = this.data.getOrderedPlate(plate);
+
+        plate.info.forEach((info, index) => {
+          const { rows } = sections.find(({ status }) => status === info.status)!;
+          const notes = info.notes.trim();
+          const item: TablePlate = { order, plateId: plate.id, index, info };
+
+          const group = [ plate.id, name, info.status, notes, canSend ].join('|');
+          // In modifica ogni porzione ha la propria nota
+          const key = (this.edit || this.splitKeys.has(group)) ? [ plate.id, order.id, index ].join('|') : group;
+          const row = rows.find((row) => row.key === key);
+
+          if(row == undefined)
+            rows.push({ key, name, notes, canSend, items: [ item ] });
+          else
+            row.items.push(item);
+        });
+      }
     }
 
-    // Aggiorno i piatti
-    this.updatePlates();
+    return sections.filter(({ rows }) => rows.length > 0);
   }
+
+  /**
+   * Divide una riga nelle singole porzioni, per gestirle una alla volta
+   */
+  split({ key }: Row) {
+    this.splitKeys.add(key);
+  }
+
 
   async setGroupColor(group: Group) {
     // Controllo di essere in modalità modifica
@@ -226,36 +159,6 @@ export class TablePage implements OnInit, OnDestroy {
     );
 
     await popover.present();
-  }
-
-
-  updatePlates(): void {
-    // Se nessun gruppo è selezionato
-    if(this.selectedGroup == undefined) {
-      // Ripulisco i piatti
-      this.plates = undefined;
-
-      // Esco dalla funzione
-      return;
-    }
-
-
-    // Costruisco i piatti del gruppo
-    const plates: TablePlate[] = [];
-
-    // Per il gruppo attuale
-    for(const order of this.selectedGroup.orders)
-      // Per ogni piatto
-      for(const plateAmount of order.plates) {
-        // Estrapolo il piatto
-        const plate = this.data.getOrderedPlate(plateAmount);
-
-        // Per ogni istanza
-        plateAmount.info.forEach((info, index) => plates.push({ order, plate, index, info }));
-      }
-
-    // Aggiorno i piatti
-    this.plates = plates;
   }
 
 
@@ -306,32 +209,18 @@ export class TablePage implements OnInit, OnDestroy {
 
     try {
       // Aggiorno il tavolo
-      this.user.api('PATCH', 'table/' + this.table.id, { body: { ...this.table, id: undefined, groups: undefined } });
+      await this.user.api('PATCH', 'table/' + this.table.id, { body: { ...this.table, id: undefined, groups: undefined } });
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
   async saveGroup(group: Group) {
     try {
       // Aggiorno il gruppo
-      this.user.api('PATCH', 'group/' + group.id, { body: { ...group, id: undefined, orders: undefined } });
+      await this.user.api('PATCH', 'group/' + group.id, { body: { ...group, id: undefined, orders: undefined } });
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -342,44 +231,34 @@ export class TablePage implements OnInit, OnDestroy {
     return !this.data.settings.paymentRequired || this.data.getDue(order) === 0;
   }
 
-  getStatusLabel(status: PlateStatus): string {
-    return this.language.get({ new: 'New', sent: 'Sent to kitchen', ready: 'Ready to serve', delivered: 'Delivered to the table' }[status]);
-  }
+  async setStatus({ items }: Row, status: PlateStatus) {
+    this.saving = true;
 
-  async setStatus({ order, plate, index }: TablePlate, status: PlateStatus) {
     try {
-      // Cambio lo stato e aggiorno l'ordine con la risposta
-      this.data.onOrderEdit(await this.user.api('PATCH', 'order/' + order.id + '/status', { body: { status, items: [ { plateId: plate.id, index } ] } }));
-      this.updatePlates();
-    } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
+      // Le porzioni uguali possono appartenere a più ordini
+      for(const order of new Set(items.map(({ order }) => order))) {
+        const body = { status, items: items.filter((item) => item.order === order).map(({ plateId, index }) => ({ plateId, index })) };
 
-      await toast.present();
+        // Cambio lo stato e aggiorno l'ordine con la risposta
+        this.data.onOrderEdit(await this.user.api('PATCH', 'order/' + order.id + '/status', { body }));
+      }
+    } catch (exception) {
+      await this.showError(exception);
+    } finally {
+      this.saving = false;
     }
   }
 
-  async saveNotes({ order, plate, index, info }: TablePlate) {
+  async saveNotes({ order, plateId, index, info }: TablePlate) {
     // Fuori dalla modalità modifica le note sono in sola lettura
     if(!this.edit)
       return;
 
     try {
       // Aggiorno solo la nota, perché nel frattempo il cliente potrebbe aver aggiunto dei piatti
-      await this.user.api('PATCH', 'order/' + order.id + '/notes', { body: { plateId: plate.id, index, notes: info.notes } });
+      await this.user.api('PATCH', 'order/' + order.id + '/notes', { body: { plateId, index, notes: info.notes } });
     } catch (exception) {
-      // Creo un toast di errore
-      const toast = await this.toast.create({
-        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-        duration: 1500,
-        color: 'danger'
-      });
-
-      await toast.present();
+      await this.showError(exception);
     }
   }
 
@@ -417,32 +296,26 @@ export class TablePage implements OnInit, OnDestroy {
           // Aggiorno il tavolo
           this.table.seats = this.table.seats.map((groupId) => (groupId === group.id) ? null : groupId);
 
-          // Trovo l'indice del gruppo
-          const index = this.table.groups.findIndex(({ id }) => id === group.id);
-
-          if(index === -1)
-            return;
-
           // Rimuovo il gruppo
-          this.table.groups.splice(index, 1);
-
-          // Se è il gruppo selezionato
-          if(this.selectedGroup?.id === group.id)
-            // Rimuovo il gruppo selezionato
-            this.groupIndex = -1;
+          this.table.groups = this.table.groups.filter(({ id }) => id !== group.id);
         } catch (exception) {
-          // Creo un toast di errore
-          const toast = await this.toast.create({
-            message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
-            duration: 1500,
-            color: 'danger'
-          });
-
-          await toast.present();
+          await this.showError(exception);
         }
       }
     );
 
     await alert.present();
   }
+
+
+  private async showError(exception: unknown) {
+    const toast = await this.toast.create({
+      message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+      duration: 1500,
+      color: 'danger'
+    });
+
+    await toast.present();
+  }
+
 }

@@ -1,27 +1,22 @@
 <div id="wrapper">
   <!-- Intestazione -->
-  <div id="header">
-    @if (!data.fullscreen) {
-      <ion-menu-button mode="md"></ion-menu-button>
-    }
-    <h3>{{ language.get('Kitchen') }}</h3>
+  <dedalo-page-header id="header" [title]="language.get('Kitchen')">
+    <ion-button fill="outline" color="dark" (click)="editSoldOut()">{{ language.get('Sold out plates') }}</ion-button>
 
-    <ion-button fill="clear" (click)="editSoldOut()">{{ language.get('Sold out plates') }}</ion-button>
-
-    <ion-button fill="clear" (click)="toggleFullscreen()" [attr.aria-label]="language.get('Fullscreen')">
+    <ion-button fill="clear" color="dark" (click)="toggleFullscreen()" [attr.aria-label]="language.get('Fullscreen')">
       <ion-icon slot="icon-only" [name]="data.fullscreen ? 'contract-outline' : 'expand-outline'"></ion-icon>
     </ion-button>
-  </div>
+  </dedalo-page-header>
 
   <div id="content">
     <!-- Totali da preparare -->
     @if (summary.length > 0) {
       <div class="summary">
-        <h3>{{ language.get('To prepare') }}</h3>
-        @for (category of summary; track category) {
+        <h2>{{ language.get('To prepare') }}</h2>
+        @for (category of summary; track category.category) {
           <div class="category">
-            <h4>{{ category.category }}</h4>
-            @for (plate of category.plates; track plate) {
+            <h3>{{ category.category }}</h3>
+            @for (plate of category.plates; track plate.name) {
               <div class="total">
                 <strong>{{ plate.amount }}</strong>
                 <span>{{ plate.name }}</span>
@@ -40,7 +35,7 @@
             <div class="info">
               <div class="color-box" [style.backgroundColor]="ticket.group.color"></div>
               <div class="name">
-                <h3>{{ ticket.table }}</h3>
+                <h2>{{ ticket.table }}</h2>
                 <span>{{ ticket.group.name }} · #{{ ticket.orderId }}</span>
               </div>
               @if (!isReady(ticket)) {
@@ -51,7 +46,7 @@
               }
             </div>
             @for (plate of ticket.plates; track trackPlate($index, plate)) {
-              <button class="plate" [class.done]="plate.status === 'ready'" (click)="toggle(ticket, plate)">
+              <button type="button" class="plate" [class.done]="plate.status === 'ready'" (click)="toggle(ticket, plate)">
                 <span class="text">
                   <span class="title">{{ plate.name }}</span>
                   @if (plate.notes) {
@@ -62,7 +57,7 @@
               </button>
             }
             @if (!isReady(ticket)) {
-              <ion-button expand="block" shape="round" (click)="setAllReady(ticket)">
+              <ion-button color="primary" expand="block" (click)="setAllReady(ticket)">
                 {{ language.get('All ready') }}
               </ion-button>
             }
@@ -71,10 +66,12 @@
       </div>
     }
 
-    @if (tickets.length === 0) {
-      <div class="message">
-        {{ language.get('No plates to prepare') }}
-      </div>
+    @if (loaded && tickets.length === 0) {
+      <dedalo-empty icon="restaurant-outline" [text]="language.get('No plates to prepare')"></dedalo-empty>
+    }
+
+    @if (!loaded) {
+      <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
     }
   </div>
 </div>

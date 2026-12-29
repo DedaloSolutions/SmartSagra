@@ -8,6 +8,7 @@ import { getTransaction } from '../common/Transaction';
 import { emit } from '../socket-io';
 
 import { ALLERGENS, Allergen } from '../common/allergens';
+import { PLACE_ID } from '../common/place';
 
 import mime from 'mime';
 import * as fs from 'fs';
@@ -404,6 +405,10 @@ export default class PlateController {
             // Verifico di aver trovato il piatto
             if(plate == undefined)
                 throw new RestException('Plate not found', undefined, 404);
+
+            // Il coperto serve a contare le persone, quindi deve sempre esistere
+            if(plate.id === PLACE_ID)
+                throw new RestException('The cover charge cannot be deleted', undefined, 409);
 
             // Elimino il piatto
             await plate.softRemove();

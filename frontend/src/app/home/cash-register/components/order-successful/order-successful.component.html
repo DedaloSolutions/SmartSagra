@@ -1,16 +1,11 @@
-<div id="header">
-    <h3>{{ language.get('Order successfully placed!') }}</h3>
+<div class="symbol"><ion-icon name="checkmark-outline"></ion-icon></div>
 
-    <ion-button fill="clear" (click)="modalCtrl.dismiss()">
-        <ion-icon slot="icon-only" name="close"></ion-icon>
-    </ion-button>
-</div>
+<h2>{{ language.get('Order successfully placed!') }}</h2>
+<p>{{ language.get('Order number') }}</p>
+<p class="amount">{{ id | fill }}</p>
+@if (change != undefined) {
+  <p class="change">{{ language.get('Change') }}: <b>{{ change | getPrice }}</b></p>
+}
 
-<div id="content">
-    <p>{{ language.get('Order number') }}</p>
-    <h1>{{ id | fill }}</h1>
-    @if (change != undefined) {
-        <p>{{ language.get('Change') }}: <b>{{ change | getPrice }}</b></p>
-    }
-    <ion-button color="primary" (click)="receipt.print(id)">{{ language.get('Print receipt') }}</ion-button>
-</div>
+<ion-button color="primary" expand="block" (click)="modalCtrl.dismiss()">{{ language.get('New order') }}</ion-button>
+<ion-button color="dark" fill="outline" expand="block" (click)="receipt.print(id)">{{ language.get('Print receipt') }}</ion-button>

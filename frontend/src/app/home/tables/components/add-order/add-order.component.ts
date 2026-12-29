@@ -14,6 +14,7 @@ interface PendingOrder {
     templateUrl: './add-order.component.html',
     styleUrls: ['./add-order.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    host: { class: 'sheet-content' },
     standalone: false
 })
 export class AddOrderComponent {
@@ -30,24 +31,27 @@ export class AddOrderComponent {
    * @param pendingOrder L'ordine da controllare
    */
   async check(pendingOrder: PendingOrder) {
-    // Se sto già controllando, ignoro la funzione
-    if(pendingOrder.status === 'checking')
-      return;
-
-    if(pendingOrder.id === null) {
-      pendingOrder.status = 'invalid';
-      return;
-    }
-    
-    // Aggiorno il flag
-    pendingOrder.status = 'checking';
-
     // Elimino l'ordine precedentemente caricato, se presente
     pendingOrder.order = undefined;
 
+    const { id } = pendingOrder;
+
+    // Un campo svuotato viene ignorato
+    if(id == undefined) {
+      pendingOrder.status = 'waiting';
+      return;
+    }
+
+    // Aggiorno il flag
+    pendingOrder.status = 'checking';
+
     try {
       // Eseguo la richiesta per ottenere l'ordine
-      const order: Order = await this.user.api('GET', 'order/' + pendingOrder.id);
+      const order: Order = await this.user.api('GET', 'order/' + id);
+
+      // Se nel frattempo il numero è cambiato, la risposta non serve più
+      if(pendingOrder.id !== id)
+        return;
 
       // Se nessun gruppo è selezionato, l'ordine è valido
       if(order.groupId == undefined) {
@@ -58,16 +62,15 @@ export class AddOrderComponent {
         // Aggiorno lo stato
         pendingOrder.status = 'invalid';
     } catch (exception) {
-      // Se l'errore è 404
-      if(exception instanceof RestException && exception.message === 'Order not found') {
-        // Aggiorno lo stato
-        pendingOrder.status = 'invalid';
-
-        // Esco dalla funzione
+      if(pendingOrder.id !== id)
         return;
-      }
 
-      // Altrimenti mostro un messaggio d'errore
+      pendingOrder.status = 'invalid';
+
+      // Un ordine inesistente è già segnalato sotto al campo
+      if(exception instanceof RestException && exception.message === 'Order not found')
+        return;
+
       // Creo un toast di errore
       const toast = await this.toast.create({
         message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
@@ -89,10 +92,10 @@ export class AddOrderComponent {
   }
 
   /**
-   * Verifica se tutti i codici sono validi
+   * Verifica se c'è almeno un codice e se sono tutti validi
    */
   get valid(): boolean {
-    return this.orders.every(order => order.id === null || order.status === 'valid');
+    return this.orders.some(({ order }) => order != undefined) && this.orders.every(({ id, status }) => id == undefined || status === 'valid');
   }
 
   /**

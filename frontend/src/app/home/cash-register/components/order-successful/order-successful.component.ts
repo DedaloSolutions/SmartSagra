@@ -7,6 +7,7 @@ import { LanguageService, ReceiptService } from 'src/providers';
     templateUrl: './order-successful.component.html',
     styleUrls: ['./order-successful.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    host: { class: 'sheet-content' },
     standalone: false
 })
 export class OrderSuccessfulComponent {

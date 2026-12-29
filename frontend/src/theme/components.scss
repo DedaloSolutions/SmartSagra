@@ -77,6 +77,42 @@ a {
     }
 }
 
+// Gruppo di scelte alternative, come i filtri
+.chips {
+    display: flex;
+    gap: var(--app-space-2);
+
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    > button {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        gap: var(--app-space-2);
+
+        min-height: var(--app-touch);
+        padding: 0 var(--app-space-4);
+
+        background-color: var(--app-surface);
+        color: var(--app-text);
+
+        border: 1px solid var(--app-border);
+        border-radius: 999px;
+
+        font-size: 0.95rem;
+        font-weight: 500;
+
+        &.active {
+            background-color: var(--app-accent);
+            color: #241f1a;
+
+            border-color: var(--app-accent);
+            font-weight: 600;
+        }
+    }
+}
+
 // Campo di un modulo, con etichetta ed errore
 .field {
     display: block;
@@ -200,6 +236,28 @@ ion-modal.sheet {
     ion-button[expand="block"] {
         min-height: 52px;
         margin-top: var(--app-space-2);
+    }
+
+    // Titolo con il pulsante per chiudere
+    .sheet-header {
+        display: flex;
+        align-items: center;
+        gap: var(--app-space-2);
+
+        margin-bottom: var(--app-space-4);
+
+        text-align: left;
+
+        > h2 {
+            flex-grow: 1;
+            min-width: 0;
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        > ion-button {
+            margin: 0 -8px 0 0;
+        }
     }
 
     .symbol {
@@ -338,8 +396,7 @@ ion-menu-button {
 }
 
 // Schermate non ancora ridisegnate: conservano i vecchi colori, da togliere una alla volta
-app-manage-bookings, app-settings, app-tables, app-table,
-app-payments, app-cash-register, app-kitchen, app-users, app-order-successful:not(.sheet-content), app-add-order, app-plate-details, dedalo-collect-payment {
+app-manage-bookings, app-settings, app-payments, app-users {
     --ion-color-primary: #ecb267;
     --ion-color-primary-rgb: 236,178,103;
     --ion-color-primary-contrast: #000000;

@@ -1,6 +1,7 @@
 import { EntityManager, IsNull, LessThan, MoreThan } from 'typeorm';
 import { Booking, Group, Settings, Table } from '../models';
 import { Transaction } from './Transaction';
+import { PLACE_ID } from './place';
 
 export interface Shift {
     day: string,
@@ -10,7 +11,6 @@ export interface Shift {
 
 type Interval = Pick<Shift, 'startAt' | 'endAt'>;
 
-const PLACE_ID: number = 1; // Id del piatto che rappresenta il coperto
 
 const toMinutes = (time: string): number => {
     const [ hours, minutes ] = time.split(':').map((value) => Number.parseInt(value));

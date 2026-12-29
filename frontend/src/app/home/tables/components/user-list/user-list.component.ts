@@ -1,5 +1,5 @@
-import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
-import { ToastController } from '@ionic/angular';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ModalController, ToastController } from '@ionic/angular';
 import { User } from 'src/models';
 import { LanguageService, RestException, UserService } from 'src/providers';
 
@@ -8,17 +8,18 @@ import { LanguageService, RestException, UserService } from 'src/providers';
     templateUrl: './user-list.component.html',
     styleUrls: ['./user-list.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    host: { class: 'sheet-content' },
     standalone: false
 })
 export class UserListComponent implements OnInit {
   @Input() selectedUsers: User[] = [];
-  @Output() selectedUsersChange = new EventEmitter<User[]>();
 
   users: User[] = [];
   q?: string;
   page: number = 0;
 
   constructor(private toast: ToastController,
+              public modalCtrl: ModalController,
               public language: LanguageService,
               private user: UserService) { }
 
@@ -83,9 +84,6 @@ export class UserListComponent implements OnInit {
     else
       // Altrimenti rimuovo l'utente
       this.selectedUsers.splice(index, 1);
-
-    // Sollevo l'evento per i nuovi valori
-    this.selectedUsersChange.emit(this.selectedUsers);
   }
   
 }

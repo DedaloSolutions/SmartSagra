@@ -1,35 +1,36 @@
-<div class="header">
-  <h3>{{ language.get('Cash payment') }}{{ orderId == undefined ? '' : ' · ' + language.get('Order number') + ' ' + orderId }}</h3>
+<div class="sheet-header">
+  <h2>{{ language.get('Cash payment') }}{{ orderId == undefined ? '' : ' · ' + language.get('Order number') + ' ' + orderId }}</h2>
 
-  <ion-button fill="clear" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
     <ion-icon slot="icon-only" name="close"></ion-icon>
   </ion-button>
 </div>
 
 <div class="content">
-  <p>{{ language.get('To pay') }}: <b>{{ due | getPrice }}</b></p>
+  <p>{{ language.get('To pay') }}</p>
+  <p class="amount">{{ due | getPrice }}</p>
 
   <!-- Contanti ricevuti -->
-  <input
-    type="number"
-    inputmode="decimal"
-    step="0.01"
-    [min]="due"
-    [placeholder]="language.get('Received amount')"
-    [(ngModel)]="received"
-    (keydown)="onKeyDown($event)"
-    />
+  <label class="field">
+    <span>{{ language.get('Received amount') }}</span>
+    <input
+      type="number"
+      inputmode="decimal"
+      step="0.01"
+      [min]="due"
+      [(ngModel)]="received"
+      (keydown)="onKeyDown($event)"
+      />
+  </label>
 
   <div class="suggestions">
     @for (value of suggestions; track $index) {
-      <ion-button fill="outline" size="small" (click)="received = value">{{ $index === 0 ? language.get('Exact') : (value | getPrice) }}</ion-button>
+      <ion-button color="dark" fill="outline" (click)="received = value">{{ $index === 0 ? language.get('Exact') : (value | getPrice) }}</ion-button>
     }
   </div>
 
   <!-- Resto -->
-  @if (change !== null) {
-    <p class="change">{{ language.get('Change') }}: <b>{{ change | getPrice }}</b></p>
-  }
+  <p class="change" [class.visible]="change !== null" aria-live="polite">{{ language.get('Change') }}: <b>{{ (change ?? 0) | getPrice }}</b></p>
 </div>
 
 <ion-button color="primary" expand="block" [disabled]="change === null" (click)="confirm()">{{ language.get('Collect') }}</ion-button>

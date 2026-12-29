@@ -1,93 +1,128 @@
-<div id="header">
-  <!-- Tasto menu -->
-  @if (currentOrders == undefined) {
-    <ion-menu-button mode="md"></ion-menu-button>
-  }
+@if (currentOrders == undefined) {
+  <dedalo-page-header [title]="language.get('Manage tables')">
+    <!-- Tasto modifica -->
+    @if (user.data?.user?.role === 'Administrator') {
+      <ion-button fill="outline" color="dark" [attr.aria-label]="language.get(edit ? 'Done' : 'Edit')" (click)="toggleEdit()">
+        <ion-icon slot="icon-only" [name]="edit ? 'checkmark' : 'create-outline'"></ion-icon>
+      </ion-button>
+    }
 
-  <!-- Intestazione -->
-  @if (currentOrders == undefined) {
-    <h3>{{ language.get('Manage tables') }}</h3>
-  }
-  @if (currentOrders != undefined) {
-    <h3 class="center">{{ language.get('Select a table') }}</h3>
-  }
+    <!-- Tasto aggiunta -->
+    @if (!edit) {
+      <ion-button color="primary" (click)="add()">
+        <ion-icon slot="start" name="add"></ion-icon>
+        {{ language.get('Add order') }}
+      </ion-button>
+    }
+  </dedalo-page-header>
+} @else {
+  <!-- Scelta del tavolo per gli ordini inseriti -->
+  <dedalo-page-header [title]="language.get('Select a table')" [subtitle]="language.get('People') + ': ' + people">
+    <ion-button fill="outline" color="dark" (click)="closeSelection()">{{ language.get('Cancel') }}</ion-button>
+  </dedalo-page-header>
+}
 
-  <!-- Tasto modifica -->
-  @if (user.data?.user?.role === 'Administrator' && currentOrders == undefined) {
-    <ion-button fill="clear" (click)="edit = !edit">
-      <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
-    </ion-button>
+<!-- Vista e ingrandimento -->
+<div class="toolbar">
+  @if (!edit) {
+    <div class="chips">
+      <button type="button" [class.active]="!showList" [attr.aria-pressed]="!showList" (click)="view = 'map'">{{ language.get('Map') }}</button>
+      <button type="button" [class.active]="showList" [attr.aria-pressed]="showList" (click)="view = 'list'">{{ language.get('List') }}</button>
+    </div>
   }
-
-  <!-- Tasto aggiunta -->
-  @if (currentOrders == undefined) {
-    <ion-button fill="clear" [disabled]="edit" (click)="add()">
-      <ion-icon slot="icon-only" name="add"></ion-icon>
-    </ion-button>
-  }
-
-  <!-- Tasto uscita (dalla selezione del tavolo) -->
-  @if (currentOrders != undefined) {
-    <ion-button fill="clear" (click)="closeSelection()">
-      <ion-icon slot="icon-only" name="close"></ion-icon>
-    </ion-button>
+  @if (!showList) {
+    <div class="zoom">
+      <ion-button fill="clear" color="dark" [disabled]="zoom <= minZoom" [attr.aria-label]="language.get('Zoom out')" (click)="setZoom(zoom / 1.25)">
+        <ion-icon slot="icon-only" name="remove"></ion-icon>
+      </ion-button>
+      <button type="button" [title]="language.get('Fit to screen')" [attr.aria-label]="language.get('Fit to screen')" (click)="fit()">{{ zoom * 100 | number: '1.0-0' }}%</button>
+      <ion-button fill="clear" color="dark" [disabled]="zoom >= maxZoom" [attr.aria-label]="language.get('Zoom in')" (click)="setZoom(zoom * 1.25)">
+        <ion-icon slot="icon-only" name="add"></ion-icon>
+      </ion-button>
+    </div>
   }
 </div>
 
-<div id="content">
-  <!-- Menu contestuali -->
-  @if (edit) {
-    <dedalo-context-menu #context>
-      <!-- Opzioni con tavolo non selezionato -->
-      @if (selectedTable === undefined) {
-        @for (option of contextOptionsWithoutTable; track option) {
-          <div class="option" (click)="contextOptionClick(option)">
-            <ion-icon [name]="option.icon"></ion-icon>
-            <span>{{ option.text }}</span>
-          </div>
-        }
-      }
-      <!-- Opzioni con tavolo selezionato -->
-      @if (selectedTable !== undefined) {
-        @if (!contextUserList) {
-          @for (option of contextOptionsWithTable; track option) {
-            <div class="option" (click)="contextOptionClick(option)">
-              <ion-icon [name]="option.icon"></ion-icon>
-              <span>{{ option.text }}</span>
-            </div>
+@if (data.tables.length === 0 && !edit) {
+  <dedalo-empty icon="grid-outline" [text]="language.get('There are no tables yet')"></dedalo-empty>
+} @else if (showList) {
+  <!-- Elenco dei tavoli -->
+  <div class="page-body list">
+    @for (table of data.tables; track table.id) {
+      <button type="button" class="card" [disabled]="!isClickable(table)" [class.unavailable]="currentOrders != undefined && !isAvailable(table)" (click)="click(table)">
+        <span class="info">
+          <b>{{ table.name }}</b>
+          <span>{{ getFreeSeats(table) }} {{ language.get('free seats of') }} {{ table.seats.length }}</span>
+          @if (table.groups.length > 0) {
+            <span>{{ getGroupNames(table) }}</span>
           }
+        </span>
+        <span class="badge" [class.success]="data.getTableStatus(table) === 'free'" [class.neutral]="data.getTableStatus(table) === 'occupied'">{{ language.get(labels[data.getTableStatus(table)]) }}</span>
+      </button>
+    }
+  </div>
+} @else {
+  <!-- Mappa: scorre con un dito e si ingrandisce con due -->
+  <div
+    #map
+    id="content"
+    [class.edit]="edit"
+    (click)="selectedTable = undefined"
+    (touchstart)="onTouch($event)"
+    (touchmove)="onTouch($event)"
+    (touchend)="onTouch($event)"
+    (wheel)="onWheel($event)"
+  >
+    <div class="space" [style.width.px]="mapSize.width * zoom" [style.height.px]="mapSize.height * zoom">
+      <div class="map" [style.width.px]="mapSize.width" [style.height.px]="mapSize.height" [style.transform]="'scale(' + zoom + ')'">
+        @for (table of data.tables; track table.id) {
+          <dedalo-table
+            [class.clickable]="isClickable(table)"
+            [class.disabled]="currentOrders != undefined && !isAvailable(table)"
+            [class.selected]="edit && selectedTable?.id === table.id"
+            [id]="table.id"
+            [name]="table.name"
+            [rotated]="table.rotated"
+            [seats]="table.seats"
+            [groups]="table.groups"
+            [reserved]="data.getReservedSeats(table)"
+            [status]="data.getTableStatus(table)"
+            [scale]="zoom"
+            [draggable]="edit"
+            (startDrag)="selectedTable = table"
+            (move)="table.position = $event"
+            (endDrag)="saveTable(table)"
+            [style.top.px]="table.position.y"
+            [style.left.px]="table.position.x"
+            [resizable]="edit"
+            (resize)="table.size = $event"
+            (endResize)="saveTable(table)"
+            [style.--width.px]="table.size.width"
+            [style.--height.px]="table.size.height"
+            (click)="$event.stopPropagation(); click(table)"
+            />
         }
-        <!-- Lista utenti -->
-        @if (contextUserList) {
-          <dedalo-user-list [(selectedUsers)]="selectedTable.users"></dedalo-user-list>
-        }
-      }
-    </dedalo-context-menu>
-  }
+      </div>
+    </div>
+  </div>
+}
 
-  <!-- Tavoli -->
-  @for (table of data.tables; track table) {
-    <dedalo-table
-      [class.clickable]="!edit && user.data?.user?.role === 'Administrator'"
-      [id]="table.id"
-      [name]="table.name"
-      [rotated]="table.rotated"
-      [seats]="table.seats"
-      [groups]="table.groups"
-      [reserved]="data.getReservedSeats(table)"
-      [status]="data.getTableStatus(table)"
-      [draggable]="edit"
-      (move)="table.position = $event"
-      (endDrag)="saveTable(table)"
-      [style.top.px]="table.position.y"
-      [style.left.px]="table.position.x"
-      [resizable]="edit"
-      (resize)="table.size = $event"
-      (endResize)="saveTable(table)"
-      [style.--width.px]="table.size.width"
-      [style.--height.px]="table.size.height"
-      [class.selected]="edit && selectedTable?.id === table.id"
-      (mousedown)="$event.stopPropagation(); click(table);"
-      />
-  }
-</div>
+<!-- Comandi della modifica, usabili anche al tocco -->
+@if (edit) {
+  <div class="commands">
+    @if (selectedTable == undefined) {
+      <span>{{ language.get('Select a table to edit it, or drag it to move it') }}</span>
+      <ion-button color="primary" (click)="addTable()">
+        <ion-icon slot="start" name="add"></ion-icon>
+        {{ language.get('Add table') }}
+      </ion-button>
+    } @else {
+      <b>{{ selectedTable.name }}</b>
+      <ion-button fill="outline" color="dark" (click)="manageWaiters(selectedTable)">{{ language.get('Waiters') }}</ion-button>
+      <ion-button fill="outline" color="dark" (click)="setSeats(selectedTable)">{{ language.get('Seats') }}</ion-button>
+      <ion-button fill="outline" color="dark" (click)="rotate(selectedTable)">{{ language.get('Rotate') }}</ion-button>
+      <ion-button fill="outline" color="dark" (click)="rename(selectedTable)">{{ language.get('Rename') }}</ion-button>
+      <ion-button fill="outline" color="danger" (click)="remove(selectedTable)">{{ language.get('Delete') }}</ion-button>
+    }
+  </div>
+}

@@ -113,7 +113,7 @@ export class PaymentsPage implements OnInit, OnDestroy {
       const modal = await this.modalCtrl.create({
         component: CollectPaymentComponent,
         componentProps: { due, orderId: order.id },
-        cssClass: 'round'
+        cssClass: 'sheet'
       });
 
       await modal.present();

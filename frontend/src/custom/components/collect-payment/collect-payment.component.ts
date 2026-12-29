@@ -10,6 +10,7 @@ import { LanguageService } from 'src/providers';
     templateUrl: './collect-payment.component.html',
     styleUrls: ['./collect-payment.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    host: { class: 'sheet-content' },
     standalone: false
 })
 export class CollectPaymentComponent {
