@@ -1,0 +1,48 @@
+import { APP_INITIALIZER, LOCALE_ID, NgModule } from '@angular/core';
+import { BrowserModule } from '@angular/platform-browser';
+import { RouteReuseStrategy } from '@angular/router';
+
+import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
+
+import { AppComponent } from './app.component';
+import { AppRoutingModule } from './app-routing.module';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { LanguageService, UserService } from 'src/providers';
+
+
+import { registerLocaleData } from '@angular/common';
+import localeIt from '@angular/common/locales/it';  // Italian locale
+
+registerLocaleData(localeIt);
+
+
+@NgModule({
+  declarations: [AppComponent],
+  imports: [
+    BrowserModule,
+    IonicModule.forRoot(),
+    AppRoutingModule,
+  ],
+  providers: [
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    provideHttpClient(withInterceptorsFromDi()),
+    { provide: LOCALE_ID, useValue: 'it' },
+    { 
+      provide: APP_INITIALIZER,
+      useFactory: (language: LanguageService, user: UserService) => async () => {
+        // Carico il dizionario
+        await language.initializeDictionary();
+
+        // Tento il login attraverso il token salvato in memoria
+        await user.loginByToken();
+      },
+      deps: [ LanguageService, UserService ],
+      multi: true
+    },
+  ],
+  bootstrap: [
+    AppComponent
+  ]
+})
+export class AppModule {}
+

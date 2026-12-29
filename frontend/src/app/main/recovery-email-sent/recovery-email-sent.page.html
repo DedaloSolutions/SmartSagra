@@ -1,0 +1,16 @@
+<!-- Tasto indietro -->
+<ion-button class="back-button" shape="round" fill="outline" routerLink="/login">
+  <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+</ion-button>
+
+<!-- Immagine con i punti di domanda-->
+<img src="../../../assets/images/email-party.png">
+
+<!-- Titolo -->
+<h3>{{ language.get('Email sent successfully') }}</h3>
+
+<!-- Corpo del messaggio -->
+<p>
+  {{ language.get('We have sent an email to your inbox containing a link to create a new password.') }} <br>
+  {{ language.get('The email may end up in your spam folder.') }}
+</p>

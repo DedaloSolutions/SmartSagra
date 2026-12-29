@@ -1,0 +1,7 @@
+{
+  "name": "SmartSagra",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular"
+}

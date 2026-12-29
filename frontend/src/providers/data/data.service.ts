@@ -1,0 +1,253 @@
+import { Injectable } from '@angular/core';
+import { Group, Order, Plate, Table } from 'src/models';
+import { UserService } from '../user/user.service';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class DataService {
+  public readonly placeId: number = 1; // Id del piatto che rappresenta il coperto
+  public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato da User
+  public plates: Plate[] = []; // Usato da User, Cashier, Waiter, Administrator
+  public tables: Table[] = []; // Usato da Receptionist, Waiter, Administrator
+
+  constructor() { }
+
+  async init(user: UserService) {
+    // Verifico che l'utente sia loggato
+    if(user.data == undefined)
+      throw new Error('The user is not logged');
+
+
+    // Ottengo i piatti
+    this.plates = await user.api('GET', 'plate/list');
+
+    // Aggiungo l'evento in caso di aggiunta, modifica o eliminazione di un piatto
+    user.socket?.on('plate:add', this.onPlateAdd);
+    user.socket?.on('plate:edit', this.onPlateEdit);
+    user.socket?.on('plate:delete', this.onPlateDelete);
+
+
+    // Se l'utente è un receptionist, un cameriere o un'amministratore
+    if(['Receptionist', 'Waiter', 'Administrator'].includes(user.data.user.role)) {
+      // Ottengo i tavoli
+      this.tables = await user.api('GET', 'table/list');
+
+      user.socket?.on('table:add', this.onTableAdd);
+      user.socket?.on('table:edit', this.onTableEdit);
+      user.socket?.on('table:delete', this.onTableDelete);
+
+      user.socket?.on('group:add', this.onGroupAdd);
+      user.socket?.on('group:edit', this.onGroupEdit);
+      user.socket?.on('group:delete', this.onGroupDelete);
+
+      user.socket?.on('order:add', this.onOrderAdd);
+      user.socket?.on('order:edit', this.onOrderEdit);
+      user.socket?.on('order:delete', this.onOrderDelete);
+    }
+  }
+
+  async destroy(user: UserService) {
+    user.socket?.off('plate:add', this.onPlateAdd);
+    user.socket?.off('plate:edit', this.onPlateEdit);
+    user.socket?.off('plate:delete', this.onPlateDelete);
+    
+    user.socket?.off('table:add', this.onTableAdd);
+    user.socket?.off('table:edit', this.onTableEdit);
+    user.socket?.off('table:delete', this.onTableDelete);
+
+    user.socket?.off('group:add', this.onGroupAdd);
+    user.socket?.off('group:edit', this.onGroupEdit);
+    user.socket?.off('group:delete', this.onGroupDelete);
+
+    user.socket?.off('order:add', this.onOrderAdd);
+    user.socket?.off('order:edit', this.onOrderEdit);
+    user.socket?.off('order:delete', this.onOrderDelete);
+  }
+
+
+  private onPlateAdd = (plate: Plate) => {
+    // Aggiungo il piatto all'array
+    this.plates.push(plate);
+
+    // Riassegno l'array dei piatti per aggiornare eventuali pipe
+    this.plates = [ ...this.plates ];
+  }
+
+  private onPlateEdit = (plate: Plate) => {
+    // Cerco il piatto nell'array
+    const index = this.plates.findIndex(({ id }) => id === plate.id);
+
+    if(index === -1)
+      return;
+
+    // Aggiorno il piatto
+    this.plates[index] = plate;
+
+    /* Se è già stata caricata l'immagine
+    if(GetPlateImagePipe.cache[plate.id] !== undefined)
+      // Ottengo l'immagine del piatto
+      this.api('GET', 'plate/' + plate.id + '/picture', { blob: true, reject: false }).then(
+        (blob: Blob | null) => {
+          // Controllo se ho ottenuto un blob
+          if(blob === null)
+            return;
+
+          // Distruggo l'url precedente, se presente
+          if(GetPlateImagePipe.cache[plate.id].value !== null)
+            URL.revokeObjectURL(GetPlateImagePipe.cache[plate.id].value!);
+          
+          // Ottengo l'url dell'immagine
+          const url = URL.createObjectURL(blob);
+
+          // Aggiorno l'url
+          GetPlateImagePipe.cache[plate.id].next(url);  
+        }
+      )
+    */
+
+    // Riassegno l'array dei piatti per aggiornare eventuali pipe
+    this.plates = [ ...this.plates ];
+  }
+
+  private onPlateDelete = (plateId: number) => {
+    // Cerco il piatto nell'array
+    const index = this.plates.findIndex(({ id }) => id === plateId);
+
+    if(index === -1)
+      return;
+
+    // Rimuovo il piatto
+    this.plates.splice(index, 1);
+
+    // Riassegno l'array dei piatti per aggiornare eventuali pipe
+    this.plates = [ ...this.plates ];
+  }
+
+
+  private onTableAdd = (table: Table) => {
+    // Aggiungo il tavolo all'array
+    this.tables.push(table);
+  }
+
+  private onTableEdit = (table: Table) => {
+    // Ottengo l'indice del tavolo
+    const index = this.tables.findIndex(({ id }) => id === table.id);
+
+    if(index === -1)
+      return;
+
+    // Aggiorno il tavolo
+    this.tables[index] = table;
+  }
+
+  private onTableDelete = (tableId: number) => {
+    // Ottengo l'indice del tavolo
+    const index = this.tables.findIndex(({ id }) => id === tableId);
+
+    if(index === -1)
+      return;
+
+    // Elimino il tavolo
+    this.tables.splice(index, 1);
+  }
+
+
+  private onGroupAdd = (group: Group) => {
+    // Cerco il tavolo a cui è collegato il gruppo
+    const table = this.tables.find(({ id }) => id === group.tableId);
+
+    if(table == undefined)
+      return;
+
+    // Aggiungo il gruppo al tavolo
+    table.groups.push(group);
+  }
+
+  private onGroupEdit = (group: Group) => {
+    // Cerco il tavolo a cui è collegato il gruppo
+    const table = this.tables.find(({ id }) => id === group.tableId);
+
+    if(table == undefined)
+      return;
+
+    // Cerco l'indice del gruppo
+    const index = table.groups.findIndex(({ id }) => id === group.id);
+
+    if(index === -1)
+      return;
+
+    // Aggiorno il gruppo
+    table.groups[index] = group;
+  }
+
+  private onGroupDelete = (groupId: number) => {
+    // Cerco il tavolo a cui è collegato il gruppo
+    const table = this.tables.find(({ groups }) => groups.some(({ id }) => id === groupId));
+
+    if(table == undefined)
+      return;
+
+    // Cerco l'indice del gruppo
+    const index = table.groups.findIndex(({ id }) => id === groupId);
+
+    if(index === -1)
+      return;
+
+    // Elimino il gruppo
+    table.groups.splice(index, 1);
+
+    // Aggiorno il tavolo
+    table.seats = table.seats.map((groupId) => (groupId === groupId) ? null : groupId);
+  }
+
+
+  private onOrderAdd = (order: Order) => {
+    // Se l'ordine non è associato a nessun gruppo, lo ignoro
+    if(order.groupId == undefined)
+      return;
+
+    // Ottengo il gruppo
+    const group = this.tables.reduce((acc, { groups }) => [ ...acc, ...groups ], [] as Group[]).find(({ id }) => id === order.groupId);
+
+    if(group == undefined)
+      return;
+
+    // Inserisco l'ordine
+    group.orders.push(order);
+  }
+
+  private onOrderEdit = (order: Order) => {
+    // Ottengo il gruppo
+    const group = this.tables.reduce((acc, { groups }) => [ ...acc, ...groups ], [] as Group[]).find(({ orders }) => orders.some(({ id }) => id === order.id));
+
+    if(group == undefined)
+      return;
+
+    // Ottengo l'indice dell'ordine
+    const index = group.orders.findIndex(({ id }) => id === order.id);
+
+    if(index === -1)
+      return;
+
+    // Aggiorno l'ordine
+    group.orders[index] = order;
+  }
+
+  private onOrderDelete = (orderId: number) => {
+    // Ottengo il gruppo
+    const group = this.tables.reduce((acc, { groups }) => [ ...acc, ...groups ], [] as Group[]).find(({ orders }) => orders.some(({ id }) => id === orderId));
+
+    if(group == undefined)
+      return;
+
+    // Ottengo l'indice dell'ordine
+    const index = group.orders.findIndex(({ id }) => id === orderId);
+
+    if(index === -1)
+      return;
+
+    // Elimino l'ordine
+    group.orders.splice(index, 1);
+  }
+}

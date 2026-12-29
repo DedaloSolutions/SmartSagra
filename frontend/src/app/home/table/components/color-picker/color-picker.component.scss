@@ -1,0 +1,13 @@
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  
+  width: 300px;
+  height: 250px;
+
+  > canvas {
+    display: block;
+  }
+}

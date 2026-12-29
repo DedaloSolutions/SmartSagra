@@ -1,0 +1,80 @@
+:host {
+    display: flex;
+
+    > .header {
+        width: 100%;
+        height: auto;
+
+        margin-bottom: 16px;
+
+        text-align: center;
+
+        > img {
+            max-width: 70%;
+            height: auto;
+
+            margin-top: -40%;
+        }
+
+        > #title {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+
+            > ion-button {
+                margin-right: 8px;
+            }
+            
+            > h3 {
+                margin: 0;
+            }
+        }
+        
+    }
+
+    > .container {
+        > input {
+            width: 100%;
+            height: auto;
+
+            padding: 16px;
+            margin-bottom: 8px;
+
+            border: thin solid var(--ion-color-medium);
+            border-radius: 8px;
+
+            &:not(.invalid) {
+                &:focus-visible {
+                    outline-color: var(--ion-color-primary);
+                }
+            }
+
+            &.invalid {
+                border-color: var(--ion-color-danger);
+
+                &:focus-visible {
+                    outline-style: none;
+                }
+            }
+        }
+
+        > .error {
+            width: 100%;
+            height: auto;
+
+            margin-bottom: 12px;
+
+            color: var(--ion-color-danger);
+            font-size: 0.8em;
+        }
+    }
+
+    > .footer {
+        margin-top: auto;
+        margin-bottom: 16px;
+        
+        > ion-button {
+            margin-bottom: 12px;
+        }
+    }
+}

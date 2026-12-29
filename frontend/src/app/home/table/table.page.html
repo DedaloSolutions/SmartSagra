@@ -1,0 +1,154 @@
+<dedalo-bottom-slider [disabled]="table == undefined">
+  <!-- Contenuto principale -->
+  <div part="content">
+    <!-- Intestazione -->
+    <div id="header">
+      <!-- Tasto menu -->
+      <ion-menu-button *ngIf="user.data?.user?.role !== 'Administrator'" mode="md"></ion-menu-button>
+      
+      <!-- Tasto indietro -->
+      <ion-button *ngIf="user.data?.user?.role === 'Administrator'" color="dark" fill="clear" routerLink="/home/tables">
+        <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+      </ion-button>
+
+      <!-- Intestazione -->
+      <h3>{{ table?.name || '' }}</h3>
+
+      <!-- Tasto ordinazioni -->
+      <ion-button fill="clear" *ngIf="table != undefined" (click)="showOrders = !showOrders">
+        <ion-icon slot="icon-only" name="fast-food-outline"></ion-icon>
+      </ion-button>
+    </div>
+
+    <div
+      id="slots"
+      [class.center]="table == undefined"
+      [class.show-slot]="table != undefined && showOrders"
+    >
+      <!-- Messaggio di errore -->
+      <ng-container *ngIf="table == undefined">
+        <span>{{ language.get('Table not found') }}</span>
+      </ng-container>
+
+      <!-- Tavolo e ordinazioni -->
+      <ng-container *ngIf="table != undefined">
+        <!-- Tavolo -->
+        <div class="main">
+          <!-- Posti a sinistra -->
+          <div class="seats">
+            <ng-container *ngFor="let groupId of table.seats; let i = index">
+              <div
+                *ngIf="i % 2 === 0"
+                (click)="selectSeat(i)"
+                
+                class="seat"
+                [class.clickable]="edit"
+
+                [style.height]="'calc((var(--table-height) / ' + Math.ceil(table.seats.length / 2) + ') - var(--margin))'"
+                [style.backgroundColor]="getSeatColor(i)"
+                [style.borderColor]="getSeatColor(i)"
+              ></div>
+            </ng-container>
+          </div>
+
+          <!-- Tavolo -->
+          <div class="table"></div>
+
+          <!-- Posti a destra -->
+          <div class="seats">
+            <ng-container *ngFor="let groupId of table.seats; let i = index">
+              <div
+                *ngIf="i % 2 !== 0"
+                (click)="selectSeat(i)"
+
+                class="seat"
+                [class.clickable]="edit"
+
+                [style.height]="'calc((var(--table-height) / ' + Math.ceil(table.seats.length / 2) + ') - var(--margin))'"
+                [style.backgroundColor]="getSeatColor(i)"
+                [style.borderColor]="getSeatColor(i)"
+              ></div>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Ordini -->
+        <div class="slotted">
+          <div class="box">
+            <div class="header">
+              <h3>{{ language.get('Order ') }}</h3>
+            </div>
+
+            <div class="content" [class.message]="selectedGroup == undefined">
+              <ng-container *ngIf="selectedGroup != undefined">
+                <div class="row" *ngFor="let plate of plates">
+                  <div class="info">
+                    <h4>{{ plate.plate.name }}</h4>
+  
+                    <ion-button
+                      *ngIf="plate.info.status === 'new'"
+                      (click)="plate.info.status = 'sent'; saveOrder(plate.order);"
+                      [disabled]="!edit"
+  
+                      color="light"
+                      size="small"
+                      shape="round"
+                    >{{ language.get('Send to kitchen') }}</ion-button>
+  
+                    <ion-button
+                      *ngIf="plate.info.status === 'sent'"
+                      (click)="plate.info.status = 'delivered'; saveOrder(plate.order);"
+                      [disabled]="!edit"
+  
+                      color="light"
+                      size="small"
+                      shape="round"
+                    >{{ language.get('Delivered') }}</ion-button>
+                  </div>
+  
+                  <span>{{ language.get(plate.info.status === 'new' ? 'New' : (plate.info.status == 'sent' ? 'Sent to kitchen' : 'Delivered to the table')) }}</span>
+  
+                  <textarea
+                    [(ngModel)]="plate.info.notes"
+                    [autogrow]="true"
+                    [hide]="!edit"
+  
+                    [rows]="1"
+                    [readonly]="!edit"
+                    [placeholder]="language.get('Enter notes here') + '...'"
+                    [style.cursor]="edit ? 'default' : 'unset'"
+
+                    (blur)="saveOrder(plate.order);"
+                  ></textarea>
+                </div>
+              </ng-container>
+
+              <ng-container *ngIf="selectedGroup == undefined">
+                <span>{{ language.get('Select a group to continue') }}</span>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <div part="slider-header" swipe (previous)="changeGroup('previous')" (next)="changeGroup('next')">
+    <h3>{{ selectedGroup == undefined ? this.language.get('Groups') : selectedGroup.name }}</h3>
+    
+    <ion-button fill="clear" shape="round" (click)="edit = !edit;" (mouseup)="$event.stopPropagation();" (mousedown)="$event.stopPropagation();">
+      <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+    </ion-button>
+  </div>
+
+  <div part="slider-content">
+    <div class="group" [class.selected]="group.id === selectedGroup?.id" (click)="selectGroup(group)" [class.clickable]="!edit" *ngFor="let group of (table?.groups || [])">
+      <div class="color-box" [class.clickable]="edit" (click)="setGroupColor(group)" [style]="'background-color: ' + group.color + ';'"></div>
+      <input type="text" [(ngModel)]="group.name" [readonly]="!edit" (blur)="saveGroup(group)">
+
+      <ion-button fill="clear" color="dark" shape="round" (click)="$event.stopPropagation(); deleteGroup(group);">
+        <ion-icon slot="icon-only" name="close"></ion-icon>
+      </ion-button>
+    </div>
+  </div>
+</dedalo-bottom-slider>

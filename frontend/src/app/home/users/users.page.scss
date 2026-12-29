@@ -1,0 +1,203 @@
+:host {
+    > #header {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+
+        width: 100%;
+        height: 56px;
+
+        background-color: var(--ion-color-primary);
+        color: var(--ion-color-primary-contrast);
+
+        > h3 {
+            margin: 0 auto 0 0;
+
+            @media screen and (min-width: 1200px) {
+                margin-left: 12px;
+            }
+        }
+        
+        > ion-button {
+            --color: var(--ion-color-primary-contrast);
+        }
+    }
+
+    > #content {
+        display: flex;
+        align-items: center;
+        justify-content: space-evenly;
+        flex-direction: column;
+
+        width: 100%;
+        height: calc(100% - 56px);
+
+        overflow: hidden;
+
+        > .search-bar {
+            width: 80%;
+            max-width: 500px;
+            height: 36px;
+
+            margin-bottom: 16px;
+
+            > ion-searchbar {
+                --background: var(--ion-color-primary);
+                --color: var(--ion-color-primary-contrast);
+            }
+        }
+
+        > .box {
+            width: 80%;
+            max-width: 500px;
+            height: calc(85% - (36px + 16px));
+
+            padding: 12px;
+
+            background-color: var(--ion-color-primary);
+            color: var(--ion-color-primary-contrast);
+
+            border-radius: 12px;
+
+            overflow-y: auto;
+
+            > .row {
+                position: relative;
+
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+
+                width: calc(100% - (2 * 8px));
+                height: auto;
+
+                margin: 8px;
+                padding: 8px;
+
+                background-color: var(--ion-color-light);
+                color: var(--ion-color-light-contrast);
+
+                border-radius: 16px;
+
+                &:hover {
+                    background-color: var(--ion-color-light-shade);
+                }
+
+                &.empty {
+                    > .info {
+                        span {
+                            min-width: 30px;
+                        }
+                    }
+                }
+
+                
+                > .icons {
+                    position: absolute;
+                    top: 0;
+                    right: 0;
+
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-end;
+
+                    width: auto;
+                    height: calc(1.6em + (2 * 8px));
+
+                    padding: 8px;
+
+                    font-size: clamp(0.9em, 2vw, 1em);
+
+                    > span {
+                        margin-right: 6px;
+                        padding: 4px;
+                    
+                        background-color: rgba(var(--ion-color-primary-rgb), 0.6);
+                        color: var(--ion-color-primary-contrast);
+                    
+                        text-align: center;
+                        font-size: 0.8em;
+                        font-weight: bolder;
+                    
+                        border: 2px solid var(--ion-color-primary);
+                        border-radius: 6px;
+
+                        transition: background-color 0.2s ease-in-out;
+                        cursor: pointer;
+
+                        &:hover {
+                            background-color: var(--ion-color-primary);
+                        }
+                    }
+
+                    > ion-icon {
+                        font-size: 1.6em;
+                        cursor: pointer;
+
+                        transition: color 0.2s ease-in-out;
+
+                        &:hover {
+                            &.warning {
+                                color: var(--ion-color-warning);
+                            }
+
+                            &.danger {
+                                color: var(--ion-color-danger);
+                            }
+
+                            &.success {
+                                color: var(--ion-color-success);
+                            }
+                        }
+                    }
+                }
+
+                > dedalo-editable-image {
+                    --border-width: 0;
+
+                    margin-right: 4px;
+                    cursor: pointer;
+                }
+
+                > .info {
+                    width: auto;
+                    height: 100%;
+
+                    flex-grow: 1;
+
+                    > h3 {
+                        margin: 0 0 4px 0;
+                        font-size: clamp(1em, 4vw, 1.3em);
+                    }
+
+                    span {
+                        display: inline-block;
+                        padding: 4px;
+
+                        &.placeholder {
+                            color: var(--ion-color-medium);
+                        }
+
+                        &:focus-within {
+                            outline-color: var(--ion-color-primary);
+                        }
+                    }
+
+                    > span {
+                        font-size: clamp(0.7em, 3vw, 1em);
+                    }
+                }
+
+                @media only screen and (max-width: 600px) {
+                    > dedalo-editable-image {
+                        --radius: calc(50px + 1.6em);
+                    }
+    
+                    > .info {
+                        margin-top: 1.6em;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+<canvas
+  #palette
+  
+  width="250"
+  height="250"
+  
+  (mousedown)="onMouseDown('palette', $event)"
+  (mousemove)="onMouseMove('palette', $event)"
+></canvas>
+
+<canvas
+  #slider
+
+  width="50"
+  height="250"
+  
+  (mousedown)="onMouseDown('slider', $event)"
+  (mousemove)="onMouseMove('slider', $event)"
+></canvas>

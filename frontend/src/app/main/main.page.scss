@@ -1,0 +1,96 @@
+#wrapper {
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    > .form-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+
+        width: 40%;
+        height: 100%;
+
+        padding: 16px;
+
+        background-color: black;
+
+        > .form {         
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+            flex-direction: column;
+
+            width: 60vw;
+            height: 70%;
+
+            padding: 32px 32px 0 32px;
+            
+            background-color: rgba(255, 255, 255, 0.95);
+            color: black;
+
+            border-radius: 40px;
+
+            > .router-wrapper {
+                position: relative;
+                width: 100%;
+                height: 100%;
+            }
+        }
+    }
+
+    > img {
+        width: 60%;
+        height: 100%;
+    }
+}
+
+@media only screen and (max-width: 725px) {
+    #wrapper {
+        display: block;
+        
+        > .form-wrapper {
+            justify-content: center;
+            width: 100%;
+
+            padding: 0;
+            background-color: transparent;
+        }
+
+        > img {
+            position: absolute;
+            top: 0;
+            left: 0;
+
+            width: 100%;
+            height: 100%;
+
+            z-index: -1;
+        }
+    }
+}
+
+@media only screen and (max-width: 425px) {
+    #wrapper {
+        > .form-wrapper {
+            align-items: flex-end;
+
+            > .form {
+                width: 100%;
+                height: 60%;
+
+                border-bottom-left-radius: 0;
+                border-bottom-right-radius: 0;
+
+                background-color: white;
+            }
+        }
+
+        > img {
+            filter: blur(4px);
+        }
+    }
+}

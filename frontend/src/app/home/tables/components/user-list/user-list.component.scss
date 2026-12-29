@@ -1,0 +1,84 @@
+:host {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    overflow: hidden;
+
+    > #header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 100%;
+        height: 48px;
+
+        background-color: var(--ion-color-primary);
+        color: var(--ion-color-primary-contrast);
+
+        > ion-searchbar {
+            --background: var(--ion-color-light);
+            --color: var(--ion-color-light-contrast);
+        }
+    }
+
+    > #content {
+        width: 100%;
+        height: calc(100% - 48px);
+        max-height: 300px;
+
+        overflow-y: auto;
+
+        > .user {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+
+            margin: 4px 4px 8px 4px;
+            padding: 4px;
+
+            border: thin solid var(--ion-color-medium);
+            border-radius: 12px;
+
+            cursor: pointer;
+
+            &:not(.selected) {
+                &:hover {
+                    background-color: var(--ion-color-light);
+                }
+            }
+
+            &.selected {
+                background-color: rgba(var(--ion-color-primary-rgb), 0.6);
+
+                &:hover {
+                    background-color: rgba(var(--ion-color-primary-rgb), 0.8);
+                }
+            }
+            
+            > img {
+                --radius: 50px;
+
+                width: var(--radius);
+                height: var(--radius);
+
+                margin-right: 6px;
+
+                border-radius: 50%;
+            }
+
+            > h3 {
+                flex-grow: 1;
+
+                margin: 0;
+
+                font-size: 0.9em;
+
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis
+            }
+        }
+    }
+}

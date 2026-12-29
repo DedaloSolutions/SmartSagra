@@ -1,0 +1,20 @@
+<div id="label" #label>{{ name }}</div>
+
+<div id="content" [class.rotated]="rotated">
+    <!-- Posti a sinistra -->
+    <div class="seats">
+        <ng-container *ngFor="let selected of getSeats(); let i = index">
+            <div *ngIf="i%2 == 0" class="seat" [class.busy]="selected"></div>
+        </ng-container>
+    </div>
+
+    <!-- Tavolo -->
+    <div class="table"></div>
+
+    <!-- Posti a destra -->
+    <div class="seats">
+        <ng-container *ngFor="let selected of getSeats(); let i = index">
+            <div *ngIf="i%2 != 0" class="seat" [class.busy]="selected"></div>
+        </ng-container>
+    </div>
+</div>

@@ -1,0 +1,418 @@
+:host {
+    div {
+        &[part="content"] {
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+            flex-direction: column;
+
+            width: 100%;
+            height: 100%;
+
+            > #header {
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+
+                width: 100%;
+                height: 56px;
+
+                background-color: var(--ion-color-primary);
+                color: var(--ion-color-primary-contrast);
+
+                > h3 {
+                    margin: 0 auto 0 0;
+        
+                    @media screen and (min-width: 1200px) {
+                        margin-left: 12px;
+                    }
+                }
+
+                > ion-button {
+                    --color: var(--ion-color-primary-contrast);
+
+                    &:nth-child(1) {
+                        font-size: 1.2em;
+                    }
+                }
+            }
+
+            > #slots {
+                display: flex;
+                align-items: stretch;
+                justify-content: stretch;
+                flex-grow: 1;
+
+                padding-bottom: 48px;
+
+                background-color: var(--ion-color-light);
+                color: var(--ion-color-light-contrast);
+                
+                &.center {
+                    align-items: center;
+                    justify-content: center;
+
+                    > span {
+                        color: var(--ion-color-medium);
+                        font-size: 1.2em;
+                    }
+                }
+
+                > .main {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+
+                    min-width: 100%;
+                    height: 100%;
+
+                    transition: transform 0.5s ease-in-out;
+
+                    --table-width: 128px;
+                    --table-height: 70vh;
+                    --margin: 12px;
+
+                    > .seats {
+                        width: auto;
+                        height: var(--table-height);
+
+                        > .seat {
+                            max-width: calc(var(--table-width) / 2);
+                            aspect-ratio: 3/4;
+
+                            margin-bottom: var(--margin);
+
+                            background-color: var(--ion-color-light-shade);
+                            color: var(--ion-color-light-contrast);
+
+                            border: thin solid var(--ion-color-primary);
+
+                            &.clickable {
+                                cursor: pointer;
+                            }
+
+                            &:nth-child(1) {
+                                margin-top: calc(var(--margin) / 2);
+                            }
+                        }
+                    }
+
+                    > .table {
+                        width: var(--table-width);
+                        height: var(--table-height);
+
+                        margin: 0 12px;
+
+                        background-color: var(--ion-color-light-shade);
+                        color: var(--ion-color-light-contrast);
+
+                        border: thin solid var(--ion-color-primary);
+                    }
+                }
+
+                > .slotted {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+
+                    min-width: 100%;
+                    height: 100%;
+
+                    transition: transform 0.5s ease-in-out;
+
+                    > .box {
+                        display: flex;
+                        align-items: stretch;
+                        justify-content: stretch;
+                        flex-direction: column;
+
+                        max-width: calc(100% - 24px);
+                        height: 90%;
+                        aspect-ratio: 6/8;
+                        
+                        background-color: var(--ion-color-light);
+                        color: var(--ion-color-light-contrast);
+
+                        border: medium solid var(--ion-color-primary);
+                        border-radius: 48px;
+
+                        overflow: hidden;
+
+                        > .header {
+                            display: flex;
+                            align-items: center;
+                            justify-content: flex-start;
+
+                            width: 100%;
+                            min-height: 48px;
+
+                            padding: 0 24px;
+
+                            background-color: var(--ion-color-primary);
+                            color: var(--ion-color-primary-contrast);
+
+                            > h3 {
+                                margin: 0;
+                            }
+                        }
+
+                        > .content {
+                            width: 100%;
+                            height: auto;
+
+                            padding-bottom: 12px;
+                            flex-grow: 1;
+
+                            overflow-y: auto;
+
+                            &.message {
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+
+                                > span {
+                                    color: var(--ion-color-medium);
+                                    font-size: 1.2em;
+                                }
+                            }
+
+                            > .row {
+                                width: calc(100% - (2 * 12px));
+                                height: auto;
+
+                                margin: 8px 12px;
+                                padding: 8px 8px 4px 8px;
+
+                                background-color: rgba(var(--ion-color-primary-rgb), 0.8);
+                                color: var(--ion-color-primary-contrast);
+
+                                border-radius: 16px;
+
+                                > .info {
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: flex-start;
+
+                                    width: 100%;
+                                    height: 36px;
+
+                                    > h4 {
+                                        margin: 0 auto 0 0;
+                                    }
+                                }
+
+                                > span {
+                                    display: block;
+
+                                    width: 100%;
+                                    height: auto;
+
+                                    margin: -2px 0 4px 0;
+                                    font-size: 0.9em;
+                                }
+
+                                > textarea {
+                                    width: 100%;
+                                    height: auto;
+                                    
+                                    padding: 6px;
+
+                                    background-color: transparent;
+                                    color: var(--ion-color-primary-contrast);
+                                    font-size: 0.9em;
+
+                                    border-radius: 8px;
+                                    border-color: var(--ion-color-light);
+                                    resize: none;
+
+                                    &:focus-visible {
+                                        outline-color: var(--ion-color-light);
+                                    }
+
+                                    &:read-only {
+                                        padding: 0;
+                                        margin-bottom: -12px;
+
+                                        border-style: none;
+
+                                        &:focus-visible {
+                                            outline-style: none;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+        }
+        
+        &[part="slider-header"] {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            
+            width: 100%;
+            max-width: min(100%, 500px);
+            height: 48px;
+    
+            background-color: var(--ion-color-primary);
+            color: var(--ion-color-primary-contrast);
+    
+            padding: 12px 12px 12px 12px;
+
+            border-radius: 32px 32px 0 0;
+
+            cursor: pointer;
+
+            > h3 {
+                margin: 0;
+            }
+
+            > ion-button {
+                color: var(--ion-color-primary-contrast);
+            }
+        }
+    
+        &[part="slider-content"] {
+            width: 100%;
+            max-width: min(100%, 500px);
+            height: 40vh;
+    
+            background-color: var(--ion-color-light);
+            color: var(--ion-color-light-contrast);
+
+            > .group {
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+
+                width: calc(100% - (2 * 12px));
+                height: auto;
+
+                margin: 12px;
+                padding: 8px;
+
+                border: thin solid var(--ion-color-primary);
+                border-radius: 16px;
+
+                &.clickable {
+                    cursor: pointer;
+                }
+
+                &.selected {
+                    background-color: rgba(var(--ion-color-primary-rgb), 0.7);
+
+                    > input {
+                        &:focus-visible {
+                            outline-style: none;
+                        }
+    
+                        &:not(:read-only) {
+                            border-color: var(--ion-color-light);
+
+                            &:focus-visible {
+                                outline-color: var(--ion-color-light);
+                            }
+                        }
+                    }
+                }
+
+                > .color-box {
+                    width: 24px;
+                    aspect-ratio: 1;
+
+                    margin-right: 8px;
+
+                    border-radius: 50%;
+
+                    cursor: default;
+                    
+                    &.clickable {
+                        cursor: pointer;
+                    }
+                }
+
+                > input {
+                    width: 100%;
+                    padding: 4px 8px;
+
+                    background-color: transparent;
+                    color: var(--ion-color-primary-contrast);
+
+                    border-style: none;
+                    border-radius: 8px;
+
+                    cursor: pointer;
+
+                    &:focus-visible {
+                        outline-style: none;
+                    }
+
+                    &:not(:read-only) {
+                        border: thin solid var(--ion-color-primary);
+                        cursor: text;
+
+                        &:focus-visible {
+                            outline: var(--ion-color-primary-shade) auto 1px
+                        }
+                    }
+                }
+            }
+
+            > .divider {
+
+                border-bottom: thin solid rgba(var(--ion-color-medium-rgb), 0.4);
+            }
+        }
+    }
+}
+
+@media only screen and (max-width: 900px) {
+    :host {
+        div {
+            &[part="content"] {
+                > #slots {
+                    &.show-slot {
+                        > .main {
+                            transform: translateX(-100%);
+                        }
+    
+                        > .slotted {
+                            transform: translateX(-100%);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@media only screen and (min-width: 900px) {
+    :host {
+        div {
+            &[part="content"] {
+                > #header {
+                    > ion-button {
+                        &:nth-child(3) {
+                            display: none;
+                        }
+                    }
+                }
+
+                > #slots {
+                    > .main {
+                        min-width: 40%;
+                        transition: none;
+                    }
+                
+                    > .slotted {
+                        min-width: 60%;
+                        transition: none;
+                    }
+                }
+            }
+        }
+    }
+}

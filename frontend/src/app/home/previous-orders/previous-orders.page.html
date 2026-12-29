@@ -1,0 +1,38 @@
+<div id="wrapper">
+  <div id="header">
+    <!-- Tasto indietro -->
+    <ion-button color="dark" fill="clear" routerLink="..">
+      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+    </ion-button>
+  
+    <!-- Intestazione -->
+    <h3>{{ language.get('Previous orders') }}</h3>
+  </div>
+  
+  <div id="content">
+    <div class="orders" [class.center]="orders.length === 0">
+      <!-- Ordini precedenti -->
+      <ng-container *ngFor="let order of orders">
+        <div class="order" routerLink="../shopping-cart" [queryParams]="{ orderId: order.id }">
+          <h3>{{ language.get('Order of') }} {{ order.createdAt | date: 'EEEE dd MMMM, y' }}</h3>
+  
+          <div class="plates">
+            <ng-container *ngFor="let plate of data.plates">
+              <div class="plate" *ngIf="(plate.id | getPlate: order.plates) != undefined">
+                <img [src]="plate.id | getPlateImage | async">
+                <div class="badge" *ngIf="order.id !== 0">{{ (plate.id | getPlate: order.plates).amount }}</div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+      </ng-container>
+
+      <!-- Messaggio -->
+      <div class="message" *ngIf="orders.length === 0">
+        {{ language.get('No orders found') }}
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,61 @@
+<div id="header">
+  <!-- Tasto indietro -->
+  <ion-button fill="clear" (click)="modalCtrl.dismiss()">
+    <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+  </ion-button>
+
+  <!-- Intestazione -->
+  <h3>{{ language.get('Add order') }}</h3>
+</div>
+
+<div id="content">
+  <div class="info">
+    <p>
+      {{ language.get('Below you will find an') }} 
+      <b>{{ language.get('input field') }}</b> 
+      {{ language.get('where you can enter the') }} 
+      <b>{{ language.get('order identification code') }}</b>. 
+      {{ language.get('This code is located on the') }} 
+      <b>{{ language.get('back of the customer\'s receipt') }}</b>.
+    </p>
+    
+    <p>
+      {{ language.get('If you have multiple receipts, you can enter them all:') }} 
+      <b>{{ language.get('after') }}</b> 
+      {{ language.get('filling out') }} 
+      <b>{{ language.get('the first field') }}</b>, 
+      <b>{{ language.get('a new field will appear') }}</b> 
+      {{ language.get('automatically to enter another code.') }} 
+      {{ language.get('Continue entering codes until you have added all your receipts.') }}
+    </p>
+  </div>
+  
+  <div class="inputs">
+    <div class="input" [class.invalid]="order.status === 'invalid'" *ngFor="let order of orders">
+      <!-- Label -->
+      <span class="label">{{ language.get('Order number') }}</span>
+
+      <!-- Input -->
+      <input
+        type="number"
+        [(ngModel)]="order.id"
+        
+        [dabounce]="500"
+        (debounced)="check(order)"
+        
+        (input)="createNewLine()"
+      >
+
+      <!-- Icona di stato -->
+      <div class="status" *ngIf="order.status !== 'waiting'">
+        <ion-icon *ngIf="order.status === 'invalid'" name="close" color="danger"></ion-icon>
+        <ion-icon *ngIf="order.status === 'valid'" name="checkmark" color="success"></ion-icon>
+        <ion-spinner *ngIf="order.status === 'checking'" name="crescent"></ion-spinner>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="footer">
+  <ion-button color="primary" [disabled]="!valid" (click)="submit()">{{ language.get('Add') }}</ion-button>
+</div>

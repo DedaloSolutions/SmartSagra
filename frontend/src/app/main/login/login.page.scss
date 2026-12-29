@@ -1,0 +1,72 @@
+:host {
+    display: flex;
+
+    > .container {
+        > input {
+            width: 100%;
+            height: auto;
+
+            padding: 16px;
+            margin-bottom: 8px;
+
+            border: thin solid var(--ion-color-medium);
+            border-radius: 8px;
+
+            &:not(.invalid) {
+                &:focus-visible {
+                    outline-color: var(--ion-color-primary);
+                }
+            }
+
+            &.invalid {
+                border-color: var(--ion-color-danger);
+
+                &:focus-visible {
+                    outline-style: none;
+                }
+            }
+        }
+
+        > .error {
+            width: 100%;
+            height: auto;
+
+            margin-bottom: 12px;
+
+            color: var(--ion-color-danger);
+            font-size: 0.8em;
+        }
+
+        > .wrapper-forgot-pwd {
+            width: 100%;
+
+            margin-top: 4px;
+            margin-bottom: 24px;
+
+            font-size: 0.8em;
+            text-align: end;
+
+            > a {
+                color: black;
+            }
+        }
+    }
+
+    > .footer {
+        margin-top: auto;
+        margin-bottom: 16px;
+        
+        text-align: center;
+        font-size: 0.8em;
+
+        > ion-button {
+            margin-bottom: 12px;
+        }
+
+        > span {
+            a {
+                color: black;
+            } 
+        }
+    }
+}

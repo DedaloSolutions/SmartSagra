@@ -1,0 +1,83 @@
+<div id="wrapper">
+  <div id="header">
+    <!-- Tasto indietro -->
+    <ion-button color="dark" fill="clear" [routerLink]="user.homePage">
+      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+    </ion-button>
+
+    <!-- Intestazione -->
+    <h3>Profilo</h3>
+  </div>
+
+  <!-- Avatar -->
+  <div id="avatar">
+    <dedalo-editable-image class="round" [edit]="edit" [(url)]="data.pictureUrl"/>
+  </div>
+
+  <!-- Form -->
+  <div id="form">
+    <!-- Intestazione -->
+    <div class="header">
+      <h3>Dati personali</h3>
+
+      <!-- Tasto modifica -->
+      <ion-buttons slot="end">
+        <ion-button fill="clear" (click)="toggleEdit()">
+          <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    </div>
+
+    <!-- Inputs -->
+    <div class="content">
+      <!-- Nome -->
+      <input
+        type="text"
+        [placeholder]="language.get('Name')"
+
+        [class.invalid]="errors.name != undefined"
+        [disabled]="!edit"
+
+        [(ngModel)]="data.name"
+        (blur)="validate('name')"
+        (keydown)="onKeyDown($event)"
+      >
+      <div *ngIf="errors.name != undefined" class="error">{{ errors.name }}</div>
+
+      <!-- Cognome -->
+      <input
+        type="text"
+        [placeholder]="language.get('Surname')"
+
+        [class.invalid]="errors.surname != undefined"
+        [disabled]="!edit"
+        
+        [(ngModel)]="data.surname"
+        (blur)="validate('surname')"
+        (keydown)="onKeyDown($event)"
+      >
+      <div *ngIf="errors.surname != undefined" class="error">{{ errors.surname }}</div>
+      
+      <!-- Email -->
+      <input
+        type="text"
+        [placeholder]="language.get('Email')"
+
+        [class.invalid]="errors.email != undefined"
+        [disabled]="!edit"
+        
+        [(ngModel)]="data.email"
+        (blur)="validate('email')"
+        (keydown)="onKeyDown($event)"
+      >
+      <div *ngIf="errors.email != undefined" class="error">{{ errors.email }}</div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer" *ngIf="edit">
+      <ion-button color="primary" fill="solid" expand="block" (click)="submit()">
+        Salva
+      </ion-button>
+    </div>
+  </div>
+</div>

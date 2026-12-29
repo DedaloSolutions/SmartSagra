@@ -1,0 +1,78 @@
+<ion-split-pane contentId="main-content" when="xl">
+    <ion-menu contentId="main-content" type="overlay">
+        <div class="wrapper">
+            <!-- Header -->
+            <div class="header">
+                <!-- Avatar -->
+                <div class="avatar">
+                    <dedalo-user-avatar [profileId]="user.data?.user?.id || null"/>
+                </div>
+
+                <!-- Info -->
+                <div class="info">
+                    <h3>{{ user.data?.user?.name }} {{ user.data?.user?.surname }}</h3>
+                    <span routerLink="profile">{{ language.get('Edit profile') }}</span>
+                </div>
+            </div>
+
+            <!-- Opzioni -->
+            <div class="options">
+                <!-- Ordini e ordini precedenti -->
+                <ng-container *ngIf="user.data?.user?.role === 'User'">
+                    <!-- Ordina -->
+                    <div class="option" routerLink="/home">
+                        <ion-icon name="fast-food-outline"></ion-icon>
+                        <span>{{ language.get('Order') }}</span>
+                    </div>
+
+                    <!-- Ordini precedenti -->
+                    <div class="option" routerLink="/home/previous-orders">
+                        <ion-icon name="refresh-outline"></ion-icon>
+                        <span>{{ language.get('Previous orders') }}</span>
+                    </div>
+                </ng-container>
+
+                <!-- Gestione utenti -->
+                <div *ngIf="user.data?.user?.role === 'Administrator'" class="option" routerLink="/home/users">
+                    <ion-icon name="people-outline"></ion-icon>
+                    <span>{{ language.get('Manage users') }}</span>
+                </div>
+
+                <!-- Cassa -->
+                <div *ngIf="['Cashier', 'Administrator'].includes(user.data?.user?.role || 'User')" class="option" routerLink="/home/cash-register">
+                    <ion-icon name="cash-outline"></ion-icon>
+                    <span>{{ language.get('Cash register') }}</span>
+                </div>
+
+                <!-- Gestione Tavoli -->
+                <div *ngIf="['Receptionist', 'Administrator'].includes(user.data?.user?.role || 'User')" class="option" routerLink="/home/tables">
+                    <ion-icon name="star-outline"></ion-icon>
+                    <span>{{ language.get('Manage tables') }}</span>
+                </div>
+
+                <ng-container *ngIf="user.data?.user?.role === 'Waiter'">
+                    <!-- Tavolo Singolo -->
+                    <div class="option" *ngFor="let table of data.tables" [routerLink]="'/home/table/' + table.id">
+                        <ion-icon name="star-outline"></ion-icon>
+                        <span>{{ table.name }}</span>
+                    </div>
+                </ng-container>
+                
+
+                <!-- Cambia password -->
+                <div class="option last">
+                    <ion-icon name="key-outline"></ion-icon>
+                    <span>{{ language.get('Change password') }}</span>
+                </div>
+
+                <!-- Logout -->
+                <div class="option" (click)="user.logout()">
+                    <ion-icon name="log-out-outline"></ion-icon>
+                    <span>{{ language.get('Logout') }}</span>
+                </div>
+            </div>
+        </div>
+    </ion-menu>
+    
+    <ion-router-outlet id="main-content"></ion-router-outlet>
+</ion-split-pane>
