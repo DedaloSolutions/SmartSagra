@@ -12,10 +12,11 @@ const options: DataSourceOptions = {
     username: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    synchronize: (process.env.ENVIRONMENT === 'development'),
+    synchronize: false,
+    migrationsRun: true,
     logging: false,
     entities: ['src/models/*.model.js', 'src/models/*.model.ts'],
-    migrations: [],
+    migrations: [path.join(__dirname, '..', 'migrations', '*.{js,ts}')],
     subscribers: [],
 }
 

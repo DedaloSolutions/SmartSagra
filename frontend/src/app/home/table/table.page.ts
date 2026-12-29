@@ -239,7 +239,7 @@ export class TablePage {
       // Per ogni piatto
       for(const plateAmount of order.plates) {
         // Estrapolo il piatto
-        const plate = this.data.plates.find(({ id }) => plateAmount.id === id)!;
+        const plate = this.data.getOrderedPlate(plateAmount);
 
         // Per ogni istanza
         for(const info of plateAmount.info)

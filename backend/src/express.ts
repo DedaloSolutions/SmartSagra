@@ -3,17 +3,21 @@ import RestException from './common/RestException';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import Log from './common/Log';
+import { isOriginAllowed } from './common/cors';
 
 // Inizializzo il server express
 const app = express();
 
 app.disable('x-powered-by');
+
+// Numero di proxy davanti al server, necessario per riconoscere l'ip dei client
+app.set('trust proxy', Number.parseInt(process.env.TRUST_PROXY || '0'));
+
 app.use(bodyParser.json());
 app.use(cors({
-    allowedHeaders: '*',
-    exposedHeaders: '*',
-    origin: '*',
-    methods: '*' 
+    allowedHeaders: ['Authorization', 'Content-Type', 'uuid'],
+    origin: (origin, callback) => callback(null, isOriginAllowed(origin)),
+    methods: ['GET', 'POST', 'PATCH', 'DELETE']
 }));
 
 

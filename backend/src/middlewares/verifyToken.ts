@@ -2,7 +2,7 @@ import { RequestHandler } from "express";
 import RestException from "../common/RestException";
 
 import { Session } from "../models";
-import { IsNull, LessThan } from "typeorm";
+import { IsNull, MoreThan } from "typeorm";
 import { getTransaction } from "../common/Transaction";
 
 import jwt from 'jsonwebtoken';
@@ -92,13 +92,13 @@ export default (type?: 'refreshToken' | 'accessToken', needValidToken: boolean =
                 where: {
                     ...(sessionId === null) ? {} : { id: sessionId },
                     ...(sessionToken === null) ? {} : { token: sessionToken },
-                    lastUsedAt: LessThan(new Date(new Date().getTime() + sessionDuration)),
+                    lastUsedAt: MoreThan(new Date(new Date().getTime() - sessionDuration)),
                     logoutAt: IsNull()
                 }
             });
 
-            // Controllo di aver trovato una sessione
-            if(session == undefined) {
+            // Controllo di aver trovato una sessione e che l'utente non sia stato eliminato
+            if(session == undefined || session.user == undefined) {
                 // Se è necessaria l'autenticazione, sollevo l'eccezione
                 if(needValidToken)
                     throw new RestException('Invalid token', undefined, 401);
@@ -110,13 +110,13 @@ export default (type?: 'refreshToken' | 'accessToken', needValidToken: boolean =
                 return;
             }
             
-            // Verifico l'autenticazione a due fattori e aggiorno la sessione
+            // Aggiorno la sessione
             const transaction = await getTransaction();
 
             try {
                 // Aggiorno la sessione
                 session.lastUsedAt = new Date();
-                transaction.manager.save(session);
+                await transaction.manager.save(session);
 
                 // Confermo le modifiche al database
                 await transaction.commit();

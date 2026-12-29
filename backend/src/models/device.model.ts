@@ -25,7 +25,7 @@ export default class Device extends BaseEntity {
 
                 if(transaction == undefined)
                     // Salvo il dispositivo
-                    device.save();
+                    await device.save();
                 else
                     // Salvo il dispositivo usando la transaction
                     await transaction.manager.save(device);

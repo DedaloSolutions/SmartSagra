@@ -1,6 +1,8 @@
 import { BaseEntity, Column, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import Category from "./category.model";
 
+import decimalTransformer from "../common/decimalTransformer";
+
 @Entity()
 export default class Plate extends BaseEntity {
     @PrimaryGeneratedColumn()
@@ -9,7 +11,7 @@ export default class Plate extends BaseEntity {
     @Column()
     name: string;
 
-    @Column({ type: 'float' })
+    @Column({ type: 'decimal', precision: 10, scale: 2, transformer: decimalTransformer })
     price: number;
 
     @DeleteDateColumn()

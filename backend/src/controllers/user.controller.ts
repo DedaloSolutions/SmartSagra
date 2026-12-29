@@ -86,6 +86,7 @@ export default class UserController {
             session.ip = req.ip || 'Unknown';
             session.user = user;
             session.device = device;
+            session.lastUsedAt = new Date();
  
             while(true) {
                 try {

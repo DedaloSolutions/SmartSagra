@@ -123,6 +123,12 @@ export default class OrderController {
                     plate.plateId = plateId;
                     plate.amount = amount;
                     plate.info = info;
+
+                    // Conservo nome e prezzo attuali
+                    const { name, price } = platesFromDatabase.find(({ id }) => id === plateId)!;
+                    plate.name = name;
+                    plate.price = price;
+
                     return plate;
                 }
             );
@@ -231,10 +237,14 @@ export default class OrderController {
 
                     // Controllo che ogni id corrisponda ad un piatto esistente
                     const platesFromDatabase = (plates.length === 0) ? [] : await Plate.find({
+                        withDeleted: true,
                         where: plates.map(({ id }) => ({ id }))
-                    })
+                    });
 
-                    if(platesFromDatabase.length !== plates.length)
+                    // I piatti eliminati sono validi solo se facevano già parte dell'ordine
+                    const removed = platesFromDatabase.some(({ id, deletedAt }) => deletedAt != null && !order.plates.some(({ plateId }) => plateId === id));
+
+                    if(platesFromDatabase.length !== plates.length || removed)
                         throw new RestException('Invalid plates', undefined, 400);
 
                     // Visto che devo aggiornare più entità, inizializzo una transaction
@@ -252,7 +262,11 @@ export default class OrderController {
                             await transaction.manager.save(existingPlate);
                         } else {
                             // Altrimenti creo una nuova entità
+                            const { name, price } = platesFromDatabase.find(({ id }) => id === plate.id)!;
+
                             const newPlate = PlateAmount.create({
+                                name,
+                                price,
                                 amount: plate.amount,
                                 info: plate.info,
                                 plateId: plate.id,
@@ -289,7 +303,7 @@ export default class OrderController {
                 }
 
                 // Sollevo l'evento per l'ordine aggiornato
-                emit({ ids: { include: [ ...order.group.table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'order:edit', order);
+                emit({ ids: { include: [ ...(order.group?.table?.users || []).map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'order:edit', order);
             
                 // Restituisco l'ordine
                 res.json(order);

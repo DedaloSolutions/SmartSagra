@@ -25,6 +25,9 @@ import Log from './src/common/Log';
 // Importo la funzione che inserisce i dati iniziali
 import seed from './src/common/seed';
 
+// Importo gli indirizzi consentiti
+import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
+
 
 
 (async () => {
@@ -39,6 +42,9 @@ import seed from './src/common/seed';
     for(const key of fields)
         if(process.env[key] == undefined)
             throw new Error('Missing ' + key + ' variable configuration');
+
+    if(process.env.ACCESS_TOKEN_PRIVATE_KEY!.length < 32)
+        throw new Error('The ACCESS_TOKEN_PRIVATE_KEY variable configuration must contain at least 32 characters');
 
     for(const key of ['DB_PORT', 'EMAIL_PORT', 'FARSIAD_ID', 'PASSWORD_DURATION', 'OTP_SESSION_DURATION', 'SESSION_TIMEOUT_DURATION']) {
         const portStr: string | undefined = process.env[key];
@@ -75,6 +81,9 @@ import seed from './src/common/seed';
         // Inserisco di default l'ambiente di produzione
         process.env.ENVIRONMENT = 'production';
 
+    if(getAllowedOrigins().length === 0)
+        Log.warn('Nessun indirizzo consentito: imposta CORS_ORIGINS per usare l\'app da un browser', 'HTTP');
+
 
     
     // Inizializzo la connessione al database
@@ -110,11 +119,10 @@ import seed from './src/common/seed';
     // Avvio il server websocket
     io.listen(httpServer, {
         cors: {
-            allowedHeaders: '*',
-            exposedHeaders: '*',
-            origin: '*',
-            methods: '*' 
-        }
+            origin: getAllowedOrigins()
+        },
+        // Il controllo CORS dei browser non si applica ai websocket, quindi verifico l'origine
+        allowRequest: (req, callback) => callback(null, isOriginAllowed(req.headers.origin))
     });
 
     Log.log(`Server WS avviato`, 'WS');

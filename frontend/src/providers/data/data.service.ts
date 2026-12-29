@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Group, Order, Plate, Table } from 'src/models';
+import { Group, Order, Plate, PlateAmount, Table } from 'src/models';
 import { UserService } from '../user/user.service';
 
 @Injectable({
@@ -66,6 +66,21 @@ export class DataService {
   }
 
 
+  /**
+   * Ottiene il piatto di un ordine. Per gli ordini già inviati usa nome e prezzo salvati, anche se il piatto è stato eliminato
+   */
+  getOrderedPlate({ id, name, price }: PlateAmount): Plate {
+    const plate = this.plates.find((plate) => plate.id === id);
+
+    return {
+      id,
+      name: name ?? plate?.name ?? '',
+      price: price ?? plate?.price ?? 0,
+      categoryId: plate?.categoryId ?? 0
+    };
+  }
+
+
   private onPlateAdd = (plate: Plate) => {
     // Aggiungo il piatto all'array
     this.plates.push(plate);
@@ -111,6 +126,12 @@ export class DataService {
   }
 
   private onPlateDelete = (plateId: number) => {
+    // Rimuovo il piatto dall'ordine in corso, perché non è più ordinabile
+    const orderIndex = this.currentOrder.plates.findIndex(({ id }) => id === plateId);
+
+    if(orderIndex !== -1)
+      this.currentOrder.plates.splice(orderIndex, 1);
+
     // Cerco il piatto nell'array
     const index = this.plates.findIndex(({ id }) => id === plateId);
 

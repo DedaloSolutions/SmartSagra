@@ -33,6 +33,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
     this.user.socket?.on('category:add', this.onCategoryAdd);
     this.user.socket?.on('category:edit', this.onCategoryEdit);
     this.user.socket?.on('category:delete', this.onCategoryDelete);
+    this.user.socket?.on('plate:delete', this.onPlateDelete);
   }
 
   ngOnDestroy(): void {
@@ -40,8 +41,14 @@ export class CashRegisterPage implements OnInit, OnDestroy {
     this.user.socket?.off('category:add', this.onCategoryAdd);
     this.user.socket?.off('category:edit', this.onCategoryEdit);
     this.user.socket?.off('category:delete', this.onCategoryDelete);
+    this.user.socket?.off('plate:delete', this.onPlateDelete);
   }
   
+
+  private onPlateDelete = (plateId: number) => {
+    // Rimuovo il piatto dall'ordine in corso, perché non è più ordinabile
+    this.order.plates = this.order.plates.filter(({ id }) => id !== plateId);
+  }
 
   private onCategoryAdd = (category: Category) => {
     // Aggiungo la categoria all'array
@@ -143,7 +150,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
 
     return this.order.plates.reduce(
       (acc, plate) => {
-        const price = this.data.plates.find(({ id }) => plate.id === id)!.price;
+        const { price } = this.data.getOrderedPlate(plate);
 
         acc += price * plate.amount;
         return acc;

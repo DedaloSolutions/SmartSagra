@@ -224,6 +224,24 @@ export class UserService {
 
   
   /**
+   * Rimuove i dati di una sessione scaduta e reindirizza l'utente alla pagina di login
+   */
+  private async onSessionExpired(): Promise<void> {
+    // Più richieste possono fallire insieme: eseguo le operazioni una volta sola
+    if(this.data == undefined)
+      return;
+
+    delete this.data;
+    await new Setting('refreshToken', null).set();
+
+    UserAvatarComponent.clearCache();
+    await this.postLogout();
+    this.disconnectWebsocket();
+
+    await this.router.navigateByUrl('/login');
+  }
+
+  /**
    * Effettua la connessione con il websocket
    */
   public connectWebsocket(): void {
@@ -371,7 +389,16 @@ export class UserService {
             // E tra le opzioni non è esplicitamente indicato di non riprovare
             if((exception instanceof HttpErrorResponse && exception.error?.message === 'Invalid token') && options.retryWhenUnauthorized !== false) {
               // Ottengo un nuovo access token
-              const response: { accessToken: string } | null = (this.data === undefined) ? null : await this.api('POST', 'user/accessToken', { headers: { Authorization: 'Bearer ' + this.data!.refreshToken }, reject: false, retryWhenUnauthorized: false });
+              let response: { accessToken: string } | null = null;
+
+              try {
+                if(this.data !== undefined)
+                  response = await this.api('POST', 'user/accessToken', { headers: { Authorization: 'Bearer ' + this.data.refreshToken }, retryWhenUnauthorized: false });
+              } catch (exception) {
+                // Se anche la sessione è scaduta, riporto l'utente al login
+                if(exception instanceof RestException && exception.status === 401)
+                  await this.onSessionExpired();
+              }
               
               if(response === null) {
                 reject(new RestException(401, 'Invalid access token'));

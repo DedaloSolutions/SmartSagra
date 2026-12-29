@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
-import { Order, PlateAmount } from 'src/models';
+import { Order, Plate, PlateAmount } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
@@ -147,13 +147,24 @@ export class ShoppingCartPage implements OnInit {
     plate.info.push({ status: 'new', notes: '' });
   }
 
+  /**
+   * Piatti contenuti nell'ordine
+   */
+  get plates(): Plate[] {
+    return (this.order?.plates || []).map((plate) => this.data.getOrderedPlate(plate));
+  }
+
+  trackById(_: number, { id }: { id: number }) {
+    return id;
+  }
+
   get total() {
     if(this.order == undefined)
       return 0;
 
     return this.order.plates.reduce(
       (acc, plate) => {
-        const price = this.data.plates.find(({ id }) => plate.id === id)!.price;
+        const { price } = this.data.getOrderedPlate(plate);
 
         acc += price * plate.amount;
         return acc;

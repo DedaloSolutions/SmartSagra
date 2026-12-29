@@ -2,9 +2,11 @@ import { Router } from "express";
 import { UserController } from "../controllers";
 import { parseMultipart, verifyRole, verifyToken } from "../middlewares";
 
+import { loginAccountLimit, loginIpLimit, recoverLimit } from '../middlewares/rateLimit';
+
 const router = Router();
 
-router.post('/login', UserController.login);
+router.post('/login', loginIpLimit, loginAccountLimit, UserController.login);
 router.post('/accessToken', verifyToken('refreshToken'), UserController.accessToken);
 router.post('/logout', verifyToken('refreshToken'), UserController.logout);
 
@@ -25,9 +27,9 @@ router.patch('/', parseMultipart, verifyToken('accessToken'), UserController.upd
 router.patch('/:id/password', verifyToken('accessToken'), verifyRole('Administrator'), UserController.updatePassword);
 router.patch('/password', verifyToken('accessToken'), UserController.updatePassword);
 
-router.post('/check-recover', UserController.checkRecover);
-router.post('/recover-password', UserController.recoverPassword);
-router.post('/reset-password', UserController.resetPassword);
+router.post('/check-recover', recoverLimit, UserController.checkRecover);
+router.post('/recover-password', recoverLimit, UserController.recoverPassword);
+router.post('/reset-password', recoverLimit, UserController.resetPassword);
 
 router.delete('/:id', verifyToken('accessToken'), verifyRole('Administrator'), UserController.delete);
 

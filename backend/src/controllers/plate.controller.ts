@@ -135,7 +135,7 @@ export default class PlateController {
             if(priceStr == undefined)
                 throw new RestException('Missing price', undefined, 400);
 
-            const price = Number.parseInt(priceStr);
+            const price = Number.parseFloat(priceStr);
 
             if(Number.isNaN(price) || price < 0)
                 throw new RestException('Invalid price', undefined, 400);
@@ -185,7 +185,7 @@ export default class PlateController {
                 }
 
                 // Confermo le modifiche al database
-                transaction.commit();
+                await transaction.commit();
 
                 // Sollevo l'evento per l'aggiunta del piatto
                 emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Administrator'] } }, 'plate:add', plate);
@@ -194,7 +194,7 @@ export default class PlateController {
                 res.json(plate);
             } catch (exception) {
                 // Annullo le modifiche al database
-                transaction.rollback();
+                await transaction.rollback();
 
                 // Rimbalzo l'eccezione
                 throw exception;
@@ -232,7 +232,7 @@ export default class PlateController {
                 throw new RestException('Plate not found', undefined, 404);
     
             // Estrapolo il body
-            const { name, price, picture, categoryId: categoryIdStr } = req.body as { name?: string, price?: number, picture?: File | '', categoryId?: string };
+            const { name, price: priceStr, picture, categoryId: categoryIdStr } = req.body as { name?: string, price?: string, picture?: File | '', categoryId?: string };
     
             // Valido e aggiorno il nome
             if(name != undefined) {
@@ -243,7 +243,9 @@ export default class PlateController {
             }
     
             // Valido e aggiorno il prezzo
-            if(price != undefined) {
+            if(priceStr != undefined) {
+                const price = Number.parseFloat(priceStr);
+
                 if(Number.isNaN(price) || price < 0)
                     throw new RestException('Invalid price', undefined, 400);
 
