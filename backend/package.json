@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "dev": "nodemon --watch index.ts --watch src --ext ts --exec ts-node index.ts",
+    "start": "cd dist && node --env-file=../.env index.js",
     "build": "tsc",
     "postbuild": "cp -R ./src/channels/Mail/templates dist/src/channels/Mail"
   },

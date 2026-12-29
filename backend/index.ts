@@ -1,3 +1,6 @@
+// Compatibilità con Node 25 e successivi (deve restare il primo import)
+import './src/common/slowBuffer';
+
 // Carico la configurazione
 import * as fs from 'fs';
 
@@ -18,6 +21,9 @@ import io from './src/socket-io';
 
 // Importo la classe per i Log
 import Log from './src/common/Log';
+
+// Importo la funzione che inserisce i dati iniziali
+import seed from './src/common/seed';
 
 
 
@@ -73,6 +79,9 @@ import Log from './src/common/Log';
     
     // Inizializzo la connessione al database
     await DataSource.initialize();
+
+    // Inserisco i ruoli e il primo amministratore, se mancanti
+    await seed();
 
 
     // Inizializzo il collegamento al provider email
