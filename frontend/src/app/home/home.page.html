@@ -1,114 +1,68 @@
-<ion-split-pane contentId="main-content" when="xl" [disabled]="data.fullscreen">
+<ion-split-pane contentId="main-content" when="(min-width: 1200px)" [disabled]="data.fullscreen">
+  <!-- Menu completo: sempre visibile su desktop, a richiesta sugli altri dispositivi -->
   <ion-menu contentId="main-content" type="overlay">
     <div class="wrapper">
       <!-- Header -->
-      <div class="header">
-        <!-- Avatar -->
-        <div class="avatar">
-          <dedalo-user-avatar [profileId]="user.data?.user?.id || null"/>
-        </div>
+      <a class="header" routerLink="/home/profile">
+        <dedalo-user-avatar [profileId]="user.data?.user?.id || null"/>
 
-        <!-- Info -->
         <div class="info">
-          <h3>{{ user.data?.user?.name }} {{ user.data?.user?.surname }}</h3>
-          <span routerLink="profile">{{ language.get('Edit profile') }}</span>
+          <b>{{ user.data?.user?.name }} {{ user.data?.user?.surname }}</b>
+          <span>{{ language.get('Edit profile') }}</span>
         </div>
-      </div>
+      </a>
 
       <!-- Opzioni -->
-      <div class="options">
-        <!-- Ordini e ordini precedenti -->
-        @if (user.data?.user?.role === 'User') {
-          <!-- Ordina -->
-          <div class="option" routerLink="/home">
-            <ion-icon name="fast-food-outline"></ion-icon>
-            <span>{{ language.get('Order') }}</span>
-          </div>
-          <!-- Ordini precedenti -->
-          <div class="option" routerLink="/home/previous-orders">
-            <ion-icon name="refresh-outline"></ion-icon>
-            <span>{{ language.get('Previous orders') }}</span>
-          </div>
-          <!-- Prenotazioni -->
-          <div class="option" routerLink="/home/bookings">
-            <ion-icon name="calendar-outline"></ion-icon>
-            <span>{{ language.get('Book a table') }}</span>
-          </div>
+      <nav class="options" [attr.aria-label]="language.get('Main menu')">
+        @for (item of items; track item.url) {
+          <ion-menu-toggle [autoHide]="false">
+            <a class="option" [routerLink]="item.url" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.url === '/home' }">
+              <ion-icon [name]="item.icon"></ion-icon>
+              <span>{{ language.get(item.label) }}</span>
+            </a>
+          </ion-menu-toggle>
         }
 
-        <!-- Gestione utenti -->
-        @if (user.data?.user?.role === 'Administrator') {
-          <div class="option" routerLink="/home/users">
-            <ion-icon name="people-outline"></ion-icon>
-            <span>{{ language.get('Manage users') }}</span>
-          </div>
-        }
-
-        <!-- Cassa -->
-        @if (['Cashier', 'Administrator'].includes(user.data?.user?.role || 'User')) {
-          <div class="option" routerLink="/home/cash-register">
-            <ion-icon name="cash-outline"></ion-icon>
-            <span>{{ language.get('Cash register') }}</span>
-          </div>
-          <div class="option" routerLink="/home/payments">
-            <ion-icon name="receipt-outline"></ion-icon>
-            <span>{{ language.get('Payments') }}</span>
-          </div>
-        }
-
-        <!-- Gestione Tavoli -->
-        @if (['Receptionist', 'Administrator'].includes(user.data?.user?.role || 'User')) {
-          <div class="option" routerLink="/home/tables">
-            <ion-icon name="star-outline"></ion-icon>
-            <span>{{ language.get('Manage tables') }}</span>
-          </div>
-          <div class="option" routerLink="/home/manage-bookings">
-            <ion-icon name="calendar-outline"></ion-icon>
-            <span>{{ language.get('Bookings') }}</span>
-          </div>
-        }
-
-        <!-- Cucina -->
-        @if (['Cook', 'Administrator'].includes(user.data?.user?.role || 'User')) {
-          <div class="option" routerLink="/home/kitchen">
-            <ion-icon name="restaurant-outline"></ion-icon>
-            <span>{{ language.get('Kitchen') }}</span>
-          </div>
-        }
-
-        @if (user.data?.user?.role === 'Waiter') {
-          <!-- Tavolo Singolo -->
-          @for (table of data.tables; track table) {
-            <div class="option" [routerLink]="'/home/table/' + table.id">
-              <ion-icon name="star-outline"></ion-icon>
-              <span>{{ table.name }}</span>
-            </div>
-          }
-        }
-
-
-        <!-- Impostazioni -->
-        @if (user.data?.user?.role === 'Administrator') {
-          <div class="option" routerLink="/home/settings">
-            <ion-icon name="settings-outline"></ion-icon>
-            <span>{{ language.get('Settings') }}</span>
-          </div>
-        }
+        <div class="divider"></div>
 
         <!-- Cambia password -->
-        <div class="option last" routerLink="/home/change-password">
-          <ion-icon name="key-outline"></ion-icon>
-          <span>{{ language.get('Change password') }}</span>
-        </div>
+        <ion-menu-toggle [autoHide]="false">
+          <a class="option" routerLink="/home/change-password" routerLinkActive="active">
+            <ion-icon name="key-outline"></ion-icon>
+            <span>{{ language.get('Change password') }}</span>
+          </a>
+        </ion-menu-toggle>
 
         <!-- Logout -->
-        <div class="option" (click)="user.logout()">
+        <button type="button" class="option" (click)="user.logout()">
           <ion-icon name="log-out-outline"></ion-icon>
           <span>{{ language.get('Logout') }}</span>
-        </div>
-      </div>
+        </button>
+      </nav>
     </div>
   </ion-menu>
 
-  <ion-router-outlet id="main-content"></ion-router-outlet>
+  <div id="main-content">
+    <div class="page">
+      <ion-router-outlet></ion-router-outlet>
+    </div>
+
+    <!-- Barra di navigazione: in basso su telefono, di lato su tablet -->
+    @if (!data.fullscreen) {
+      <nav class="bar" [attr.aria-label]="language.get('Navigation')">
+        @for (item of items; track item.url) {
+          <a [routerLink]="item.url" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.url === '/home' }">
+            <ion-icon [name]="item.icon"></ion-icon>
+            <span>{{ language.get(item.short ?? item.label) }}</span>
+          </a>
+        }
+        <ion-menu-toggle [autoHide]="false">
+          <button type="button">
+            <ion-icon name="menu-outline"></ion-icon>
+            <span>{{ language.get('More') }}</span>
+          </button>
+        </ion-menu-toggle>
+      </nav>
+    }
+  </div>
 </ion-split-pane>

@@ -1,0 +1,7 @@
+<ion-button class="remove" [class.hidden]="value === 0" fill="outline" shape="round" [attr.aria-label]="language.get('Remove') + ' ' + name" (click)="decrement.emit()">
+  <ion-icon slot="icon-only" name="remove"></ion-icon>
+</ion-button>
+<span [class.hidden]="value === 0" aria-live="polite">{{ value }}</span>
+<ion-button color="primary" shape="round" [disabled]="disabled" [attr.aria-label]="language.get('Add') + ' ' + name" (click)="increment.emit()">
+  <ion-icon slot="icon-only" name="add"></ion-icon>
+</ion-button>

@@ -1,0 +1,30 @@
+@use 'breakpoints' as *;
+
+:host {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-2);
+
+    padding: var(--app-space-4) var(--app-space-4) var(--app-space-3) var(--app-space-4);
+
+    @include tablet-up {
+        padding: var(--app-space-5) var(--app-space-5) var(--app-space-4) var(--app-space-5);
+    }
+
+    > .titles {
+        flex-grow: 1;
+        min-width: 0;
+
+        > h1 {
+            margin: 0;
+            font-size: 1.6rem;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        > p {
+            margin: 4px 0 0 0;
+            color: var(--app-text-soft);
+        }
+    }
+}

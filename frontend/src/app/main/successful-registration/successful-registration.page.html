@@ -1,16 +1,9 @@
-<!-- Tasto indietro -->
-<ion-button class="back-button" shape="round" fill="outline" routerLink="/login">
-  <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
-</ion-button>
+<div class="auth">
+  <div class="symbol"><ion-icon name="checkmark-outline"></ion-icon></div>
 
-<!-- Immagine con i punti di domanda-->
-<img src="../../../assets/images/email-party.png">
+  <h1>{{ language.get('Registration completed') }}</h1>
+  <p>{{ language.get('Your registration to SmartSagra was successful!') }}</p>
+  <p>{{ language.get('Sign in with your email and the password you have chosen.') }}</p>
 
-<!-- Titolo -->
-<h3>{{ language.get('Registration completed') }}</h3>
-
-<!-- Corpo del messaggio -->
-<p>
-  {{ language.get('Your registration to SmartSagra was successful!') }} <br>
-  {{ language.get('Sign in with your email and the password you have chosen.') }}
-</p>
+  <ion-button class="submit" color="primary" expand="block" routerLink="/login">{{ language.get('Back to sign in') }}</ion-button>
+</div>

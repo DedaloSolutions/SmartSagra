@@ -1,0 +1,30 @@
+:host {
+    display: inline-flex;
+    align-items: center;
+
+    > ion-button {
+        width: var(--app-touch);
+        height: var(--app-touch);
+        margin: 0;
+
+        --padding-start: 0;
+        --padding-end: 0;
+
+        &.remove {
+            --border-color: var(--app-border);
+            --color: var(--app-text);
+        }
+    }
+
+    > span {
+        min-width: 32px;
+
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
+    > .hidden {
+        visibility: hidden;
+    }
+}

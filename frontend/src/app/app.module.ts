@@ -20,7 +20,8 @@ registerLocaleData(localeIt);
   declarations: [AppComponent],
   imports: [
     BrowserModule,
-    IonicModule.forRoot(),
+    // Le animazioni si disattivano se l'utente le ha ridotte nel dispositivo
+    IonicModule.forRoot({ animated: !matchMedia('(prefers-reduced-motion: reduce)').matches }),
     AppRoutingModule,
   ],
   providers: [

@@ -1,0 +1,15 @@
+@if (back != undefined) {
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Back')" [routerLink]="back">
+    <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+  </ion-button>
+}
+
+<div class="titles">
+  <h1>{{ title }}</h1>
+  @if (subtitle != undefined) {
+    <p>{{ subtitle }}</p>
+  }
+</div>
+
+<!-- Azioni della pagina -->
+<ng-content></ng-content>

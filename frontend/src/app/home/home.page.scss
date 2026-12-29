@@ -1,99 +1,219 @@
+@use 'breakpoints' as *;
+
 ion-split-pane {
-    --side-width: 10px;
+    --side-width: 272px;
+    --side-max-width: 272px;
+    --border: 1px solid var(--app-border);
 }
 
 ion-menu {
-    --background: var(--ion-color-primary);
+    --background: var(--app-surface);
+    --width: 288px;
 
-    &::part(backdrop) {
-        background-color: var(--ion-color-light);
-    }
-
-    > .wrapper {
+    .wrapper {
         display: flex;
-        align-items: stretch;
-        justify-content: center;
         flex-direction: column;
 
-        width: 100%;
         height: 100%;
+        padding: calc(var(--app-space-4) + env(safe-area-inset-top)) var(--app-space-3) calc(var(--app-space-3) + env(safe-area-inset-bottom)) var(--app-space-3);
 
-        padding: 8px;
+        overflow-y: auto;
 
         > .header {
             display: flex;
             align-items: center;
-            justify-content: stretch;
-    
-            > .avatar {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-    
-                margin-right: 8px;
-    
-                dedalo-user-avatar {
-                    --radius: 96px;
-                    --border-color: transparent;
-                }
+            gap: var(--app-space-3);
+
+            padding: var(--app-space-2);
+
+            color: var(--app-text);
+
+            border-radius: var(--app-radius-small);
+            text-decoration: none;
+
+            > dedalo-user-avatar {
+                --radius: 48px;
+                --border-width: 0px;
+                flex-shrink: 0;
             }
-    
+
             > .info {
-                font-family: 'Roboto Slab';
-    
-                > h3 {
-                    margin: 0;
-    
-                    font-weight: bolder;
-                    color: var(--ion-color-primary-contrast);
+                min-width: 0;
+
+                > b, > span {
+                    display: block;
+                    overflow-wrap: anywhere;
                 }
-    
+
                 > span {
-                    color: var(--ion-color-medium);
-                    font-size: 0.8em;
-    
-                    cursor: pointer;
+                    color: var(--app-text-soft);
+                    font-size: 0.85rem;
                 }
             }
         }
-    
+
         > .options {
             display: flex;
-            align-items: stretch;
-            justify-content: flex-start;
             flex-direction: column;
             flex-grow: 1;
+            gap: var(--app-space-1);
 
-            padding: 16px 0 8px 0;
+            margin-top: var(--app-space-4);
 
-            > .option {
-                display: flex;
-                align-items: center;
-                justify-content: stretch;
-        
-                padding: 8px;
-                margin-bottom: 8px;
+            > .divider {
+                margin-top: auto;
+            }
+        }
+    }
+}
 
-                border-bottom: thin solid rgba(var(--ion-color-medium-rgb), 0.7);
+.option {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-3);
 
-                color: var(--ion-color-primary-contrast);
-                font-size: 1.2em;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 var(--app-space-3);
 
-                cursor: pointer;
+    background-color: transparent;
+    color: var(--app-text);
 
-                &:hover {
-                    background-color: var(--ion-color-primary-tint);
-                }
+    border-radius: var(--app-radius-small);
 
-                &.last {
-                    margin-top: auto;
-                }
+    font-size: 1rem;
+    text-align: left;
+    text-decoration: none;
+
+    > ion-icon {
+        flex-shrink: 0;
+        font-size: 1.4rem;
+    }
+
+    > span {
+        overflow-wrap: anywhere;
+    }
+
+    &:hover {
+        background-color: var(--app-surface-soft);
+    }
+
+    &.active {
+        background-color: var(--app-accent-soft);
+        color: var(--app-accent-text);
+
+        font-weight: 600;
+    }
+}
+
+#main-content {
+    display: flex;
+    flex-grow: 1;
+    min-width: 0;
+    flex-direction: column;
+
+    @include tablet-up {
+        flex-direction: row-reverse;
+    }
+
+    > .page {
+        position: relative;
+
+        flex-grow: 1;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    > .bar {
+        display: flex;
+        flex-shrink: 0;
+
+        padding-bottom: env(safe-area-inset-bottom);
+
+        background-color: var(--app-surface);
+        border-top: 1px solid var(--app-border);
+
+        > a, > ion-menu-toggle {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        // Su telefono c'è posto per quattro voci: le altre sono nel menu
+        > a:nth-of-type(n + 5) {
+            display: none;
+        }
+
+        a, button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 2px;
+
+            width: 100%;
+            min-height: 60px;
+            padding: 6px 2px;
+
+            background-color: transparent;
+            color: var(--app-text-soft);
+
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-decoration: none;
+
+            > ion-icon {
+                padding: 3px 16px;
+
+                border-radius: 999px;
+                font-size: 1.4rem;
+            }
+
+            > span {
+                max-width: 100%;
+
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            &.active {
+                color: var(--app-text);
+                font-weight: 700;
 
                 > ion-icon {
-                    margin-right: 8px;
-                    font-size: 1.4em;
+                    background-color: var(--app-accent-soft);
+                    color: var(--app-accent-text);
                 }
             }
+        }
+
+        @include tablet-up {
+            flex-direction: column;
+            gap: var(--app-space-2);
+
+            width: 92px;
+            padding: var(--app-space-3) var(--app-space-1);
+
+            border-top: none;
+            border-right: 1px solid var(--app-border);
+
+            overflow-y: auto;
+
+            > a, > ion-menu-toggle {
+                flex: 0 0 auto;
+            }
+
+            > a:nth-of-type(n + 5) {
+                display: flex;
+            }
+
+            > ion-menu-toggle {
+                margin-top: auto;
+            }
+        }
+
+        @include desktop-up {
+            display: none;
         }
     }
 }

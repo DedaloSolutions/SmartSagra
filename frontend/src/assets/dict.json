@@ -298,6 +298,23 @@
         "Groups": "Gruppo",
         "Are you sure to delete the group": "Sei sicuro di voler eliminare il gruppo",
         
+        "Back": "Indietro",
+        "Sign in to order, book a table or work at the festival.": "Accedi per ordinare, prenotare un tavolo o lavorare alla sagra.",
+        "It only takes a minute.": "Basta un minuto.",
+        "Enter your email: we will send you a link to choose a new one.": "Inserisci la tua email: ti mandiamo un link per sceglierne una nuova.",
+        "Back to sign in": "Torna all'accesso",
+        "Food, tables and orders of the festival in one place.": "Piatti, tavoli e ordini della sagra in un solo posto.",
+        "Categories": "Categorie",
+        "Go to the cart": "Vai al carrello",
+        "Remove": "Togli",
+        "Orders": "Ordini",
+        "Tables": "Tavoli",
+        "Users": "Utenti",
+        "Booked tables": "Prenotati",
+        "More": "Altro",
+        "Main menu": "Menu principale",
+        "Navigation": "Navigazione",
+
         "Unknown error, retry again later": "Errore sconosciuto, riprova più tardi"
     }
 }

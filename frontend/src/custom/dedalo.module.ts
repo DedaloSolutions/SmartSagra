@@ -1,8 +1,11 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 
+import { PageHeaderComponent } from './components/page-header/page-header.component';
+import { QuantityComponent } from './components/quantity/quantity.component';
 import { EditableImageComponent } from './components/editable-image/editable-image.component';
 import { UserAvatarComponent } from './components/user-avatar/user-avatar.component';
 
@@ -20,9 +23,12 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
     imports: [
         CommonModule,
         FormsModule,
-        IonicModule
+        IonicModule,
+        RouterModule
     ],
     declarations: [
+        PageHeaderComponent,
+        QuantityComponent,
         EditableImageComponent,
         UserAvatarComponent,
         CollectPaymentComponent,
@@ -35,6 +41,8 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
         GetUserImagePipe
     ],
     exports: [
+        PageHeaderComponent,
+        QuantityComponent,
         EditableImageComponent,
         UserAvatarComponent,
         CollectPaymentComponent,

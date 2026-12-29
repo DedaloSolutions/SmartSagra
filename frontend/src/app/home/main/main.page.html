@@ -1,66 +1,88 @@
-<div id="header">
-  <ion-menu-button mode="md"></ion-menu-button>
-</div>
+<div class="scroll" #scroll (scroll)="updateSection()">
+  <dedalo-page-header [title]="language.get('Menu')" [subtitle]="language.get('Homemade dishes prepared with love. Local ingredients.')"></dedalo-page-header>
 
-<div id="sub-header">
-  <h2>{{ language.get('Menu') }}</h2>
-  <p>{{ language.get('Homemade dishes prepared with love. Local ingredients.') }}</p>
-
-  <ion-searchbar [animated]="true" [placeholder]="language.get('Search') + '...'" mode="ios" [debounce]="150" [(ngModel)]="q"></ion-searchbar>
-  <p class="notice">{{ language.get('For allergies or intolerances always ask the staff.') }}</p>
-
+  <!-- Avviso durante l'aggiunta a un ordine già inviato -->
   @if (data.addToOrder != undefined) {
     <div class="adding">
       <span>{{ language.get('You are adding plates to the order') }} <b>{{ data.addToOrder }}</b></span>
       <ion-button fill="clear" size="small" (click)="data.addToOrder = undefined">{{ language.get('Cancel') }}</ion-button>
     </div>
   }
-</div>
 
-<div id="options">
-  <div class="content">
-    @for (section of menu; track section.category.id) {
-      <h4>{{ section.category.name }}</h4>
-      @for (plate of section.plates; track plate.id) {
-        <div class="option" [class.sold-out]="plate.soldOut">
-          <div class="image">
-            <img [src]="(plate.id | getPlateImage | async) || 'assets/images/default-food.svg'" alt=""/>
-            @if (plate.soldOut) {
-              <span>{{ language.get('Sold out') }}</span>
-            }
-          </div>
-          <div class="info">
-            <h3>{{ plate.name }}</h3>
-            <h6>{{ plate.price | getPrice }}</h6>
-            @if (plate.description.length > 0) {
-              <p>{{ plate.description }}</p>
-            }
-            @if (plate.allergens.length > 0) {
-              <p class="allergens"><b>{{ language.get('Allergens') }}:</b> {{ getAllergens(plate) }}</p>
-            }
-            <div class="counter">
-              <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small" [disabled]="amount[plate.id] === 0">
-                <ion-icon slot="icon-only" name="remove"></ion-icon>
-              </ion-button>
-              <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-              <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small" [disabled]="plate.soldOut">
-                <ion-icon slot="icon-only" name="add"></ion-icon>
-              </ion-button>
-            </div>
-          </div>
-        </div>
+  <!-- Ricerca e categorie, sempre visibili -->
+  <div class="tools">
+    <ion-searchbar [placeholder]="language.get('Search') + '...'" mode="ios" [debounce]="150" [(ngModel)]="q"></ion-searchbar>
+
+    <nav class="categories" [attr.aria-label]="language.get('Categories')">
+      @for (section of menu; track section.category.id) {
+        <button
+          type="button"
+          [class.active]="section.category.id === activeId"
+          [attr.aria-current]="section.category.id === activeId"
+          (click)="goTo(section.category.id)"
+        >{{ section.category.name }}</button>
       }
+    </nav>
+  </div>
+
+  <div id="options">
+    @for (section of menu; track section.category.id) {
+      <section [attr.data-category]="section.category.id">
+        <h2>{{ section.category.name }}</h2>
+
+        <div class="grid">
+          @for (plate of section.plates; track plate.id) {
+            <article class="option" [class.sold-out]="plate.soldOut">
+              @if (plate.id | getPlateImage | async; as url) {
+                <img [src]="url" alt=""/>
+              } @else {
+                <div class="placeholder"><ion-icon name="restaurant-outline"></ion-icon></div>
+              }
+
+              <div class="info">
+                <h3>{{ plate.name }}</h3>
+                @if (plate.description.length > 0) {
+                  <p>{{ plate.description }}</p>
+                }
+                @if (plate.allergens.length > 0) {
+                  <p class="allergens"><b>{{ language.get('Allergens') }}:</b> {{ getAllergens(plate) }}</p>
+                }
+
+                <div class="buy">
+                  <span class="price">{{ plate.price | getPrice }}</span>
+                  @if (plate.soldOut) {
+                    <span class="badge">{{ language.get('Sold out') }}</span>
+                  }
+                  <dedalo-quantity
+                    [value]="getAmount(plate.id)"
+                    [name]="plate.name"
+                    [disabled]="plate.soldOut"
+                    (increment)="increment(plate.id)"
+                    (decrement)="decrement(plate.id)"
+                  ></dedalo-quantity>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
     }
 
     @if (menu.length === 0) {
-      <div class="message">{{ language.get('No plates found') }}</div>
+      <p class="message">{{ language.get('No plates found') }}</p>
     }
-  </div>
 
-  <div class="footer">
-    <ion-button routerLink="shopping-cart" color="light" fill="solid" shape="round" size="small">
-      {{ language.get('Continue') }}
-      <ion-icon name="arrow-forward-outline"></ion-icon>
-    </ion-button>
+    <p class="notice">{{ language.get('For allergies or intolerances always ask the staff.') }}</p>
   </div>
 </div>
+
+<!-- Carrello, presente solo se contiene dei piatti -->
+@if (count > 0) {
+  <div class="footer">
+    <ion-button routerLink="shopping-cart" color="primary" expand="block">
+      <span class="count">{{ count }}</span>
+      <span class="label">{{ language.get('Go to the cart') }}</span>
+      <span>{{ data.getTotal(data.currentOrder.plates) | getPrice }}</span>
+    </ion-button>
+  </div>
+}

@@ -1,11 +1,14 @@
 <div id="wrapper">
-  <img src="../../assets/images/fork-with-pasta.jpg">
-
-  <div class="form-wrapper">
-    <div class="form">
-      <div class="router-wrapper">
-        <ion-router-outlet></ion-router-outlet>
-      </div>
+  <!-- Copertina -->
+  <div class="cover">
+    <div class="brand">
+      <b>SmartSagra</b>
+      <span>{{ language.get('Food, tables and orders of the festival in one place.') }}</span>
     </div>
+  </div>
+
+  <!-- Modulo -->
+  <div class="form">
+    <ion-router-outlet></ion-router-outlet>
   </div>
 </div>

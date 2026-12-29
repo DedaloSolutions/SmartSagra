@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { LanguageService } from 'src/providers';
 
 @Component({
     selector: 'app-main',
@@ -9,7 +10,6 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 })
 export class MainPage {
 
-  constructor() { }
-
+  constructor(public language: LanguageService) { }
 
 }

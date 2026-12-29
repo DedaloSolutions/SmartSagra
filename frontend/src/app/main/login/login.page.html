@@ -1,65 +1,67 @@
-<div class="container">
+<div class="auth">
+  <h1>{{ language.get('Sign in') }}</h1>
+  <p>{{ language.get('Sign in to order, book a table or work at the festival.') }}</p>
+
   <!-- Email -->
-  <input
-    type="text"
-    [placeholder]="language.get('Email')"
-
-    [class.invalid]="errors.email != undefined"
-
-    [(ngModel)]="credentials.email"
-    (blur)="validate('email')"
-    (keydown)="onKeyDown($event)"
-    >
-  @if (errors.email != undefined) {
-    <div class="error">{{ errors.email }}</div>
-  }
+  <label class="field">
+    <span>{{ language.get('Email') }}</span>
+    <input
+      type="text"
+      autocomplete="username"
+      inputmode="email"
+      autocapitalize="none"
+      [class.invalid]="errors.email != undefined"
+      [(ngModel)]="credentials.email"
+      (blur)="validate('email')"
+      (keydown)="onKeyDown($event)"
+      >
+    @if (errors.email != undefined) {
+      <div class="error" role="alert">{{ errors.email }}</div>
+    }
+  </label>
 
   <!-- Password -->
-  <input
-    type="password"
-    [placeholder]="language.get('Password')"
-
-    [class.invalid]="errors.password != undefined"
-
-    [(ngModel)]="credentials.password"
-    (blur)="validate('password')"
-    (keydown)="onKeyDown($event)"
-    >
-  @if (errors.password != undefined) {
-    <div class="error">{{ errors.password }}</div>
-  }
+  <label class="field">
+    <span>{{ language.get('Password') }}</span>
+    <input
+      type="password"
+      autocomplete="current-password"
+      [class.invalid]="errors.password != undefined"
+      [(ngModel)]="credentials.password"
+      (blur)="validate('password')"
+      (keydown)="onKeyDown($event)"
+      >
+    @if (errors.password != undefined) {
+      <div class="error" role="alert">{{ errors.password }}</div>
+    }
+  </label>
 
   <!-- Nuova password, se quella attuale è scaduta -->
   @if (expired) {
     <p>{{ language.get('Your password has expired, choose a new one') }}. {{ language.get('At least 8 characters, with a capital letter, a lowercase letter, a number and a special character') }}</p>
 
-    <input
-      type="password"
-      autocomplete="new-password"
-      [placeholder]="language.get('New password')"
-
-      [class.invalid]="errors.newPassword != undefined"
-
-      [(ngModel)]="credentials.newPassword"
-      (blur)="validate('newPassword')"
-      (keydown)="onKeyDown($event)"
-      >
-    @if (errors.newPassword != undefined) {
-      <div class="error">{{ errors.newPassword }}</div>
-    }
+    <label class="field">
+      <span>{{ language.get('New password') }}</span>
+      <input
+        type="password"
+        autocomplete="new-password"
+        [class.invalid]="errors.newPassword != undefined"
+        [(ngModel)]="credentials.newPassword"
+        (blur)="validate('newPassword')"
+        (keydown)="onKeyDown($event)"
+        >
+      @if (errors.newPassword != undefined) {
+        <div class="error" role="alert">{{ errors.newPassword }}</div>
+      }
+    </label>
   }
 
   <!-- Link password dimenticata -->
-  <div class="wrapper-forgot-pwd">
-    <a routerLink="/forgot-password">{{ language.get('Did you forget your password?') }}</a>
-  </div>
-</div>
+  <a class="forgot" routerLink="/forgot-password">{{ language.get('Did you forget your password?') }}</a>
 
-<!-- Footer -->
-<div class="footer">
   <!-- Tasto accedi -->
-  <ion-button color="primary" fill="solid" expand="block" (click)="submit()">{{ language.get('Sign in') }}</ion-button>
+  <ion-button class="submit" color="primary" expand="block" (click)="submit()">{{ language.get('Sign in') }}</ion-button>
 
   <!-- Link iscriviti -->
-  <span>{{ language.get('Not registered yet?') }} <a href="#" routerLink="/registration">{{ language.get('Create an account') }}</a></span>
+  <span class="alternative">{{ language.get('Not registered yet?') }} <a routerLink="/registration">{{ language.get('Create an account') }}</a></span>
 </div>

@@ -1,74 +1,149 @@
-// For information on how to create your own theme, please see:
-// http://ionicframework.com/docs/theming/
+// Stile comune a tutta l'app: colori, caratteri, spazi, angoli e ombre si cambiano solo qui
 
-:root {
-    --ion-font-family: 'Roboto Slab';
+:root, :root.md, :root.ios {
+    // Superfici
+    --app-background: #faf7f2;
+    --app-surface: #ffffff;
+    --app-surface-soft: #f3ede3;
+    --app-border: #e5dccf;
 
-    --ion-color-primary: #ECB267;
-    --ion-color-primary-rgb: 236,178,103;
-    --ion-color-primary-contrast: #000000;
-    --ion-color-primary-contrast-rgb: 0,0,0;
-    --ion-color-primary-shade: #d09d5b;
-    --ion-color-primary-tint: #EFBB60;
+    // Testi
+    --app-text: #241f1a;
+    --app-text-soft: #665d53;
+    --app-link: #971928;
 
-    --ion-color-secondary: #971928;
-    --ion-color-secondary-rgb: 151,25,40;
-    --ion-color-secondary-contrast: #ffffff;
-    --ion-color-secondary-contrast-rgb: 255,255,255;
-    --ion-color-secondary-shade: #851623;
-    --ion-color-secondary-tint: #a1303e;
+    // Accento: sfondi leggeri, selezioni e dettagli
+    --app-accent: #ecb267;
+    --app-accent-soft: #fbeeda;
+    --app-accent-text: #7a4a0c;
+
+    --app-shadow: 0 1px 2px rgba(60, 40, 15, 0.06), 0 4px 16px rgba(60, 40, 15, 0.07);
+    --app-shadow-raised: 0 8px 28px rgba(60, 40, 15, 0.22);
+
+    // Spazi
+    --app-space-1: 4px;
+    --app-space-2: 8px;
+    --app-space-3: 12px;
+    --app-space-4: 16px;
+    --app-space-5: 24px;
+    --app-space-6: 32px;
+
+    // Angoli
+    --app-radius-small: 10px;
+    --app-radius: 16px;
+    --app-radius-large: 24px;
+
+    // Dimensione minima di un comando comodo da toccare
+    --app-touch: 44px;
+
+    // Caratteri
+    --app-font-title: 'Roboto Slab', serif;
+    --ion-font-family: 'Inter Variable', system-ui, sans-serif;
+
+    --ion-background-color: var(--app-background);
+    --ion-text-color: var(--app-text);
+    --ion-item-background: var(--app-surface);
+    --ion-card-background: var(--app-surface);
+
+    // Azione principale
+    --ion-color-primary: #971928;
+    --ion-color-primary-rgb: 151,25,40;
+    --ion-color-primary-contrast: #ffffff;
+    --ion-color-primary-contrast-rgb: 255,255,255;
+    --ion-color-primary-shade: #851623;
+    --ion-color-primary-tint: #a1303e;
+
+    --ion-color-secondary: #ecb267;
+    --ion-color-secondary-rgb: 236,178,103;
+    --ion-color-secondary-contrast: #241f1a;
+    --ion-color-secondary-contrast-rgb: 36,31,26;
+    --ion-color-secondary-shade: #d09d5b;
+    --ion-color-secondary-tint: #efbb60;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root, :root.md, :root.ios {
+        --app-background: #171412;
+        --app-surface: #221e1b;
+        --app-surface-soft: #2d2824;
+        --app-border: #3b342e;
+
+        --app-text: #f5efe7;
+        --app-text-soft: #b8ada0;
+        --app-link: #f3a5ae;
+
+        --app-accent-soft: #3d2f1c;
+        --app-accent-text: #f3c78c;
+
+        --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --app-shadow-raised: 0 8px 28px rgba(0, 0, 0, 0.55);
+
+        --ion-color-primary: #b92a3c;
+        --ion-color-primary-rgb: 185,42,60;
+        --ion-color-primary-shade: #a32535;
+        --ion-color-primary-tint: #c03f50;
+    }
 }
 
 @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-Thin.ttf');
+    font-display: swap;
     font-weight: 100;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-ExtraLight.ttf');
+    font-display: swap;
     font-weight: 200;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-Light.ttf');
+    font-display: swap;
     font-weight: 300;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-Regular.ttf');
+    font-display: swap;
     font-weight: 400;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-Medium.ttf');
+    font-display: swap;
     font-weight: 500;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-SemiBold.ttf');
+    font-display: swap;
     font-weight: 600;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-Bold.ttf');
+    font-display: swap;
     font-weight: 700;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-ExtraBold.ttf');
+    font-display: swap;
     font-weight: 800;
   }
   
   @font-face {
     font-family: 'Roboto Slab';
     src: url('../assets/fonts/RobotoSlab/RobotoSlab-Black.ttf');
+    font-display: swap;
     font-weight: 900;
   }

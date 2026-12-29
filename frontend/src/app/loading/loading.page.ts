@@ -25,9 +25,9 @@ export class LoadingPage implements OnInit {
             // Navigo alla pagina di login
             this.router.navigate(['login']);
           },
-        2200)
+        900)
       },
-    500);
+    100);
   }
 
 }

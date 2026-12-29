@@ -1,65 +1,60 @@
-<div class="header">
-  <img src="../../../assets/images/rocket-boy.svg">
+<div class="auth">
+  <!-- Tasto indietro -->
+  <ion-button class="back-button" fill="clear" color="dark" routerLink="/login">
+    <ion-icon slot="start" name="chevron-back-outline"></ion-icon>
+    {{ language.get('Back') }}
+  </ion-button>
 
-  <div id="title">
-    <!-- Tasto indietro -->
-    <ion-button class="back-button" shape="round" fill="outline" routerLink="/login">
-      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
-    </ion-button>
+  <h1>{{ language.get('Create an account') }}</h1>
+  <p>{{ language.get('It only takes a minute.') }}</p>
 
-    <h3>{{ language.get('Register') }}</h3>
-  </div>
-</div>
+  <label class="field">
+    <span>{{ language.get('Name') }}</span>
+    <input
+      type="text"
+      autocomplete="given-name"
+      [class.invalid]="errors.name != undefined"
+      [(ngModel)]="data.name"
+      (blur)="validate('name')"
+      (keydown)="onKeyDown($event)"
+      >
+    @if (errors.name != undefined) {
+      <div class="error" role="alert">{{ errors.name }}</div>
+    }
+  </label>
 
-<div class="container">
-  <!-- Nome -->
-  <input
-    type="text"
-    [placeholder]="language.get('Name')"
+  <label class="field">
+    <span>{{ language.get('Surname') }}</span>
+    <input
+      type="text"
+      autocomplete="family-name"
+      [class.invalid]="errors.surname != undefined"
+      [(ngModel)]="data.surname"
+      (blur)="validate('surname')"
+      (keydown)="onKeyDown($event)"
+      >
+    @if (errors.surname != undefined) {
+      <div class="error" role="alert">{{ errors.surname }}</div>
+    }
+  </label>
 
-    [class.invalid]="errors.name != undefined"
+  <label class="field">
+    <span>{{ language.get('Email') }}</span>
+    <input
+      type="text"
+      autocomplete="email"
+      inputmode="email"
+      autocapitalize="none"
+      [class.invalid]="errors.email != undefined"
+      [(ngModel)]="data.email"
+      (blur)="validate('email')"
+      (keydown)="onKeyDown($event)"
+      >
+    @if (errors.email != undefined) {
+      <div class="error" role="alert">{{ errors.email }}</div>
+    }
+  </label>
 
-    [(ngModel)]="data.name"
-    (blur)="validate('name')"
-    (keydown)="onKeyDown($event)"
-    >
-  @if (errors.name != undefined) {
-    <div class="error">{{ errors.name }}</div>
-  }
-
-  <!-- Cognome -->
-  <input
-    type="text"
-    [placeholder]="language.get('Surname')"
-
-    [class.invalid]="errors.surname != undefined"
-
-    [(ngModel)]="data.surname"
-    (blur)="validate('surname')"
-    (keydown)="onKeyDown($event)"
-    >
-  @if (errors.surname != undefined) {
-    <div class="error">{{ errors.surname }}</div>
-  }
-
-  <!-- Email -->
-  <input
-    type="text"
-    [placeholder]="language.get('Email')"
-
-    [class.invalid]="errors.email != undefined"
-
-    [(ngModel)]="data.email"
-    (blur)="validate('email')"
-    (keydown)="onKeyDown($event)"
-    >
-  @if (errors.email != undefined) {
-    <div class="error">{{ errors.email }}</div>
-  }
-</div>
-
-<!-- Footer -->
-<div class="footer">
-  <!-- Tasto accedi -->
-  <ion-button color="primary" fill="solid" expand="block" (click)="submit()">{{ language.get('Continue') }}</ion-button>
+  <!-- Tasto continua -->
+  <ion-button class="submit" color="primary" expand="block" (click)="submit()">{{ language.get('Continue') }}</ion-button>
 </div>
