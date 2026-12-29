@@ -9,6 +9,7 @@ import Payment from "./payment.model";
 import Group from "./group.model";
 import Table from "./table.model";
 import Settings from "./settings.model";
+import Booking, { BookingStatus, Shift } from "./booking.model";
 
 export {
     User,
@@ -25,5 +26,8 @@ export {
     Payment,
     Group,
     Table,
-    Settings
+    Settings,
+    Booking,
+    BookingStatus,
+    Shift
 }

@@ -42,6 +42,7 @@ import PlateAmount from "./plate-amount.model";
 import Group from "./group.model";
 import Payment from "./payment.model";
 import Settings from "./settings.model";
+import Booking from "./booking.model";
 
 // Esporto tutti i modelli
 export {
@@ -58,5 +59,6 @@ export {
     PlateAmount,
     Group,
     Payment,
-    Settings
+    Settings,
+    Booking
 }

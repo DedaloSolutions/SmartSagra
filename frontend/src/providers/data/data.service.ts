@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Category, Group, Order, Plate, PlateAmount, PlateStatus, Settings, Table } from 'src/models';
+import { Booking, BookingStatus, Category, Group, Order, Plate, PlateAmount, PlateStatus, Settings, Table } from 'src/models';
 import { UserService } from '../user/user.service';
 
 @Injectable({
@@ -14,9 +14,15 @@ export class DataService {
   public fullscreen: boolean = false; // Nasconde il menu negli schermi della cucina
   public tables: Table[] = []; // Usato da Receptionist, Waiter, Administrator
 
-  public settings: Settings = { paymentRequired: false };
+  public bookings: Booking[] = []; // Prenotazioni in corso e delle prossime ore, usate da Receptionist e Administrator
+  public settings: Settings = { paymentRequired: false, days: [], openAt: '', closeAt: '', shiftDuration: 0, bookableQuota: 0, holdMinutes: 0 };
+  public now: number = Date.now(); // Aggiornato di continuo, perché lo stato delle prenotazioni dipende dall'ora
 
-  constructor() { }
+  private loadBookings?: () => Promise<void>;
+
+  constructor() {
+    setInterval(() => this.now = Date.now(), 15000);
+  }
 
   async init(user: UserService) {
     // Verifico che l'utente sia loggato
@@ -64,6 +70,18 @@ export class DataService {
       user.socket?.on('order:edit', this.onOrderEdit);
       user.socket?.on('order:delete', this.onOrderDelete);
     }
+
+    // Se l'utente è un receptionist o un'amministratore
+    if(['Receptionist', 'Administrator'].includes(user.data.user.role)) {
+      // Ottengo le prenotazioni da mostrare sulla mappa
+      this.loadBookings = async () => {
+        this.bookings = await user.api('GET', 'booking/list', { reject: false }) ?? this.bookings;
+      };
+
+      await this.loadBookings();
+      user.socket?.on('booking:refresh', this.loadBookings);
+      user.socket?.on('connect', this.loadBookings);
+    }
   }
 
   async destroy(user: UserService) {
@@ -72,6 +90,11 @@ export class DataService {
     this.addToOrder = undefined;
 
     user.socket?.off('settings:edit', this.onSettingsEdit);
+
+    user.socket?.off('booking:refresh', this.loadBookings);
+    user.socket?.off('connect', this.loadBookings);
+    this.loadBookings = undefined;
+    this.bookings = [];
 
     user.socket?.off('category:add', this.onCategoryAdd);
     user.socket?.off('category:edit', this.onCategoryEdit);
@@ -142,6 +165,58 @@ export class DataService {
    */
   getCustomerStatus(status: PlateStatus): string {
     return { new: 'Received', sent: 'In preparation', ready: 'Ready', delivered: 'Delivered' }[status];
+  }
+
+
+  /**
+   * Ottiene lo stato di una prenotazione: è scaduta se il cliente non è arrivato entro il ritardo massimo
+   */
+  getBookingStatus({ startAt, arrivedAt, cancelledAt }: Booking): BookingStatus {
+    if(cancelledAt != undefined)
+      return 'cancelled';
+
+    if(arrivedAt != undefined)
+      return 'arrived';
+
+    return (new Date(startAt).getTime() + this.settings.holdMinutes * 60000 > this.now) ? 'booked' : 'expired';
+  }
+
+  getBookingLabel(booking: Booking): string {
+    return { booked: 'Confirmed', expired: 'Not arrived in time, seats released', arrived: 'Arrived', cancelled: 'Booking cancelled' }[this.getBookingStatus(booking)];
+  }
+
+  /**
+   * Conta le persone di un gruppo: quelle prenotate, oppure i coperti ordinati
+   */
+  getPeople({ people, orders }: Group): number {
+    return people ?? orders.reduce((acc, { plates }) => acc + (plates.find(({ id }) => id === this.placeId)?.amount ?? 0), 0);
+  }
+
+  /**
+   * Ottiene le prenotazioni per cui un tavolo va tenuto libero: quelle che iniziano entro la durata di un turno
+   */
+  getTableBookings({ id }: Table): Booking[] {
+    return this.bookings.filter((booking) =>
+      booking.table?.id === id &&
+      this.getBookingStatus(booking) === 'booked' &&
+      new Date(booking.startAt).getTime() - this.now < this.settings.shiftDuration * 60000
+    );
+  }
+
+  /**
+   * Conta i posti da tenere liberi, considerando il turno più affollato
+   */
+  getReservedSeats(table: Table): number {
+    const shifts = this.getTableBookings(table).reduce((acc, { startAt, people }) => ({ ...acc, [startAt]: (acc[startAt] ?? 0) + people }), {} as { [startAt: string]: number });
+
+    return Math.max(0, ...Object.values(shifts));
+  }
+
+  getTableStatus(table: Table): 'free' | 'booked' | 'occupied' {
+    if(table.groups.length > 0)
+      return 'occupied';
+
+    return (this.getTableBookings(table).length > 0) ? 'booked' : 'free';
   }
 
 

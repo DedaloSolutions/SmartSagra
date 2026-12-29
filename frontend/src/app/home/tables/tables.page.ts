@@ -100,14 +100,7 @@ export class TablesPage {
       // Aggiungo il gruppo al tavolo
       component.groups.push(group);
 
-      // Rimuovo tutte le classi ai tavoli
-      for(const tableElement of this.tableElements) {
-        this.renderer.removeClass(tableElement.element.nativeElement, 'disabled');
-        this.renderer.removeClass(tableElement.element.nativeElement, 'clickable');
-      }
-
-      // Rimuovo l'ordine corrente
-      this.currentOrders = undefined;
+      this.closeSelection();
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({
@@ -120,10 +113,24 @@ export class TablesPage {
     }
   }
 
+  /**
+   * Esce dalla selezione del tavolo
+   */
+  closeSelection() {
+    // Rimuovo tutte le classi ai tavoli
+    this.tableElements?.forEach(({ element }) => {
+      this.renderer.removeClass(element.nativeElement, 'disabled');
+      this.renderer.removeClass(element.nativeElement, 'clickable');
+    });
+
+    // Rimuovo l'ordine corrente
+    this.currentOrders = undefined;
+  }
+
   async saveTable(table: Table) {
     try {
       // Eseguo la richiesta per aggiornare il tavolo
-      this.user.api('PATCH', 'table/' + table.id, {
+      await this.user.api('PATCH', 'table/' + table.id, {
         body: {
           ...table,
           id: undefined
@@ -138,6 +145,12 @@ export class TablesPage {
       });
 
       await toast.present();
+
+      // Ripristino il tavolo salvato
+      const saved: Table | null = await this.user.api('GET', 'table/' + table.id, { reject: false });
+
+      if(saved != undefined)
+        this.data.tables = this.data.tables.map((current) => (current.id === saved.id) ? saved : current);
     }
   }
 
@@ -169,7 +182,7 @@ export class TablesPage {
           return;
 
         for(const tableElement of this.tableElements) {
-          const availableSeats = tableElement.seats.length - tableElement.occupatedSeats;
+          const availableSeats = tableElement.seats.length - tableElement.occupatedSeats - tableElement.reserved;
 
           if(nPeople > availableSeats)
             // Non disponibile
@@ -417,6 +430,9 @@ export class TablesPage {
           });
 
           await toast.present();
+
+          // Se il server lo ha rifiutato, il tavolo resta sulla mappa
+          return true;
         }
         
         // Elimino il tavolo dall'array

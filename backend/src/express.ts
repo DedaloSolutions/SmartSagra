@@ -22,7 +22,7 @@ app.use(cors({
 
 
 // Importo tutti i router
-import { User, Table, Order, Plate, Category, Group, Payment, Settings } from './routes';
+import { User, Table, Order, Plate, Category, Group, Payment, Settings, Booking } from './routes';
 
 app.use('/user', User);
 
@@ -33,6 +33,7 @@ app.use('/category', Category);
 app.use('/group', Group);
 app.use('/payment', Payment);
 app.use('/settings', Settings);
+app.use('/booking', Booking);
 
 // Aggiungo l'handler in caso di eccezione
 app.use(

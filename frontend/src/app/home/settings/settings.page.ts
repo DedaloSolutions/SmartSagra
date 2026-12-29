@@ -15,6 +15,9 @@ export class SettingsPage {
   settings: Settings = { ...this.data.settings };
   saving: boolean = false;
 
+  // Giorno da aggiungere
+  day: string = '';
+
   constructor(private toast: ToastController,
               private data: DataService,
               public language: LanguageService,
@@ -24,6 +27,17 @@ export class SettingsPage {
     this.settings = { ...this.data.settings };
   }
 
+
+  addDay() {
+    if(this.day && !this.settings.days.includes(this.day))
+      this.settings.days = [ ...this.settings.days, this.day ].sort();
+
+    this.day = '';
+  }
+
+  removeDay(day: string) {
+    this.settings.days = this.settings.days.filter((current) => current !== day);
+  }
 
   async save() {
     this.saving = true;

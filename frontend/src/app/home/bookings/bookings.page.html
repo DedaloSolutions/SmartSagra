@@ -1,0 +1,69 @@
+<div id="header">
+  <!-- Tasto menu -->
+  <ion-menu-button mode="md"></ion-menu-button>
+
+  <!-- Intestazione -->
+  <h3>{{ language.get('Book a table') }}</h3>
+</div>
+
+<div id="content">
+  @if (loaded && days.length === 0) {
+    <p class="message">{{ language.get('Bookings are closed at the moment.') }}</p>
+  }
+
+  @if (days.length > 0) {
+    <!-- Persone -->
+    <h4>{{ language.get('How many people?') }}</h4>
+    <div class="people">
+      <ion-button fill="outline" [disabled]="people <= 1" [attr.aria-label]="language.get('Remove a person')" (click)="setPeople(people - 1)">
+        <ion-icon slot="icon-only" name="remove"></ion-icon>
+      </ion-button>
+      <b>{{ people }}</b>
+      <ion-button fill="outline" [disabled]="people >= maxPeople" [attr.aria-label]="language.get('Add a person')" (click)="setPeople(people + 1)">
+        <ion-icon slot="icon-only" name="add"></ion-icon>
+      </ion-button>
+    </div>
+    @if (people >= maxPeople) {
+      <p>{{ language.get('This is the size of the largest table: for more people contact the staff.') }}</p>
+    }
+
+    <!-- Giorno -->
+    <h4>{{ language.get('Day') }}</h4>
+    <div class="choices">
+      @for (current of days; track current.day) {
+        <ion-button size="small" [fill]="current.day === day ? 'solid' : 'outline'" [attr.aria-pressed]="current.day === day" (click)="selectDay(current.day)">
+          {{ current.day + 'T12:00' | date: 'EEE d MMM' }}
+        </ion-button>
+      }
+    </div>
+
+    <!-- Turno -->
+    <h4>{{ language.get('Time') }}</h4>
+    <div class="choices">
+      @for (shift of shifts; track shift.startAt) {
+        <ion-button [fill]="shift.startAt === startAt ? 'solid' : 'outline'" [disabled]="!shift.available" [attr.aria-pressed]="shift.startAt === startAt" (click)="startAt = shift.startAt">
+          {{ shift.startAt | date: 'HH:mm' }} – {{ shift.endAt | date: 'HH:mm' }}{{ shift.available ? '' : ' · ' + language.get('Full') }}
+        </ion-button>
+      }
+    </div>
+
+    <ion-button class="submit" color="primary" expand="block" [disabled]="startAt == undefined || saving" (click)="book()">{{ language.get('Book') }}</ion-button>
+  }
+
+  <!-- Prenotazioni del cliente -->
+  @if (bookings.length > 0) {
+    <h4>{{ language.get('Your bookings') }}</h4>
+  }
+  @for (booking of bookings; track booking.id) {
+    <div class="row" [class.closed]="!canCancel(booking)">
+      <div class="info">
+        <h5>{{ booking.startAt | date: 'EEEE d MMMM, HH:mm' }}</h5>
+        <span>{{ language.get('People') }}: {{ booking.people }}{{ booking.table == undefined ? '' : ' · ' + booking.table.name }}</span>
+        <span>{{ language.get(data.getBookingLabel(booking)) }}</span>
+      </div>
+      @if (canCancel(booking)) {
+        <ion-button fill="clear" color="danger" (click)="cancel(booking)">{{ language.get('Cancel') }}</ion-button>
+      }
+    </div>
+  }
+</div>

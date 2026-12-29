@@ -2,13 +2,13 @@ import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 import { File } from 'formidable';
 
-import { FindOptionsWhere, ILike, MoreThan, Not, QueryFailedError } from 'typeorm';
-import { Device, Session, User, Password } from '../models';
+import { FindOptionsWhere, ILike, IsNull, MoreThan, Not, QueryFailedError } from 'typeorm';
+import { Booking, Device, Session, User, Password } from '../models';
 import { getTransaction } from '../common/Transaction';
 
 import { Mail } from '../channels';
 
-import { disconnectUser, emit } from '../socket-io';
+import { disconnectUser, emit, refreshBookings } from '../socket-io';
 
 import generateRandomStr from '../common/generateRandomStr';
 import { getAppUrl } from '../common/appUrl';
@@ -603,6 +603,10 @@ export default class UserController {
 
             // Elimino l'utente
             await user.softRemove();
+
+            // Libero i posti che aveva prenotato
+            await Booking.update({ userId: user.id, arrivedAt: IsNull(), cancelledAt: IsNull() }, { cancelledAt: new Date() });
+            refreshBookings(user.id);
 
             // Se l'utente fa parte dello staff
             if(user.roleName !== 'User')

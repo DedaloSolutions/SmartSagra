@@ -1,11 +1,11 @@
-<div id="label" #label>{{ name }}</div>
+<div id="label"><span class="dot" [class]="status"></span>{{ name }} · {{ getStatusLabel() }}</div>
 
 <div id="content" [class.rotated]="rotated">
   <!-- Posti a sinistra -->
   <div class="seats">
-    @for (selected of getSeats(); track selected; let i = $index) {
+    @for (seat of getSeats(); track $index; let i = $index) {
       @if (i%2 === 0) {
-        <div class="seat" [class.busy]="selected"></div>
+        <div class="seat" [class]="seat"></div>
       }
     }
   </div>
@@ -15,9 +15,9 @@
 
   <!-- Posti a destra -->
   <div class="seats">
-    @for (selected of getSeats(); track selected; let i = $index) {
+    @for (seat of getSeats(); track $index; let i = $index) {
       @if (i%2 !== 0) {
-        <div class="seat" [class.busy]="selected"></div>
+        <div class="seat" [class]="seat"></div>
       }
     }
   </div>

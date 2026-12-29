@@ -29,6 +29,11 @@
             <ion-icon name="refresh-outline"></ion-icon>
             <span>{{ language.get('Previous orders') }}</span>
           </div>
+          <!-- Prenotazioni -->
+          <div class="option" routerLink="/home/bookings">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>{{ language.get('Book a table') }}</span>
+          </div>
         }
 
         <!-- Gestione utenti -->
@@ -56,6 +61,10 @@
           <div class="option" routerLink="/home/tables">
             <ion-icon name="star-outline"></ion-icon>
             <span>{{ language.get('Manage tables') }}</span>
+          </div>
+          <div class="option" routerLink="/home/manage-bookings">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>{{ language.get('Bookings') }}</span>
           </div>
         }
 

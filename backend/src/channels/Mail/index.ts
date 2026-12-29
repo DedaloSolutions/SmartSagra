@@ -17,7 +17,9 @@ interface Templates {
     'forget-password': { name: string, url: string, minutes: string },
     'first-registration': { name: string, email: string, password: string, url: string },
     'registration': { name: string, email: string, url: string },
-    'order-summary': { name: string, id: string, plates: string, total: string, url: string }
+    'order-summary': { name: string, id: string, plates: string, total: string, url: string },
+    'booking-confirmation': { name: string, date: string, time: string, people: string, url: string },
+    'booking-cancelled': { name: string, date: string, time: string, people: string, url: string }
 }
 
 const TEMPLATES_PATH: string = path.join(__dirname, 'templates');

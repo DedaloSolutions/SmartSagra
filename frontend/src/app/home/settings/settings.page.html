@@ -14,5 +14,51 @@
     <p>{{ language.get('If enabled, waiters can send an order to the kitchen only after it has been paid in full.') }}</p>
   </div>
 
+  <!-- Prenotazioni -->
+  <h4>{{ language.get('Opening and bookings') }}</h4>
+  <div class="box">
+    <!-- Giorni -->
+    <label>
+      <span>{{ language.get('Opening days') }}</span>
+      <input type="date" [(ngModel)]="day">
+      <ion-button size="small" [disabled]="!day" (click)="addDay()">{{ language.get('Add') }}</ion-button>
+    </label>
+    <div class="days">
+      @for (current of settings.days; track current) {
+        <ion-chip>
+          {{ current + 'T12:00' | date: 'EEE d MMM y' }}
+          <ion-icon name="close-circle" role="button" tabindex="0" [attr.aria-label]="language.get('Delete')" (click)="removeDay(current)" (keydown.enter)="removeDay(current)"></ion-icon>
+        </ion-chip>
+      }
+      @if (settings.days.length === 0) {
+        <p>{{ language.get('Without opening days, customers cannot book.') }}</p>
+      }
+    </div>
+
+    <!-- Orari -->
+    <label>
+      <span>{{ language.get('Opening time') }}</span>
+      <input type="time" [(ngModel)]="settings.openAt">
+    </label>
+    <label>
+      <span>{{ language.get('Closing time') }}</span>
+      <input type="time" [(ngModel)]="settings.closeAt">
+    </label>
+
+    <label>
+      <span>{{ language.get('Length of the shifts (minutes)') }}</span>
+      <input type="number" inputmode="numeric" min="15" max="720" [(ngModel)]="settings.shiftDuration">
+    </label>
+    <label>
+      <span>{{ language.get('Seats that can be booked (%)') }}</span>
+      <input type="number" inputmode="numeric" min="0" max="100" [(ngModel)]="settings.bookableQuota">
+    </label>
+    <label>
+      <span>{{ language.get('Maximum delay before releasing the seats (minutes)') }}</span>
+      <input type="number" inputmode="numeric" min="0" max="240" [(ngModel)]="settings.holdMinutes">
+    </label>
+    <p>{{ language.get('Changes apply to new bookings: those already confirmed keep their day and time.') }}</p>
+  </div>
+
   <ion-button color="primary" expand="block" [disabled]="saving" (click)="save()">{{ language.get('Save') }}</ion-button>
 </div>

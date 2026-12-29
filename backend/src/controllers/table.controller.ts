@@ -4,6 +4,7 @@ import RestException from '../common/RestException';
 import { emit, iterate, refreshKitchen } from '../socket-io';
 
 import { Group, Session, Table, User } from '../models';
+import { fitsBookings } from '../common/bookings';
 
 export default class TableController {
 
@@ -27,8 +28,7 @@ export default class TableController {
             const tables = await Table.find({
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
                 relations: [
-                    'users',
-                    ...(['Waiter', 'Administrator'].includes(res.locals.session!.user!.roleName) ? ['groups', 'groups.orders', 'groups.orders.plates'] : [])
+                    'users', 'groups', 'groups.orders', 'groups.orders.plates'
                 ],
                 where: {
                     // Se la richiesta viene da un Cameriere, ottengo solo i tavoli associati al cameriere
@@ -57,8 +57,7 @@ export default class TableController {
             // Ottengo il tavolo
             const table = await Table.findOne({
                 relations: [
-                    'users',
-                    ...(['Waiter', 'Administrator'].includes(res.locals.session!.user!.roleName) ? ['groups', 'groups.orders', 'groups.orders.plates'] : [])
+                    'users', 'groups', 'groups.orders', 'groups.orders.plates'
                 ],
                 where: {
                     id,
@@ -217,6 +216,9 @@ export default class TableController {
                 if(groupIds.length !== groups.length)
                     throw new RestException('Invalid status of seats', undefined, 400);
 
+                if(seats.length < table.seats.length && !await fitsBookings(Table.getRepository().manager, table, seats.length))
+                    throw new RestException('The table has bookings, move them to another table first', undefined, 409);
+
                 table.seats = seats;
             }
 
@@ -354,6 +356,9 @@ export default class TableController {
             // Verifico di aver trovato il tavolo
             if(table == undefined)
                 throw new RestException('Table not found', undefined, 404);
+
+            if(!await fitsBookings(Table.getRepository().manager, table, 0))
+                throw new RestException('The table has bookings, move them to another table first', undefined, 409);
 
             // Elimino il tavolo
             await table.softRemove();

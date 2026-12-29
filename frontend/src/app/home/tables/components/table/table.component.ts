@@ -1,6 +1,6 @@
-import { Component, ElementRef, Input, OnChanges, Renderer2, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
-import { Group, Order } from 'src/models';
-import { DataService, UserService } from 'src/providers';
+import { Component, ElementRef, Input, OnChanges, Renderer2, ChangeDetectionStrategy } from '@angular/core';
+import { Group } from 'src/models';
+import { DataService, LanguageService } from 'src/providers';
 
 @Component({
     selector: 'dedalo-table',
@@ -15,10 +15,12 @@ export class TableComponent implements OnChanges {
   @Input({ required: true }) rotated!: boolean;
   @Input({ required: true }) seats!: Array<number | null>;
   @Input({ required: true }) groups!: Group[];
+  @Input({ required: true }) reserved!: number; // Posti da tenere liberi per le prenotazioni
+  @Input({ required: true }) status!: 'free' | 'booked' | 'occupied';
 
   constructor(public element: ElementRef,
               private renderer: Renderer2,
-              private user: UserService,
+              private language: LanguageService,
               private data: DataService) { }
 
   ngOnChanges(): void {
@@ -34,29 +36,17 @@ export class TableComponent implements OnChanges {
 
 
   get occupatedSeats(): number {
-    if(this.groups == undefined)
-      return Number.NaN;
-
-    // Ottengo tutti gli ordini
-    const orders = this.groups.reduce(
-      (arr, group) => {
-        return [ ...arr, ...group.orders ];
-      },
-    [] as Order[]);
-
-    // Conto quanti coperti sono presenti
-    const nPeople = orders.reduce(
-      (sum, order) => {
-        return sum + (order.plates.find(({ id }) => id === this.data.placeId)?.amount || 0);
-      },
-    0);
-
-    // Restituisco il numero di persone
-    return nPeople;
+    // Conto le persone di tutti i gruppi
+    return this.groups.reduce((sum, group) => sum + this.data.getPeople(group), 0);
   }
 
-  getSeats(): boolean[] {
+  getSeats(): Array<'busy' | 'reserved' | 'free'> {
     const occupatedSeats = this.occupatedSeats;
-    return Array.from({ length: this.seats.length }).map((_, i) => i < occupatedSeats);
+
+    return this.seats.map((_, i) => (i < occupatedSeats) ? 'busy' : ((i < occupatedSeats + this.reserved) ? 'reserved' : 'free'));
+  }
+
+  getStatusLabel(): string {
+    return this.language.get({ free: 'Free', booked: 'Booked', occupied: 'Occupied' }[this.status]);
   }
 }

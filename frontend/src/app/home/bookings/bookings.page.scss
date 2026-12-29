@@ -1,0 +1,83 @@
+:host {
+    > #header {
+        display: flex;
+        align-items: center;
+
+        width: 100%;
+        height: 56px;
+
+        background-color: var(--ion-color-primary);
+        color: var(--ion-color-primary-contrast);
+
+        > h3 {
+            margin: 0;
+
+            @media screen and (min-width: 1200px) {
+                margin-left: 12px;
+            }
+        }
+    }
+
+    > #content {
+        width: 100%;
+        max-width: 700px;
+        height: calc(100% - 56px);
+
+        margin: 0 auto;
+        padding: 16px;
+
+        overflow-y: auto;
+
+        > .people {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+
+            font-size: 1.4em;
+        }
+
+        > .choices {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        > .submit {
+            margin-top: 24px;
+        }
+
+        > .message {
+            text-align: center;
+        }
+
+        > .row {
+            display: flex;
+            align-items: center;
+
+            margin-bottom: 8px;
+            padding: 8px 12px;
+
+            background-color: var(--ion-color-light);
+            color: var(--ion-color-light-contrast);
+
+            border-radius: 12px;
+
+            &.closed {
+                opacity: 0.6;
+            }
+
+            > .info {
+                flex-grow: 1;
+
+                > h5 {
+                    margin: 0 0 4px 0;
+                }
+
+                > span {
+                    display: block;
+                    font-size: 0.85em;
+                }
+            }
+        }
+    }
+}

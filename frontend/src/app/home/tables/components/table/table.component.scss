@@ -36,6 +36,25 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+
+        > .dot {
+            display: inline-block;
+
+            width: 0.7em;
+            height: 0.7em;
+            margin-right: 6px;
+
+            background-color: var(--ion-color-success);
+            border-radius: 50%;
+
+            &.booked {
+                background-color: var(--ion-color-warning);
+            }
+
+            &.occupied {
+                background-color: var(--ion-color-danger);
+            }
+        }
     }
 
 
@@ -58,6 +77,10 @@
                 color: var(--ion-color-light-contrast);
 
                 border: thin solid var(--ion-color-primary);
+
+                &.reserved {
+                    border: medium dashed var(--ion-color-warning);
+                }
 
                 &.busy {
                     border-style: none;

@@ -28,7 +28,7 @@
 
   <!-- Tasto uscita (dalla selezione del tavolo) -->
   @if (currentOrders != undefined) {
-    <ion-button fill="clear" (click)="currentOrders = undefined">
+    <ion-button fill="clear" (click)="closeSelection()">
       <ion-icon slot="icon-only" name="close"></ion-icon>
     </ion-button>
   }
@@ -74,6 +74,8 @@
       [rotated]="table.rotated"
       [seats]="table.seats"
       [groups]="table.groups"
+      [reserved]="data.getReservedSeats(table)"
+      [status]="data.getTableStatus(table)"
       [draggable]="edit"
       (move)="table.position = $event"
       (endDrag)="saveTable(table)"

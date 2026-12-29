@@ -147,3 +147,9 @@ export const refreshPayments = (cashierId: number | null) => emit({
     ids: { include: (cashierId == null) ? [] : [ cashierId ] },
     roles: { include: ['Administrator'] }
 }, 'payment:refresh', null);
+
+// Avvisa il cliente e l'accoglienza di ricaricare le prenotazioni
+export const refreshBookings = (userId: number) => emit({
+    ids: { include: [ userId ] },
+    roles: { include: ['Receptionist', 'Administrator'] }
+}, 'booking:refresh', null);

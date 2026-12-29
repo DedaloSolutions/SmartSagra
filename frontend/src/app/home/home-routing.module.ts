@@ -33,6 +33,16 @@ const routes: Routes = [
         canActivate: [ LoggedGuard('User') ]
       },
       {
+        path: 'bookings',
+        loadChildren: () => import('./bookings/bookings.module').then( m => m.BookingsPageModule),
+        canActivate: [ LoggedGuard('User') ]
+      },
+      {
+        path: 'manage-bookings',
+        loadChildren: () => import('./manage-bookings/manage-bookings.module').then( m => m.ManageBookingsPageModule),
+        canActivate: [ LoggedGuard('Receptionist', 'Administrator') ]
+      },
+      {
         path: 'table/:id',
         loadChildren: () => import('./table/table.module').then( m => m.TablePageModule),
         canActivate: [ LoggedGuard('Waiter', 'Receptionist', 'Administrator') ]

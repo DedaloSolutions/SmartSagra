@@ -13,6 +13,10 @@ export default class Group extends BaseEntity {
     @Column()
     color: string;
 
+    // Persone previste dalla prenotazione, assente per chi arriva senza
+    @Column({ type: 'int', nullable: true })
+    people: number | null;
+
     @DeleteDateColumn()
     deletedAt: Date;
 
@@ -34,6 +38,7 @@ export default class Group extends BaseEntity {
             id: this.id, 
             name: this.name,
             color: this.color,
+            people: this.people ?? undefined,
             tableId: this.tableId,
             orders: (this.orders == undefined) ? undefined : this.orders
         }

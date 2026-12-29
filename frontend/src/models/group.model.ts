@@ -5,6 +5,7 @@ export default interface Group {
     color: string,
     name: string,
     tableId: number,
+    people?: number, // Presente solo per i gruppi arrivati con una prenotazione
     
     orders: Order[]
 }
