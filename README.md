@@ -92,10 +92,24 @@ npm start
 
 I test creano database propri, con nome che termina in `_test`. Usano MariaDB su `127.0.0.1` con utente `root` senza password: per cambiarli imposta `TEST_DB_HOST`, `TEST_DB_USER` e `TEST_DB_PASSWORD`. Gli stessi controlli sono configurati per GitHub Actions a ogni push.
 
+### App Android
+
+La stessa app si può installare su Android 8 o successivo. Servono Android Studio 2026.1.4 o successivo e l'SDK di Android 17 (API 37).
+
+```sh
+cd frontend
+npm ci
+npm run android        # compila l'app e aggiorna il progetto Android
+npm run android:open   # lo apre in Android Studio, da cui avviarlo su un telefono
+```
+
+Al primo avvio l'app chiede l'indirizzo del server, ad esempio `192.168.1.20`: telefono e server devono essere nella stessa rete. Se il server usa `CORS_ORIGINS`, aggiungi `http://localhost`, che è l'indirizzo interno dell'app. Nella demo è già presente: avviala con `APP_HOST`, come per usarla dal telefono.
+
+A ogni push GitHub Actions compila anche un APK di prova, scaricabile dalla pagina dell'esecuzione.
+
 ## Limiti
 
 - I pagamenti online sono solo simulati e le ricevute non hanno valore fiscale.
-- Il progetto Android in `frontend/android` non è ancora stato aggiornato e provato.
 
 ## Licenza
 

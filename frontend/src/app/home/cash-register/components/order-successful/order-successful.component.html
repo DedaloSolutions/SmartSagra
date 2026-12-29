@@ -8,4 +8,4 @@
 }
 
 <ion-button color="primary" expand="block" (click)="modalCtrl.dismiss()">{{ language.get('New order') }}</ion-button>
-<ion-button color="dark" fill="outline" expand="block" (click)="receipt.print(id)">{{ language.get('Print receipt') }}</ion-button>
+<ion-button color="dark" fill="outline" expand="block" (click)="receipt.open(id)">{{ language.get(receipt.label) }}</ion-button>

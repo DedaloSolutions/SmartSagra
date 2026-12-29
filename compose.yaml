@@ -32,7 +32,8 @@ services:
       DEMO: 'true'
       ENVIRONMENT: production
       TZ: Europe/Rome
-      CORS_ORIGINS: http://localhost:8100,http://127.0.0.1:8100,http://${APP_HOST:-127.0.0.1}:8100
+      # http://localhost è l'indirizzo interno dell'app Android
+      CORS_ORIGINS: http://localhost,http://localhost:8100,http://127.0.0.1:8100,http://${APP_HOST:-127.0.0.1}:8100
       APP_URL: http://${APP_HOST:-localhost}:8100
       DB_HOST: database
       DB_NAME: smartsagra

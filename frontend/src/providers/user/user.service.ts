@@ -9,15 +9,19 @@ import { RequestOptions } from './RequestOptions';
 import { Socket, io } from 'socket.io-client';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { Router } from '@angular/router';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics } from '@capacitor/haptics';
 import { Setting } from './models';
 import { DataService } from '../data/data.service';
+
+// Definito nel progetto Android, in LocalNetworkPlugin.java
+const LocalNetwork = registerPlugin<{ requestPermissions(): Promise<unknown> }>('LocalNetwork');
 
 @Injectable({
   providedIn: 'root'
 })
 export class UserService {
-  // Letto da assets/config.json, così può cambiare senza ricompilare l'app
+  // Nell'app installata lo sceglie l'utente, altrimenti è letto da assets/config.json: così può cambiare senza ricompilare
   private serverUrl: string = '';
   
   public data?: { user: User, accessToken: string, refreshToken: string };
@@ -34,7 +38,8 @@ export class UserService {
 
 
   /**
-   * Carica l'indirizzo del server. Se non è indicato, è lo stesso computer da cui è stata aperta l'app, sulla porta 8080
+   * Carica l'indirizzo del server. Se non è indicato, è lo stesso computer da cui è stata aperta l'app, sulla porta 8080.
+   * L'app installata non è aperta da un computer: senza indirizzo, va chiesto all'utente
    */
   async loadConfig(): Promise<void> {
     let serverUrl: unknown;
@@ -45,7 +50,90 @@ export class UserService {
       console.warn('assets/config.json non è valido: uso l\'indirizzo predefinito', exception);
     }
 
-    this.serverUrl = (typeof serverUrl === 'string' && serverUrl.trim().length > 0) ? serverUrl.trim() : `${location.protocol}//${location.hostname}:8080`;
+    this.serverUrl = (typeof serverUrl === 'string' && serverUrl.trim().length > 0) ? serverUrl.trim() : '';
+
+    if(!this.installed) {
+      this.serverUrl ||= `${location.protocol}//${location.hostname}:8080`;
+      return;
+    }
+
+    this.serverUrl = (await Setting.get<string>('serverUrl')).value ?? this.serverUrl;
+
+    if(this.hasServer)
+      await this.requestLocalNetwork();
+  }
+
+  /**
+   * Indica se è l'app installata, invece del sito aperto nel browser
+   */
+  get installed(): boolean {
+    return Capacitor.isNativePlatform();
+  }
+
+  get hasServer(): boolean {
+    return this.serverUrl.length > 0;
+  }
+
+  get serverAddress(): string {
+    return this.serverUrl;
+  }
+
+  /**
+   * Cambia il server dell'app installata, dopo aver controllato che risponda
+   * @param address L'indirizzo scritto dall'utente: senza protocollo e porta sono usati http e 8080
+   * @throws Un errore con il messaggio da mostrare
+   */
+  async setServer(address: string): Promise<void> {
+    const text = address.trim().replace(/\/+$/, '');
+    let url: URL;
+
+    // Alcuni browser accettano gli spazi nel nome di un server
+    if(/\s/.test(text))
+      throw new Error('Invalid address');
+
+    try {
+      url = new URL(/^https?:\/\//i.test(text) ? text : 'http://' + text);
+    } catch {
+      throw new Error('Invalid address');
+    }
+
+    if(text === url.host && url.port === '')
+      url.port = '8080';
+
+    const serverUrl = url.origin + url.pathname.replace(/\/$/, '');
+
+    await this.requestLocalNetwork();
+
+    try {
+      // Una risposta con gli utenti di prova, anche vuota, arriva solo da un server di SmartSagra
+      const { accounts } = await (await fetch(serverUrl + '/demo', { signal: AbortSignal.timeout(8000) })).json();
+
+      if(!Array.isArray(accounts))
+        throw new Error();
+    } catch {
+      throw new Error('Server not found: check the address and that the phone is on the same network.');
+    }
+
+    // Un altro server non conosce questo dispositivo
+    if(serverUrl !== this.serverUrl) {
+      this.uuid = undefined;
+      await new Setting('uuid', null).set();
+      await new Setting('refreshToken', null).set();
+    }
+
+    this.serverUrl = serverUrl;
+    await new Setting('serverUrl', serverUrl).set();
+  }
+
+  /**
+   * Chiede il permesso di usare la rete locale, necessario da Android 17
+   */
+  private async requestLocalNetwork(): Promise<void> {
+    try {
+      await LocalNetwork.requestPermissions();
+    } catch (exception) {
+      console.warn('Permesso per la rete locale non richiesto', exception);
+    }
   }
 
   /**
@@ -132,6 +220,10 @@ export class UserService {
    * @returns True per operazione avvenuta con successo, altrimenti false
    */
   public async loginByToken(): Promise<boolean> {
+    // L'app installata potrebbe non avere ancora un server
+    if(!this.hasServer)
+      return false;
+
     // Ottengo l'uuid del dispositivo
     const { value: uuid } = await Setting.get<string>('uuid');
 

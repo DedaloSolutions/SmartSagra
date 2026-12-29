@@ -1,3 +1,41 @@
+@if (choosingServer) {
+<div class="auth">
+  <h1>{{ language.get('Connect to the festival') }}</h1>
+  <p>{{ language.get('Enter the server address: ask the festival staff if you do not know it.') }}</p>
+
+  <label class="field">
+    <span>{{ language.get('Server address') }}</span>
+    <input
+      type="text"
+      autocomplete="off"
+      inputmode="url"
+      autocapitalize="none"
+      spellcheck="false"
+      placeholder="192.168.1.20"
+      [class.invalid]="serverError != undefined"
+      [(ngModel)]="server"
+      (keydown.enter)="connect()"
+      >
+    @if (serverError != undefined) {
+      <div class="error" role="alert">{{ language.get(serverError) }}</div>
+    }
+  </label>
+
+  <ion-button class="submit" color="primary" expand="block" [disabled]="loading || server.trim().length === 0" (click)="connect()">
+    @if (loading) {
+      <ion-spinner name="crescent" [attr.aria-label]="language.get('Loading')"></ion-spinner>
+    } @else {
+      {{ language.get('Connect') }}
+    }
+  </ion-button>
+
+  @if (user.hasServer) {
+    <ion-button color="dark" fill="clear" expand="block" [disabled]="loading" (click)="choosingServer = false">{{ language.get('Cancel') }}</ion-button>
+  }
+
+  <dedalo-language-switch></dedalo-language-switch>
+</div>
+} @else {
 <div class="auth">
   <h1>{{ language.get('Sign in') }}</h1>
   <p>{{ language.get('Sign in to order, book a table or work at the festival.') }}</p>
@@ -84,6 +122,12 @@
   <!-- Link iscriviti -->
   <span class="alternative">{{ language.get('Not registered yet?') }} <a routerLink="/registration">{{ language.get('Create an account') }}</a></span>
 
+  <!-- Server, solo nell'app installata -->
+  @if (user.installed) {
+    <ion-button color="dark" fill="clear" expand="block" (click)="changeServer()">{{ language.get('Change server') }}</ion-button>
+  }
+
   <!-- Lingua -->
   <dedalo-language-switch></dedalo-language-switch>
 </div>
+}

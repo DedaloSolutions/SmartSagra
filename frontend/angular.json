@@ -46,7 +46,12 @@
               "includePaths": [
                 "src/theme"
               ]
-            }
+            },
+            "externalDependencies": [
+              "canvg",
+              "html2canvas",
+              "dompurify"
+            ]
           },
           "configurations": {
             "production": {

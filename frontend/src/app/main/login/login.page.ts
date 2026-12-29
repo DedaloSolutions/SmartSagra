@@ -20,10 +20,22 @@ export class LoginPage implements OnInit {
   // Accessi rapidi, forniti dal server solo in modalità demo
   accounts: Array<{ role: string, email: string, password: string }> = [];
 
+  // Scelta del server, solo nell'app installata
+  choosingServer: boolean = false;
+  server: string = '';
+  serverError?: string;
+
   constructor(public language: LanguageService,
-              private user: UserService) { }
+              public user: UserService) { }
 
   async ngOnInit() {
+    if(this.user.hasServer)
+      await this.loadAccounts();
+    else
+      this.changeServer();
+  }
+
+  private async loadAccounts() {
     this.accounts = (await this.user.api('GET', 'demo', { reject: false }))?.accounts ?? [];
   }
 
@@ -39,6 +51,30 @@ export class LoginPage implements OnInit {
 
     // Ripulisco gli errori
     this.errors = {};
+  }
+
+  changeServer() {
+    this.server = this.user.serverAddress;
+    this.serverError = undefined;
+    this.choosingServer = true;
+  }
+
+  async connect() {
+    if(this.loading || this.server.trim().length === 0)
+      return;
+
+    this.loading = true;
+    this.serverError = undefined;
+
+    try {
+      await this.user.setServer(this.server);
+      await this.loadAccounts();
+      this.choosingServer = false;
+    } catch (exception) {
+      this.serverError = (exception instanceof Error) ? exception.message : 'Unknown error, retry again later';
+    } finally {
+      this.loading = false;
+    }
   }
 
   onKeyDown(event: KeyboardEvent) {

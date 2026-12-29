@@ -104,7 +104,7 @@
             @if (due > 0) {
               <ion-button color="primary" expand="block" (click)="pay(order)">{{ language.get('Pay') }}</ion-button>
             } @else {
-              <ion-button color="dark" fill="outline" expand="block" (click)="receipt.print(order.id)">{{ language.get('Receipt') }}</ion-button>
+              <ion-button color="dark" fill="outline" expand="block" (click)="receipt.open(order.id)">{{ language.get('Receipt') }}</ion-button>
             }
           }
         </div>

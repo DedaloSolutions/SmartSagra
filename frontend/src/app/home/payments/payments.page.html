@@ -39,8 +39,8 @@
               <span class="badge" [class.neutral]="payment.cancelledAt == undefined">{{ language.get(payment.cancelledAt != undefined ? 'Cancelled' : (payment.method === 'cash' ? 'Cash' : 'Online payment (simulated)')) }}</span>
               <b class="amount">{{ payment.amount | getPrice }}</b>
               <div class="actions">
-                <ion-button fill="clear" color="dark" [title]="language.get('Print receipt')" [attr.aria-label]="language.get('Print receipt')" (click)="receipt.print(payment.orderId)">
-                  <ion-icon aria-hidden="true" slot="icon-only" name="print-outline"></ion-icon>
+                <ion-button fill="clear" color="dark" [title]="language.get(receipt.label)" [attr.aria-label]="language.get(receipt.label)" (click)="receipt.open(payment.orderId)">
+                  <ion-icon aria-hidden="true" slot="icon-only" [name]="receipt.icon"></ion-icon>
                 </ion-button>
                 <ion-button fill="clear" color="danger" [disabled]="payment.cancelledAt != undefined" [title]="language.get('Cancel the payment?')" [attr.aria-label]="language.get('Cancel the payment?')" (click)="cancel(payment)">
                   <ion-icon aria-hidden="true" slot="icon-only" name="arrow-undo-outline"></ion-icon>

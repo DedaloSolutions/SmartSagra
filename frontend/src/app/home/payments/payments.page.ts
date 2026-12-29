@@ -133,7 +133,7 @@ export class PaymentsPage implements OnInit, OnDestroy {
         message: this.language.get('Payment completed'),
         duration: 5000,
         color: 'success',
-        buttons: [ { text: this.language.get('Print receipt'), handler: () => { this.receipt.print(order.id); } } ]
+        buttons: [ { text: this.language.get(this.receipt.label), handler: () => { this.receipt.open(order.id); } } ]
       });
 
       await toast.present();

@@ -1,8 +1,8 @@
 {
-  "name": "SmartSagra",
-  "version": "0.0.1",
-  "author": "Ionic Framework",
-  "homepage": "https://ionicframework.com/",
+  "name": "smartsagra",
+  "version": "1.0.0",
+  "author": "Dedalo Solutions",
+  "description": "Servizio al tavolo per sagre",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -11,7 +11,9 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "test:watch": "ng test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "android": "ng build && cap sync android",
+    "android:open": "cap open android"
   },
   "private": true,
   "dependencies": {
@@ -23,16 +25,18 @@
     "@angular/platform-browser": "^22.3.4",
     "@angular/platform-browser-dynamic": "^22.3.4",
     "@angular/router": "^22.3.4",
-    "@capacitor/android": "6.2.4",
-    "@capacitor/app": "6.0.1",
-    "@capacitor/core": "6.2.4",
-    "@capacitor/haptics": "6.0.1",
-    "@capacitor/keyboard": "6.0.2",
-    "@capacitor/preferences": "^6.0.2",
-    "@capacitor/status-bar": "6.0.1",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
     "@fontsource-variable/inter": "^6.0.1",
     "@ionic/angular": "^8.8.22",
     "ionicons": "^7.0.0",
+    "jspdf": "^4.2.1",
     "rxjs": "~7.8.0",
     "socket.io-client": "^4.7.5",
     "tslib": "^2.3.0",
@@ -45,7 +49,7 @@
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
     "@angular/language-service": "^22.3.4",
-    "@capacitor/cli": "6.2.4",
+    "@capacitor/cli": "^9.2.1",
     "@ionic/angular-toolkit": "^13.0.0",
     "@typescript-eslint/parser": "^8.79.0",
     "angular-eslint": "^22.9.0",
@@ -53,6 +57,5 @@
     "jsdom": "^31.3.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.0"
-  },
-  "description": "An Ionic project"
+  }
 }

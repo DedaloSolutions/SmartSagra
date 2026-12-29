@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gli stessi colori di src/theme/variables.scss -->
+    <color name="colorPrimary">#971928</color>
+    <color name="colorPrimaryDark">#971928</color>
+    <color name="colorAccent">#ecb267</color>
+    <color name="appBackground">#faf7f2</color>
+</resources>
