@@ -11,6 +11,7 @@ import { LanguageService } from 'src/providers';
 })
 export class OrderSuccessfulComponent  {
   @Input() id!: number;
+  @Input() due: number = 0;
 
   constructor(public modalCtrl: ModalController,
               public language: LanguageService) { }

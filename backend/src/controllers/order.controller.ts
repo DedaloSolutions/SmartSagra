@@ -1,27 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { Session, Order, Plate, PlateAmount, User } from '../models';
+import { Session, Order, Plate, PlateAmount, Settings, User } from '../models';
 import { getTransaction, Transaction } from '../common/Transaction';
-import { emit, refreshKitchen } from '../socket-io';
+import { emit, notifyOrderEdit, refreshPayments } from '../socket-io';
 import { canChangeStatus, changeStatus, mergeInfo, PLATE_STATUSES, PlateInfo, PlateStatus } from '../common/plateStatus';
 import { checkSoldOut, isValidNotes, RequestedPlate, validatePlates } from '../common/orderPlates';
+import { getTotal, lockOrder, payOrder } from '../common/payments';
 import { getAppUrl } from '../common/appUrl';
 import { Mail } from '../channels';
 import { IsNull, Not, Raw } from 'typeorm';
-
-/**
- * Avvisa di una modifica il cliente, i camerieri del tavolo e la cucina
- */
-function notifyEdit(order: Order, waiters: User[] = [], deviceUuid: string): void {
-    emit({
-        ids: { include: [ order.userId, ...waiters.map(({ id }) => id) ] },
-        uuid: { exclude: [ deviceUuid ] },
-        roles: { include: ['Receptionist', 'Administrator'] }
-    }, 'order:edit', order);
-
-    refreshKitchen();
-}
 
 /**
  * Manda al cliente il riepilogo dell'ordine, senza far attendere la risposta
@@ -35,7 +23,7 @@ function sendSummary(order: Order, { name, email }: User): void {
         plates: order.plates.map(({ name, amount, price, info }) =>
             [ `${amount} × ${name}: ${format(amount * price)}`, ...info.filter(({ notes }) => notes.trim().length > 0).map(({ notes }) => `– ${notes.trim()}`) ].join('\n')
         ).join('\n'),
-        total: format(order.plates.reduce((acc, { amount, price }) => acc + amount * price, 0)),
+        total: format(getTotal(order.plates)),
         url: getAppUrl('home/shopping-cart?orderId=' + order.id)
     });
 }
@@ -115,7 +103,7 @@ export default class OrderController {
         }
     }
 
-    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number, info: PlateInfo[] }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { plates: RequestedPlate[], payment?: { amount: number, received: number } } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
             const { plates }: { plates: RequestedPlate[] } = req.body;
@@ -153,6 +141,15 @@ export default class OrderController {
             );
 
 
+            // Alla cassa l'ordine viene incassato nella stessa richiesta
+            const { user } = res.locals.session!;
+            const { payment } = req.body as { payment?: { amount: number, received: number } };
+
+            if(payment != undefined && user.roleName === 'User')
+                throw new RestException('Invalid value', undefined, 400);
+
+            order.paid = 0;
+
             // Creo una transaction
             const transaction = await getTransaction();
 
@@ -165,6 +162,10 @@ export default class OrderController {
                     plate.orderId = order.id;
                     await transaction.manager.save(plate);
                 }
+
+                // Se il pagamento non è valido, non viene creato nemmeno l'ordine
+                if(payment != undefined)
+                    await payOrder(transaction, order, { method: 'cash', amount: payment.amount, received: payment.received, cashier: user });
 
                 // Confermo le modifiche al database
                 await transaction.commit();
@@ -180,8 +181,11 @@ export default class OrderController {
             }
 
             // Se l'ordine è stato fatto da un cliente, gli mando il riepilogo
-            if(res.locals.session!.user.roleName === 'User')
-                sendSummary(order, res.locals.session!.user);
+            if(user.roleName === 'User')
+                sendSummary(order, user);
+
+            if(payment != undefined)
+                refreshPayments(user.id);
 
             // Restituisco l'ordine
             res.json(order);
@@ -230,8 +234,7 @@ export default class OrderController {
 
             try {
                 // Blocco l'ordine, perché due aggiunte contemporanee potrebbero inserire lo stesso piatto
-                await transaction.manager.findOne(Order, { where: { id }, lock: { mode: 'pessimistic_write' } });
-                order.plates = await transaction.manager.find(PlateAmount, { where: { orderId: id }, lock: { mode: 'pessimistic_write' } });
+                await lockOrder(transaction, order);
 
                 for(const { id: plateId, amount, info } of plates) {
                     const { name, price } = platesFromDatabase.find(({ id }) => id === plateId)!;
@@ -261,7 +264,7 @@ export default class OrderController {
                 throw exception;
             }
 
-            notifyEdit(order, order.group?.table?.users, deviceUuid);
+            notifyOrderEdit(order, order.group?.table?.users, deviceUuid);
             sendSummary(order, user);
 
             // Restituisco l'ordine
@@ -317,7 +320,7 @@ export default class OrderController {
                 throw exception;
             }
 
-            notifyEdit(order, order.group?.table?.users, deviceUuid);
+            notifyOrderEdit(order, order.group?.table?.users, deviceUuid);
 
             // Restituisco l'ordine
             res.json(order);
@@ -452,7 +455,7 @@ export default class OrderController {
                 }
 
                 // Sollevo l'evento per l'ordine aggiornato
-                notifyEdit(order, order.group?.table?.users, res.locals.session!.deviceUuid);
+                notifyOrderEdit(order, order.group?.table?.users, res.locals.session!.deviceUuid);
             
                 // Restituisco l'ordine
                 res.json(order);
@@ -531,12 +534,17 @@ export default class OrderController {
             if(order == undefined || (roleName === 'Waiter' && !waiters.some((user) => user.id === userId)))
                 throw new RestException('Order not found', undefined, 404);
 
+            const { paymentRequired } = await Settings.load();
+
             // Cambio lo stato di tutti i piatti richiesti, oppure di nessuno
             const transaction = await getTransaction();
             const names: string[] = [];
 
             try {
-                order.plates = await transaction.manager.find(PlateAmount, { where: { orderId: id }, lock: { mode: 'pessimistic_write' } });
+                // Blocco anche l'ordine, perché il pagamento potrebbe essere annullato nello stesso momento
+                await lockOrder(transaction, order);
+
+                const unpaid = getTotal(order.plates) > order.paid;
 
                 for(const { plateId, index } of items) {
                     const plate = order.plates.find((plate) => plate.plateId === plateId);
@@ -547,6 +555,10 @@ export default class OrderController {
 
                     if(!canChangeStatus(roleName, info.status, status))
                         throw new RestException('The plate status cannot be changed', undefined, 409);
+
+                    // Un piatto che la cucina riporta in preparazione era già stato inviato
+                    if(paymentRequired && unpaid && info.status === 'new' && status === 'sent')
+                        throw new RestException('The order must be paid before sending it to the kitchen', undefined, 409);
 
                     plate.info = plate.info.map((info, i) => (i === index) ? changeStatus(info, status) : info);
                     names.push(plate.name);
@@ -566,7 +578,7 @@ export default class OrderController {
             }
 
             // Sollevo l'evento per l'ordine aggiornato
-            notifyEdit(order, waiters, res.locals.session!.deviceUuid);
+            notifyOrderEdit(order, waiters, res.locals.session!.deviceUuid);
 
             // Avviso i camerieri del tavolo che possono ritirare i piatti
             if(status === 'ready')

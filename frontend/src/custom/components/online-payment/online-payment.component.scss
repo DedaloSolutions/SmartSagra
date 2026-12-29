@@ -1,0 +1,43 @@
+:host {
+    display: flex;
+    flex-direction: column;
+
+    height: 100%;
+    padding: 16px;
+
+    > .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        > h3 {
+            margin: 0;
+        }
+    }
+
+    > .content {
+        flex-grow: 1;
+        overflow-y: auto;
+
+        text-align: center;
+
+        > .notice {
+            padding: 12px;
+
+            background-color: var(--ion-color-primary);
+            color: var(--ion-color-primary-contrast);
+
+            border-radius: 8px;
+        }
+
+        > .amount {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        > .error {
+            color: var(--ion-color-danger);
+            font-weight: bold;
+        }
+    }
+}

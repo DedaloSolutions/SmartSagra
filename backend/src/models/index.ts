@@ -15,6 +15,7 @@ const options: DataSourceOptions = {
     synchronize: false,
     migrationsRun: true,
     logging: false,
+    timezone: 'Z',
     entities: ['src/models/*.model.js', 'src/models/*.model.ts'],
     migrations: [path.join(__dirname, '..', 'migrations', '*.{js,ts}')],
     subscribers: [],
@@ -39,6 +40,8 @@ import Category from "./category.model";
 import Order from "./order.model";
 import PlateAmount from "./plate-amount.model";
 import Group from "./group.model";
+import Payment from "./payment.model";
+import Settings from "./settings.model";
 
 // Esporto tutti i modelli
 export {
@@ -53,5 +56,7 @@ export {
     Category,
     Order,
     PlateAmount,
-    Group
+    Group,
+    Payment,
+    Settings
 }

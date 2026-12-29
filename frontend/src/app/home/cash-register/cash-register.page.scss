@@ -266,6 +266,12 @@
                                 width: 100%;
                                 height: auto;
     
+                                > span {
+                                    margin: 0 auto 0 4px;
+                                    font-size: 0.9em;
+                                    white-space: nowrap;
+                                }
+    
                                 > input {
                                     width: 30px;
                                     margin: 0 4px 4px 4px;

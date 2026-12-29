@@ -48,9 +48,19 @@ const routes: Routes = [
         canActivate: [ LoggedGuard('Cashier', 'Administrator') ]
       },
       {
+        path: 'payments',
+        loadChildren: () => import('./payments/payments.module').then( m => m.PaymentsPageModule),
+        canActivate: [ LoggedGuard('Cashier', 'Administrator') ]
+      },
+      {
         path: 'kitchen',
         loadChildren: () => import('./kitchen/kitchen.module').then( m => m.KitchenPageModule),
         canActivate: [ LoggedGuard('Cook', 'Administrator') ]
+      },
+      {
+        path: 'settings',
+        loadChildren: () => import('./settings/settings.module').then( m => m.SettingsPageModule),
+        canActivate: [ LoggedGuard('Administrator') ]
       },
       {
         path: 'users',

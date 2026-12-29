@@ -1,0 +1,60 @@
+<div id="header">
+  <!-- Tasto menu -->
+  <ion-menu-button mode="md"></ion-menu-button>
+
+  <!-- Intestazione -->
+  <h3>{{ language.get('Payments') }}</h3>
+</div>
+
+<div id="content">
+  <!-- Incasso di un ordine fatto dall'app -->
+  <div class="collect">
+    <input
+      type="number"
+      inputmode="numeric"
+      min="1"
+      [placeholder]="language.get('Order number')"
+      [(ngModel)]="orderId"
+      (keydown)="onKeyDown($event)"
+      />
+    <ion-button color="primary" [disabled]="orderId == null" (click)="collect()">{{ language.get('Collect') }}</ion-button>
+  </div>
+
+  <p>{{ language.get('Cash you collected today') }}: <b>{{ cash | getPrice }}</b></p>
+
+  <!-- Barra di ricerca -->
+  <ion-searchbar [debounce]="300" [(ngModel)]="q" (ionInput)="load()" [placeholder]="language.get('Order number, customer or cashier')" mode="ios"></ion-searchbar>
+
+  <!-- Pagamenti -->
+  <div class="box">
+    @for (payment of payments; track payment.id) {
+      <div class="row" [class.cancelled]="payment.cancelledAt != undefined">
+        <div class="info">
+          <h4>{{ language.get('Order number') }} {{ payment.orderId }}</h4>
+          <span>{{ payment.createdAt | date: 'dd/MM/y HH:mm' }} · {{ language.get(payment.method === 'cash' ? 'Cash' : 'Online payment (simulated)') }}</span>
+          @if (payment.cashier != undefined) {
+            <span>{{ payment.cashier.name }} {{ payment.cashier.surname }}</span>
+          }
+          @if (payment.cancelledAt != undefined) {
+            <span>{{ language.get('Cancelled') }}</span>
+          }
+        </div>
+        <b>{{ payment.amount | getPrice }}</b>
+        <ion-button fill="clear" [attr.aria-label]="language.get('Print receipt')" (click)="receipt.print(payment.orderId)">
+          <ion-icon slot="icon-only" name="print-outline"></ion-icon>
+        </ion-button>
+        <ion-button fill="clear" color="danger" [disabled]="payment.cancelledAt != undefined" [attr.aria-label]="language.get('Cancel the payment?')" (click)="cancel(payment)">
+          <ion-icon slot="icon-only" name="arrow-undo-outline"></ion-icon>
+        </ion-button>
+      </div>
+    }
+
+    @if (payments.length === 0) {
+      <p class="message">{{ language.get('No payments found') }}</p>
+    }
+
+    @if (more) {
+      <ion-button fill="outline" expand="block" (click)="loadMore()">{{ language.get('Load more') }}</ion-button>
+    }
+  </div>
+</div>

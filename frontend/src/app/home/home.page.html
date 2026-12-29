@@ -45,6 +45,10 @@
             <ion-icon name="cash-outline"></ion-icon>
             <span>{{ language.get('Cash register') }}</span>
           </div>
+          <div class="option" routerLink="/home/payments">
+            <ion-icon name="receipt-outline"></ion-icon>
+            <span>{{ language.get('Payments') }}</span>
+          </div>
         }
 
         <!-- Gestione Tavoli -->
@@ -73,6 +77,14 @@
           }
         }
 
+
+        <!-- Impostazioni -->
+        @if (user.data?.user?.role === 'Administrator') {
+          <div class="option" routerLink="/home/settings">
+            <ion-icon name="settings-outline"></ion-icon>
+            <span>{{ language.get('Settings') }}</span>
+          </div>
+        }
 
         <!-- Cambia password -->
         <div class="option last" routerLink="/home/change-password">

@@ -1,5 +1,6 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ModalController } from '@ionic/angular';
+import { LanguageService, ReceiptService } from 'src/providers';
 
 @Component({
     selector: 'app-order-successful',
@@ -9,8 +10,11 @@ import { ModalController } from '@ionic/angular';
     standalone: false
 })
 export class OrderSuccessfulComponent {
-  id: number = 0;
+  @Input() id: number = 0;
+  @Input() change?: number;
 
-  constructor(public modalCtrl: ModalController) { }
+  constructor(public modalCtrl: ModalController,
+              public receipt: ReceiptService,
+              public language: LanguageService) { }
 
 }

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { OrderController } from "../controllers";
+import { OrderController, PaymentController } from "../controllers";
 import { verifyRole, verifyToken } from "../middlewares";
 
 const router = Router();
@@ -7,7 +7,9 @@ const router = Router();
 router.get('/list', verifyToken('accessToken'), verifyRole('User'), OrderController.getList);
 router.get('/list/:page', verifyToken('accessToken'), verifyRole('User'), OrderController.getList);
 router.get('/kitchen', verifyToken('accessToken'), verifyRole('Cook', 'Administrator'), OrderController.getKitchen);
-router.get('/:id', verifyToken('accessToken'), verifyRole('User', 'Receptionist', 'Administrator'), OrderController.get);
+router.get('/:id', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'Receptionist', 'Administrator'), OrderController.get);
+router.get('/:id/payments', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'Administrator'), PaymentController.getByOrder);
+router.post('/:id/payments', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'Administrator'), PaymentController.insert);
 router.post('/', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'Administrator'), OrderController.insert);
 router.patch('/:id', verifyToken('accessToken'), verifyRole('Waiter', 'Administrator'), OrderController.update);
 router.post('/:id/plates', verifyToken('accessToken'), verifyRole('User'), OrderController.addPlates);

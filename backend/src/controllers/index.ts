@@ -5,6 +5,8 @@ import OrderController from "./order.controller";
 import PlateController from "./plate.controller";
 import CategoryController from "./category.controller";
 import GroupController from "./group.controller";
+import PaymentController from "./payment.controller";
+import SettingsController from "./settings.controller";
 
 export {
     UserController,
@@ -13,5 +15,7 @@ export {
     OrderController,
     PlateController,
     CategoryController,
-    GroupController
+    GroupController,
+    PaymentController,
+    SettingsController
 }

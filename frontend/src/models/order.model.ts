@@ -5,5 +5,6 @@ export default interface Order {
     id: number,
     createdAt: string,
     plates: PlateAmount[],
+    paid?: number, // Importo già pagato, presente solo negli ordini già inviati
     groupId?: number
 }

@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 
 import { IonicModule } from '@ionic/angular';
 
+import { DedaloModule } from 'src/custom/dedalo.module';
+
 import { TablePageRoutingModule } from './table-routing.module';
 
 import { TablePage } from './table.page';
@@ -20,6 +22,7 @@ import { SwipeDirective } from './directives/swipe/swipe.directive';
     CommonModule,
     FormsModule,
     IonicModule,
+    DedaloModule,
     TablePageRoutingModule
   ],
   declarations: [

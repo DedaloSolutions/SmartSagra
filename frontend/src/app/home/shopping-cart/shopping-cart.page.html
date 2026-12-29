@@ -76,7 +76,10 @@
         </div>
         <!-- Footer -->
         <div class="footer">
-          {{ language.get('Total') }}: {{ total | getPrice }}
+          @if (order != undefined && order.id !== 0) {
+            <span>{{ due > 0 ? language.get('To pay') + ': ' + (due | getPrice) : language.get('Paid') }}</span>
+          }
+          <span>{{ language.get('Total') }}: {{ total | getPrice }}</span>
         </div>
       }
 
@@ -97,6 +100,11 @@
         </ion-button>
       } @else {
         <ion-button color="light" fill="solid" shape="round" (click)="addPlates()">{{ language.get('Add plates') }}</ion-button>
+        @if (due > 0) {
+          <ion-button color="secondary" fill="solid" shape="round" (click)="pay(order)">{{ language.get('Pay') }}</ion-button>
+        } @else {
+          <ion-button color="light" fill="solid" shape="round" (click)="receipt.print(order.id)">{{ language.get('Receipt') }}</ion-button>
+        }
       }
     </div>
   }

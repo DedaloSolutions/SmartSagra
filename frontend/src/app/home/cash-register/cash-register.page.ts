@@ -3,6 +3,7 @@ import { AlertController, ModalController, ToastController } from '@ionic/angula
 import { Category, Order, Plate, PlateAmount } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
+import { CollectPaymentComponent } from 'src/custom/components/collect-payment/collect-payment.component';
 import { PlateDetailsComponent } from './components/plate-details/plate-details.component';
 import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
@@ -154,20 +155,34 @@ export class CashRegisterPage implements OnInit, OnDestroy {
     if(this.order == undefined)
       return 0;
 
-    return this.order.plates.reduce(
-      (acc, plate) => {
-        const { price } = this.data.getOrderedPlate(plate);
-
-        acc += price * plate.amount;
-        return acc;
-      },
-    0);
+    return this.data.getTotal(this.order.plates);
   }
 
   async submit() {
+    const { total: amount } = this;
+    let received: number | undefined = undefined;
+
+    // Se c'è qualcosa da pagare, chiedo i contanti ricevuti
+    if(amount > 0) {
+      const modal = await this.modalCtrl.create({
+        component: CollectPaymentComponent,
+        componentProps: { due: amount },
+        cssClass: 'round'
+      });
+
+      await modal.present();
+
+      const { role, data } = await modal.onDidDismiss<number>();
+
+      if(role !== 'confirm')
+        return;
+
+      received = data;
+    }
+
     try {
-      // Effettuo la richiesta
-      const { id } = await this.user.api('POST', 'order', { body: { plates: this.order.plates } });
+      // Creo e incasso l'ordine nella stessa richiesta
+      const { id }: Order = await this.user.api('POST', 'order', { body: { plates: this.order.plates, ...(received == undefined ? {} : { payment: { amount, received } }) } });
       
       // Rimuovo l'ordine corrente
       this.order.plates = [];
@@ -175,7 +190,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
       // Mostro il modal di conferma
       const modal = await this.modalCtrl.create({
         component: OrderSuccessfulComponent,
-        componentProps: { id },
+        componentProps: { id, change: (received == undefined) ? undefined : received - amount },
         backdropDismiss: false,
         cssClass: 'round'
       });

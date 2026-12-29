@@ -3,7 +3,7 @@ import { Server, Socket } from 'socket.io';
 import { verifyToken } from './middlewares';
 import RestException from './common/RestException';
 
-import { Session } from './models';
+import { Order, Session, User } from './models';
 
 import Log from './common/Log';
 
@@ -125,5 +125,25 @@ export const emit = async (filters: EmitFilters, name: string, data: any) => {
     )
 }
 
+// Solleva un evento per tutti gli utenti connessi
+export const emitAll = (name: string, data: any) => iterate((socket) => { socket.emit(name, data); });
+
 // Avvisa gli schermi della cucina di ricaricare i piatti
 export const refreshKitchen = () => emit({ roles: { include: ['Cook', 'Administrator'] } }, 'kitchen:refresh', null);
+
+// Avvisa di una modifica il cliente, i camerieri del tavolo e la cucina
+export const notifyOrderEdit = (order: Order, waiters: User[] = [], deviceUuid: string) => {
+    emit({
+        ids: { include: [ order.userId, ...waiters.map(({ id }) => id) ] },
+        uuid: { exclude: [ deviceUuid ] },
+        roles: { include: ['Receptionist', 'Administrator'] }
+    }, 'order:edit', order);
+
+    refreshKitchen();
+}
+
+// Avvisa il cassiere e gli amministratori di ricaricare l'elenco dei pagamenti
+export const refreshPayments = (cashierId: number | null) => emit({
+    ids: { include: (cashierId == null) ? [] : [ cashierId ] },
+    roles: { include: ['Administrator'] }
+}, 'payment:refresh', null);

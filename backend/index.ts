@@ -7,8 +7,12 @@ import * as fs from 'fs';
 import dotenv from 'dotenv';
 dotenv.config();
 
+// Un fuso orario vuoto verrebbe interpretato come UTC
+if(process.env.TZ === '')
+    delete process.env.TZ;
+
 // Importo la connessione al database
-import DataSource from "./src/models";
+import initDatabase from "./src/common/database";
 
 // Importo i provider
 import { Mail } from './src/channels';
@@ -100,7 +104,7 @@ import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
 
     
     // Inizializzo la connessione al database
-    await DataSource.initialize();
+    await initDatabase();
 
     // Inserisco i ruoli e il primo amministratore, se mancanti
     await seed();

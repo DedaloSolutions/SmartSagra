@@ -6,6 +6,9 @@ import { IonicModule } from '@ionic/angular';
 import { EditableImageComponent } from './components/editable-image/editable-image.component';
 import { UserAvatarComponent } from './components/user-avatar/user-avatar.component';
 
+import { CollectPaymentComponent } from './components/collect-payment/collect-payment.component';
+import { OnlinePaymentComponent } from './components/online-payment/online-payment.component';
+
 import { GetPlatePipe } from './pipes/get-plate/get-plate.pipe';
 import { GetPricePipe } from './pipes/get-price/get-price.pipe';
 import { GetPlatesByCategoryPipe } from './pipes/get-plates-by-category/get-plates-by-category.pipe';
@@ -22,6 +25,8 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
     declarations: [
         EditableImageComponent,
         UserAvatarComponent,
+        CollectPaymentComponent,
+        OnlinePaymentComponent,
 
         GetPlatePipe,
         GetPricePipe,
@@ -32,6 +37,8 @@ import { GetUserImagePipe } from './pipes/get-user-image/get-user-image.pipe';
     exports: [
         EditableImageComponent,
         UserAvatarComponent,
+        CollectPaymentComponent,
+        OnlinePaymentComponent,
 
         GetPlatePipe,
         GetPricePipe,

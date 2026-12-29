@@ -1,5 +1,5 @@
 <div id="header">
-    <h3>Ordine creato con successo</h3>
+    <h3>{{ language.get('Order successfully placed!') }}</h3>
 
     <ion-button fill="clear" (click)="modalCtrl.dismiss()">
         <ion-icon slot="icon-only" name="close"></ion-icon>
@@ -7,6 +7,10 @@
 </div>
 
 <div id="content">
-    <p>L'ordine con codice identificativo <b>{{ id | fill }}</b> è stato creato con successo.</p>
-    <p>Ricorda di annotare il codice identificativo sul retro dello scontrino fiscale.</p>
+    <p>{{ language.get('Order number') }}</p>
+    <h1>{{ id | fill }}</h1>
+    @if (change != undefined) {
+        <p>{{ language.get('Change') }}: <b>{{ change | getPrice }}</b></p>
+    }
+    <ion-button color="primary" (click)="receipt.print(id)">{{ language.get('Print receipt') }}</ion-button>
 </div>

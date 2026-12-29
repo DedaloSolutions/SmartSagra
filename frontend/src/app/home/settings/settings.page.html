@@ -1,0 +1,18 @@
+<div id="header">
+  <!-- Tasto menu -->
+  <ion-menu-button mode="md"></ion-menu-button>
+
+  <!-- Intestazione -->
+  <h3>{{ language.get('Settings') }}</h3>
+</div>
+
+<div id="content">
+  <!-- Pagamenti -->
+  <h4>{{ language.get('Payments') }}</h4>
+  <div class="box">
+    <ion-toggle [(ngModel)]="settings.paymentRequired" justify="space-between">{{ language.get('Payment before sending to the kitchen') }}</ion-toggle>
+    <p>{{ language.get('If enabled, waiters can send an order to the kitchen only after it has been paid in full.') }}</p>
+  </div>
+
+  <ion-button color="primary" expand="block" [disabled]="saving" (click)="save()">{{ language.get('Save') }}</ion-button>
+</div>

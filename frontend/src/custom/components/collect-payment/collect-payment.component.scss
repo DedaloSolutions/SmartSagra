@@ -1,0 +1,44 @@
+:host {
+    display: flex;
+    flex-direction: column;
+
+    height: 100%;
+    padding: 16px;
+
+    > .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        > h3 {
+            margin: 0;
+        }
+    }
+
+    > .content {
+        flex-grow: 1;
+        overflow-y: auto;
+
+        font-size: 1.2em;
+
+        > input {
+            width: 100%;
+            padding: 12px;
+
+            border: thin solid var(--ion-color-medium);
+            border-radius: 8px;
+        }
+
+        > .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+
+            margin-top: 12px;
+        }
+
+        > .change {
+            font-size: 1.4em;
+        }
+    }
+}

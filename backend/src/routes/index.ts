@@ -5,6 +5,8 @@ import Order from './order.routes';
 import Plate from './plate.routes';
 import Category from './category.routes';
 import Group from './group.routes';
+import Payment from './payment.routes';
+import Settings from './settings.routes';
 
 export {
     User,
@@ -13,5 +15,7 @@ export {
     Order,
     Plate,
     Category,
-    Group
+    Group,
+    Payment,
+    Settings
 }

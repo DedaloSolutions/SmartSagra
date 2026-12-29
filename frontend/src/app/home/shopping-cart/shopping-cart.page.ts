@@ -2,7 +2,8 @@ import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Order, Plate, PlateAmount } from 'src/models';
-import { DataService, LanguageService, RestException, UserService } from 'src/providers';
+import { DataService, LanguageService, ReceiptService, RestException, UserService } from 'src/providers';
+import { OnlinePaymentComponent } from 'src/custom/components/online-payment/online-payment.component';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
 @Component({
@@ -23,6 +24,7 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
               private router: Router,
               private toast: ToastController,
               private modalCtrl: ModalController,
+              public receipt: ReceiptService,
               public language: LanguageService,
               public user: UserService,
               public data: DataService) { }
@@ -189,14 +191,14 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
     if(this.order == undefined)
       return 0;
 
-    return this.order.plates.reduce(
-      (acc, plate) => {
-        const { price } = this.data.getOrderedPlate(plate);
+    return this.data.getTotal(this.order.plates);
+  }
 
-        acc += price * plate.amount;
-        return acc;
-      },
-    0);
+  /**
+   * Importo che resta da pagare di un ordine già inviato
+   */
+  get due(): number {
+    return (this.order == undefined || this.order.id === 0) ? 0 : this.data.getDue(this.order);
   }
 
   /**
@@ -247,12 +249,44 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
     // Mostro il modal di conferma
     const modal = await this.modalCtrl.create({
       component: OrderSuccessfulComponent,
-      componentProps: { id: order.id },
+      componentProps: { id: order.id, due: this.data.getDue(order) },
       backdropDismiss: false,
       cssClass: 'round'
     });
 
     await modal.present();
+
+    // Se il cliente ha scelto di pagare subito
+    if((await modal.onDidDismiss()).role === 'pay') {
+      await this.router.navigateByUrl('/home/shopping-cart?orderId=' + order.id);
+      await this.pay(order);
+    }
+  }
+
+  async pay({ id, plates, paid }: Omit<Order, 'createdAt'>) {
+    const modal = await this.modalCtrl.create({
+      component: OnlinePaymentComponent,
+      componentProps: { orderId: id, amount: this.data.getDue({ plates, paid }) },
+      cssClass: 'round'
+    });
+
+    await modal.present();
+
+    const { role } = await modal.onDidDismiss();
+
+    // Ricarico l'ordine anche se il pagamento non è riuscito, perché l'importo può essere cambiato
+    await this.load();
+
+    if(role !== 'confirm')
+      return;
+
+    const toast = await this.toast.create({
+      message: this.language.get('Payment completed'),
+      duration: 3000,
+      color: 'success'
+    });
+
+    await toast.present();
   }
 
 }

@@ -78,6 +78,9 @@
           <div class="box">
             <div class="header">
               <h3>{{ language.get('Order ') }}</h3>
+              @if (selectedGroup != undefined && data.getDue(...selectedGroup.orders) > 0) {
+                <span class="due">{{ language.get('To pay') }}: {{ data.getDue(...selectedGroup.orders) | getPrice }}</span>
+              }
             </div>
             <div class="content" [class.message]="selectedGroup == undefined">
               @if (selectedGroup != undefined) {
@@ -88,6 +91,7 @@
                       @if (plate.info.status === 'new') {
                         <ion-button
                           (click)="setStatus(plate, 'sent')"
+                          [disabled]="!canSend(plate.order)"
                           color="light"
                           size="small"
                           shape="round"
@@ -102,7 +106,12 @@
                         >{{ language.get('Delivered') }}</ion-button>
                       }
                     </div>
-                    <span>{{ getStatusLabel(plate.info.status) }}</span>
+                    <span>
+                      {{ getStatusLabel(plate.info.status) }}
+                      @if (plate.info.status === 'new' && !canSend(plate.order)) {
+                        · {{ language.get('To be paid before sending to the kitchen') }}
+                      }
+                    </span>
                     <textarea
                       [(ngModel)]="plate.info.notes"
                       maxlength="200"

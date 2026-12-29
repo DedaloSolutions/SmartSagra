@@ -335,6 +335,13 @@ export class TablePage implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Controlla se un ordine può essere inviato alla cucina
+   */
+  canSend(order: Order): boolean {
+    return !this.data.settings.paymentRequired || this.data.getDue(order) === 0;
+  }
+
   getStatusLabel(status: PlateStatus): string {
     return this.language.get({ new: 'New', sent: 'Sent to kitchen', ready: 'Ready to serve', delivered: 'Delivered to the table' }[status]);
   }

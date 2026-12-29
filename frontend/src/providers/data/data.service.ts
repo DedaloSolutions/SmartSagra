@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Category, Group, Order, Plate, PlateAmount, PlateStatus, Table } from 'src/models';
+import { Category, Group, Order, Plate, PlateAmount, PlateStatus, Settings, Table } from 'src/models';
 import { UserService } from '../user/user.service';
 
 @Injectable({
@@ -14,6 +14,8 @@ export class DataService {
   public fullscreen: boolean = false; // Nasconde il menu negli schermi della cucina
   public tables: Table[] = []; // Usato da Receptionist, Waiter, Administrator
 
+  public settings: Settings = { paymentRequired: false };
+
   constructor() { }
 
   async init(user: UserService) {
@@ -21,6 +23,10 @@ export class DataService {
     if(user.data == undefined)
       throw new Error('The user is not logged');
 
+
+    // Ottengo le impostazioni della sagra
+    this.settings = await user.api('GET', 'settings');
+    user.socket?.on('settings:edit', this.onSettingsEdit);
 
     // Ottengo i piatti
     this.plates = await user.api('GET', 'plate/list');
@@ -65,6 +71,8 @@ export class DataService {
     this.currentOrder = { plates: [] };
     this.addToOrder = undefined;
 
+    user.socket?.off('settings:edit', this.onSettingsEdit);
+
     user.socket?.off('category:add', this.onCategoryAdd);
     user.socket?.off('category:edit', this.onCategoryEdit);
     user.socket?.off('category:delete', this.onCategoryDelete);
@@ -105,6 +113,20 @@ export class DataService {
   }
 
   /**
+   * Calcola il totale di un ordine, in centesimi per non perdere precisione
+   */
+  getTotal(plates: PlateAmount[]): number {
+    return plates.reduce((acc, plate) => acc + plate.amount * Math.round(this.getOrderedPlate(plate).price * 100), 0) / 100;
+  }
+
+  /**
+   * Calcola quanto resta da pagare di uno o più ordini
+   */
+  getDue(...orders: Array<Pick<Order, 'plates' | 'paid'>>): number {
+    return orders.reduce((acc, { plates, paid }) => acc + Math.max(0, Math.round((this.getTotal(plates) - (paid ?? 0)) * 100)), 0) / 100;
+  }
+
+  /**
    * Conta le porzioni di uno o più piatti ordinati per ogni stato, dal meno al più avanzato
    */
   getStatuses(plates: PlateAmount[]): Array<{ status: PlateStatus, amount: number }> {
@@ -120,6 +142,11 @@ export class DataService {
    */
   getCustomerStatus(status: PlateStatus): string {
     return { new: 'Received', sent: 'In preparation', ready: 'Ready', delivered: 'Delivered' }[status];
+  }
+
+
+  private onSettingsEdit = (settings: Settings) => {
+    this.settings = settings;
   }
 
 

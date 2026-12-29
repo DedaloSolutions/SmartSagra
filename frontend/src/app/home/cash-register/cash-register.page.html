@@ -70,6 +70,7 @@
                 <!-- Quantità -->
                 @if (!edit) {
                   <span class="amount">
+                    <span>{{ plate.price | getPrice }}</span>
                     <ion-button color="light" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
                       <ion-icon slot="icon-only" name="remove"></ion-icon>
                     </ion-button>
