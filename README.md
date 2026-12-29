@@ -99,4 +99,4 @@ I test creano database propri, con nome che termina in `_test`. Usano MariaDB su
 
 ## Licenza
 
-[MIT](LICENSE). Le illustrazioni dei piatti sono state create per questo progetto.
+[MIT](LICENSE). Le illustrazioni dei piatti e delle schermate sono state create per questo progetto.

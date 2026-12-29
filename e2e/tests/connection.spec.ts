@@ -1,31 +1,40 @@
-import { expect, Page, test, WebSocketRoute } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
+import { AddressInfo, connect, createServer, Socket } from 'node:net';
 import { api, login } from '../support/api';
-import { session } from '../support/env';
+import { API_URL, session } from '../support/env';
 
 /**
- * Permette di interrompere e ripristinare la connessione in tempo reale
+ * Collega la pagina al server attraverso un passaggio che si può interrompere davvero, come una rete che cade
  */
 async function controlConnection(page: Page) {
-    let online = true;
-    const sockets: WebSocketRoute[] = [];
+    const sockets = new Set<Socket>();
 
-    await page.routeWebSocket(/socket\.io/, (socket) => {
-        if(!online) {
-            socket.close();
-            return;
-        }
+    const proxy = createServer((client) => {
+        const server = connect(Number(new URL(API_URL).port), 'localhost');
+        sockets.add(client);
 
-        socket.connectToServer();
-        sockets.push(socket);
+        client.pipe(server).pipe(client);
+        client.on('error', () => server.destroy());
+        server.on('error', () => client.destroy());
+        client.on('close', () => {
+            sockets.delete(client);
+            server.destroy();
+        });
     });
 
-    return {
-        drop: async () => {
-            online = false;
-            await Promise.all(sockets.map((socket) => socket.close()));
-        },
-        restore: () => online = true
+    const listen = (port: number) => new Promise<void>((resolve) => proxy.listen(port, 'localhost', resolve));
+    await listen(0);
+    const { port } = proxy.address() as AddressInfo;
+
+    await page.route('**/assets/config.json', (route) => route.fulfill({ json: { serverUrl: 'http://localhost:' + port } }));
+
+    const drop = () => {
+        proxy.close();
+        sockets.forEach((socket) => socket.destroy());
     };
+    page.on('close', drop);
+
+    return { drop, restore: () => listen(port) };
 }
 
 /**
@@ -46,7 +55,10 @@ test.describe('cliente', () => {
         await page.goto('/home');
         await expect(page.getByText('Lasagne')).toBeVisible();
         await page.waitForTimeout(500);
-        await connection.drop();
+        connection.drop();
+
+        // Il tempo di almeno un tentativo di riconnessione fallito
+        await page.waitForTimeout(2500);
 
         const [ { id: categoryId } ] = await api(admin, 'GET', 'category/list');
         const { id } = await api(admin, 'POST', 'plate', { name, price: 3, categoryId });
@@ -57,8 +69,8 @@ test.describe('cliente', () => {
 
         // Più tentativi di quelli ripetuti da ogni singola richiesta
         await failFirst(page, '**/plate/list', 4);
-        connection.restore();
-        await expect(page.getByText(name).first()).toBeVisible({ timeout: 15000 });
+        await connection.restore();
+        await expect(page.getByText(name).first()).toBeVisible({ timeout: 20000 });
 
         await api(admin, 'DELETE', 'plate/' + id);
         await expect(page.getByText(name)).toHaveCount(0);
@@ -76,13 +88,16 @@ test.describe('accoglienza', () => {
         await page.goto('/home/tables');
         await expect(page.getByText('Tavolo 1').first()).toBeVisible();
         await page.waitForTimeout(500);
-        await connection.drop();
+        connection.drop();
+
+        // Il tempo di almeno un tentativo di riconnessione fallito
+        await page.waitForTimeout(2500);
 
         const { id } = await api(admin, 'POST', 'table', { name, rotated: false, seats: Array(4).fill(null), position: { x: 20, y: 400 }, size: { width: 200, height: 300 }, userIds: [] });
 
         await failFirst(page, '**/table/list', 1);
-        connection.restore();
-        await expect(page.getByText(name).first()).toBeVisible({ timeout: 15000 });
+        await connection.restore();
+        await expect(page.getByText(name).first()).toBeVisible({ timeout: 20000 });
 
         await api(admin, 'DELETE', 'table/' + id);
         await expect(page.getByText(name)).toHaveCount(0);

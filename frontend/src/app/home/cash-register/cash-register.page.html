@@ -81,7 +81,7 @@
                   [showOverlay]="false"
                   [url]="plate.id | getPlateImage | async"
                   (urlChange)="updatePlatePicture(plate, $event)"
-                  [defaultUrl]="'assets/images/default-food.svg'"
+                  [defaultUrl]="'assets/images/default-plate.svg'"
                   />
                 <!-- Nome -->
                 <input type="text" class="name" [attr.aria-label]="language.get('Name')" [value]="plate.name" (blur)="updatePlate(plate, 'name', $any($event).target)">
