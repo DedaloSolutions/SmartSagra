@@ -27,12 +27,10 @@ export default class TableController {
             // Ottengo i tavoli
             const tables = await Table.find({
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
-                relations: [
-                    'users', 'groups', 'groups.orders', 'groups.orders.plates'
-                ],
+                relations: { users: true, groups: { orders: { plates: true } } },
                 where: {
                     // Se la richiesta viene da un Cameriere, ottengo solo i tavoli associati al cameriere
-                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { users: res.locals.session!.user } : {})
+                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { users: { id: res.locals.session!.userId } } : {})
                 }
             });
 
@@ -56,13 +54,11 @@ export default class TableController {
 
             // Ottengo il tavolo
             const table = await Table.findOne({
-                relations: [
-                    'users', 'groups', 'groups.orders', 'groups.orders.plates'
-                ],
+                relations: { users: true, groups: { orders: { plates: true } } },
                 where: {
                     id,
                     // Se la richiesta viene da un Cameriere, ottengo solo i tavoli associati al cameriere
-                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { users: res.locals.session!.user } : {})
+                    ...(res.locals.session?.user?.roleName === 'Waiter' ? { users: { id: res.locals.session!.userId } } : {})
                 }
             });
 
@@ -177,7 +173,7 @@ export default class TableController {
 
             // Ottengo il tavolo
             const table = await Table.findOne({
-                relations: ['users', 'groups', 'groups.orders', 'groups.orders.plates'],
+                relations: { users: true, groups: { orders: { plates: true } } },
                 where: { id }
             });
 
@@ -349,7 +345,7 @@ export default class TableController {
 
             // Ottengo il tavolo
             const table = await Table.findOne({
-                relations: ['users'],
+                relations: { users: true },
                 where: { id }
             });
 

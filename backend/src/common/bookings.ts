@@ -81,7 +81,7 @@ export function isActive({ startAt, arrivedAt, cancelledAt, group }: Booking, { 
  */
 export async function getActiveBookings(manager: EntityManager, settings: Settings, { startAt, endAt }: Interval, where: { userId?: number, tableId?: number } = {}): Promise<Booking[]> {
     const bookings = await manager.find(Booking, {
-        relations: ['group'],
+        relations: { group: true },
         where: { ...where, cancelledAt: IsNull(), startAt: LessThan(endAt), endAt: MoreThan(startAt) }
     });
 

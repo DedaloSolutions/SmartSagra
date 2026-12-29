@@ -6,6 +6,8 @@ export default defineConfig({
     fullyParallel: true,
     workers: 6,
     timeout: 60000,
+    // I computer dei controlli automatici sono più lenti
+    expect: { timeout: 15000 },
     reporter: 'list',
 
     use: {

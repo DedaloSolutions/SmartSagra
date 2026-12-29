@@ -66,7 +66,7 @@ async function exclusive<T>(callback: (transaction: Transaction, settings: Setti
  * Ottiene una prenotazione non ancora annullata né conclusa
  */
 async function getOpenBooking({ manager }: Transaction, id: number, userId?: number): Promise<Booking> {
-    const booking = await manager.findOne(Booking, { relations: ['table', 'user'], where: { id, ...(userId == undefined ? {} : { userId }) } });
+    const booking = await manager.findOne(Booking, { relations: { table: true, user: true }, where: { id, ...(userId == undefined ? {} : { userId }) } });
 
     if(booking == undefined)
         throw new RestException('Booking not found', undefined, 404);
@@ -112,7 +112,7 @@ export default class BookingController {
     static getMine = async (req: Request, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Restituisco le prenotazioni del cliente, dalla più recente
-            res.json(await Booking.find({ relations: ['table'], where: { userId: res.locals.session!.userId }, order: { startAt: 'DESC', id: 'DESC' }, take: 50 }));
+            res.json(await Booking.find({ relations: { table: true }, where: { userId: res.locals.session!.userId }, order: { startAt: 'DESC', id: 'DESC' }, take: 50 }));
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -128,7 +128,7 @@ export default class BookingController {
 
             // Senza un giorno, restituisco quelle in corso e delle prossime ore, da mostrare sulla mappa
             const bookings = await Booking.find({
-                relations: ['table'],
+                relations: { table: true },
                 where: (day !== undefined) ? { day } : {
                     cancelledAt: IsNull(),
                     endAt: MoreThan(new Date()),
@@ -274,7 +274,7 @@ export default class BookingController {
 
             // Ottengo gli ordini recenti del cliente che non sono ancora stati portati a un tavolo
             const orders = await Order.find({
-                relations: ['plates'],
+                relations: { plates: true },
                 where: { userId: booking.userId, groupId: IsNull(), createdAt: MoreThan(new Date(Date.now() - 7 * DAY)) },
                 order: { id: 'ASC' }
             });
@@ -302,7 +302,7 @@ export default class BookingController {
                 if(booking.startAt.getTime() - Date.now() > DAY / 2)
                     throw new RestException('The booking is not for today', undefined, 409);
 
-                const table = await manager.findOne(Table, { relations: ['users', 'groups', 'groups.orders', 'groups.orders.plates'], where: { id: booking.tableId } });
+                const table = await manager.findOne(Table, { relations: { users: true, groups: { orders: { plates: true } } }, where: { id: booking.tableId } });
 
                 if(table == undefined)
                     throw new RestException('Table not found', undefined, 404);
@@ -315,7 +315,7 @@ export default class BookingController {
                     throw new RestException('The table does not have enough free seats', undefined, 409);
 
                 // Collego solo gli ordini del cliente non ancora portati a un tavolo
-                const orders = (ordersId.length === 0) ? [] : await manager.find(Order, { relations: ['plates'], where: { id: In(ordersId), userId: booking.userId, groupId: IsNull() } });
+                const orders = (ordersId.length === 0) ? [] : await manager.find(Order, { relations: { plates: true }, where: { id: In(ordersId), userId: booking.userId, groupId: IsNull() } });
 
                 if(orders.length !== new Set(ordersId).size)
                     throw new RestException('Invalid orders', undefined, 400);

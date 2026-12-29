@@ -27,7 +27,7 @@ export default class GroupController {
             // Ottengo i gruppi
             const groups = await Group.find({
                 ...(page == undefined ? {} : { take: 50, skip: page * 50 }),
-                relations: ['table', 'orders']
+                relations: { table: true, orders: true }
             });
 
             // Restituisco i gruppi
@@ -56,7 +56,7 @@ export default class GroupController {
 
             // Ottengo il gruppo
             const group = await Group.findOne({
-                relations: ['table', 'orders'],
+                relations: { table: true, orders: true },
                 where: { id }
             });
 
@@ -96,7 +96,7 @@ export default class GroupController {
     
             // Verifico che il tavolo esista
             const table = await Table.findOne({
-                relations: ['users'],
+                relations: { users: true },
                 where: { id: tableId }
             });
 
@@ -105,7 +105,7 @@ export default class GroupController {
     
             // Verifico che tutti gli ordini esistano
             const ordersFromDatabase = (ordersId.length === 0) ? [] : await Order.find({
-                relations: ['plates'],
+                relations: { plates: true },
                 where: ordersId.map(id => ({ id }))
             });
     
@@ -200,7 +200,7 @@ export default class GroupController {
     
                     // Verifico che gli ordini esistano
                     const ordersFromDatabase = (ordersId.length === 0) ? [] : await Order.find({
-                        relations: ['plates'],
+                        relations: { plates: true },
                         where: ordersId.map(id => ({ id }))
                     });
     

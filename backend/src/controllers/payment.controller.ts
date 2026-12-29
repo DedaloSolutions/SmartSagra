@@ -83,7 +83,7 @@ export default class PaymentController {
             if(!await Order.existsBy({ id, ...(user.roleName === 'User' ? { userId: user.id } : {}) }))
                 throw new RestException('Order not found', undefined, 404);
 
-            res.json(await Payment.find({ withDeleted: true, relations: ['cashier'], where: { orderId: id }, order: { id: 'ASC' } }));
+            res.json(await Payment.find({ withDeleted: true, relations: { cashier: true }, where: { orderId: id }, order: { id: 'ASC' } }));
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
@@ -103,7 +103,7 @@ export default class PaymentController {
             const isCustomer = (user.roleName === 'User');
 
             // Un cliente può pagare solo i propri ordini, un cassiere incassa quelli di tutti
-            const order = await Order.findOne({ relations: ['group', 'group.table', 'group.table.users'], where: { id, ...(isCustomer ? { userId: user.id } : {}) } });
+            const order = await Order.findOne({ relations: { group: { table: { users: true } } }, where: { id, ...(isCustomer ? { userId: user.id } : {}) } });
 
             if(order == undefined)
                 throw new RestException('Order not found', undefined, 404);
@@ -164,7 +164,7 @@ export default class PaymentController {
             if(existing == undefined)
                 throw new RestException('Payment not found', undefined, 404);
 
-            const order = await Order.findOneOrFail({ relations: ['group', 'group.table', 'group.table.users'], where: { id: existing.orderId } });
+            const order = await Order.findOneOrFail({ relations: { group: { table: { users: true } } }, where: { id: existing.orderId } });
             const transaction = await getTransaction();
 
             try {

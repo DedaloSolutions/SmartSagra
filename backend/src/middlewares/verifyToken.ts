@@ -89,7 +89,7 @@ export default (type?: 'refreshToken' | 'accessToken', needValidToken: boolean =
 
             // Cerco la sessione corrispondente all'access token
             const session = await Session.findOne({
-                relations: [ 'user' ],
+                relations: { user: true },
                 where: {
                     ...(sessionId === null) ? {} : { id: sessionId },
                     ...(sessionToken === null) ? {} : { token: sessionToken },

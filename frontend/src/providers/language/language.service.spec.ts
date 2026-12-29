@@ -1,5 +1,7 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import dictionary from 'src/assets/dict.json';
 import { GetPricePipe } from 'src/custom/pipes/get-price/get-price.pipe';
 import { LanguageService } from './language.service';
 
@@ -8,7 +10,7 @@ describe('LanguageService', () => {
 
   // Usa il dizionario vero
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [ provideHttpClient() ] });
+    TestBed.configureTestingModule({ providers: [ { provide: HttpClient, useValue: { get: () => of(dictionary) } } ] });
     language = TestBed.inject(LanguageService);
     await language.initializeDictionary();
   });
@@ -28,7 +30,7 @@ describe('LanguageService', () => {
       expect(document.documentElement.lang).toBe(value);
 
       // Come dopo un nuovo avvio dell'app
-      TestBed.resetTestingModule().configureTestingModule({ providers: [ provideHttpClient() ] });
+      TestBed.resetTestingModule().configureTestingModule({ providers: [ { provide: HttpClient, useValue: { get: () => of(dictionary) } } ] });
       const restarted = TestBed.inject(LanguageService);
       await restarted.initializeDictionary();
       expect(restarted.getLanguage()).toBe(value);
@@ -45,13 +47,11 @@ describe('LanguageService', () => {
     expect(pipe.transform(1234.5)).toBe('€1,234.50');
   });
 
-  it('ha un dizionario completo', async () => {
-    const dictionary: { [language: string]: { [text: string]: string } } = await (await fetch('assets/dict.json')).json();
-
+  it('ha un dizionario completo', () => {
     expect(Object.keys(dictionary).sort()).toEqual([ 'en', 'it' ]);
 
     for(const [ text, translation ] of Object.entries(dictionary['it']))
-      expect(translation.trim().length).withContext(text).toBeGreaterThan(0);
+      expect(translation.trim().length, text).toBeGreaterThan(0);
 
     // In inglese ci sono solo eccezioni a testi già tradotti in italiano
     expect(Object.keys(dictionary['en']).filter((text) => !(text in dictionary['it']))).toEqual([]);

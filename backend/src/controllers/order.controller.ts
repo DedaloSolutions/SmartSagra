@@ -50,7 +50,7 @@ export default class OrderController {
             // Ottengo gli ordini
             const orders = await Order.find({
                 ...(page == undefined ? {} : { take: 50, skip: page * 50 }),
-                relations: ['plates'],
+                relations: { plates: true },
                 order: { id: 'DESC' },
                 where: {
                     // Ottengo solo gli ordini che riguardano l'utente che effettua la richiesta
@@ -84,7 +84,7 @@ export default class OrderController {
 
             // Ottengo l'ordine
             const order = await Order.findOne({
-                relations: ['plates'],
+                relations: { plates: true },
                 where: {
                     id,
                     // Ottengo solo gli ordini che riguardano l'utente che effettua la richiesta
@@ -214,7 +214,7 @@ export default class OrderController {
 
             // Un cliente può aggiungere piatti solo ai propri ordini
             const { user, deviceUuid } = res.locals.session!;
-            const order = await Order.findOne({ relations: ['group', 'group.table', 'group.table.users'], where: { id, userId: user.id } });
+            const order = await Order.findOne({ relations: { group: { table: { users: true } } }, where: { id, userId: user.id } });
 
             if(order == undefined)
                 throw new RestException('Order not found', undefined, 404);
@@ -293,7 +293,7 @@ export default class OrderController {
 
             // Un cameriere può modificare solo gli ordini dei propri tavoli
             const { user, deviceUuid } = res.locals.session!;
-            const order = await Order.findOne({ relations: ['group', 'group.table', 'group.table.users'], where: { id } });
+            const order = await Order.findOne({ relations: { group: { table: { users: true } } }, where: { id } });
 
             if(order == undefined || (user.roleName === 'Waiter' && !order.group?.table?.users.some(({ id }) => id === user.id)))
                 throw new RestException('Order not found', undefined, 404);
@@ -478,7 +478,7 @@ export default class OrderController {
             // Ottengo i piatti in preparazione o pronti, compresi quelli eliminati dal menu dopo l'ordine
             const orders = await Order.find({
                 withDeleted: true,
-                relations: ['plates', 'plates.plate', 'plates.plate.category', 'group', 'group.table'],
+                relations: { plates: { plate: { category: true } }, group: { table: true } },
                 where: {
                     deletedAt: IsNull(),
                     groupId: Not(IsNull()),
@@ -528,7 +528,7 @@ export default class OrderController {
 
             // Ottengo l'ordine
             const { roleName, id: userId } = res.locals.session!.user;
-            const order = await Order.findOne({ relations: ['group', 'group.table', 'group.table.users'], where: { id } });
+            const order = await Order.findOne({ relations: { group: { table: { users: true } } }, where: { id } });
             const waiters = order?.group?.table?.users || [];
 
             // Un cameriere può modificare solo gli ordini dei propri tavoli

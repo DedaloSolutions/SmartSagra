@@ -45,7 +45,7 @@ export default class UserController {
         // Ottengo l'utente che corrisponde all'username
         const user = await User.findOne({
             where: { email },
-            relations: [ 'passwords' ],
+            relations: { passwords: true },
             order: { passwords: { createdAt: 'DESC' } }
         });
 
@@ -428,7 +428,7 @@ export default class UserController {
                 // Se è diverso dall'utente loggato
                 if(res.locals.session!.user.id !== id) {
                     // Carico l'utente richiesto
-                    target = await User.findOne({ relations: ['passwords'], where: { id } });
+                    target = await User.findOne({ relations: { passwords: true }, where: { id } });
                 
                     // Mi assicuro di averlo trovato
                     if(target == undefined)
@@ -447,7 +447,7 @@ export default class UserController {
 
             
             // Ottengo tutte le password
-            const passwords = (target.passwords != undefined) ? target.passwords : await Password.find({ where: { user: target }, order: { createdAt: 'DESC' } });
+            const passwords = (target.passwords != undefined) ? target.passwords : await Password.find({ where: { userId: target.id }, order: { createdAt: 'DESC' } });
 
             // Controllo se la password più recente coincide
             if(target.id === res.locals.session!.user.id)
@@ -542,7 +542,7 @@ export default class UserController {
                 throw new RestException('No password specified', 'newPassword', 400);
 
             // Cerco l'utente che corrisponde al token
-            const user = await User.findOne({ relations: ['passwords'], where: { recover_token: hashToken(token), recover_expiresAt: MoreThan(new Date()) } });
+            const user = await User.findOne({ relations: { passwords: true }, where: { recover_token: hashToken(token), recover_expiresAt: MoreThan(new Date()) } });
 
             // Controllo di aver trovato l'utente
             if(user == undefined)

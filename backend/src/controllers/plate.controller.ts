@@ -56,7 +56,7 @@ export default class PlateController {
             // Ottengo i piatti
             const plates = await Plate.find({
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
-                relations: ['category']
+                relations: { category: true }
             });
 
             // Restituisco i piatti
@@ -85,7 +85,7 @@ export default class PlateController {
 
             // Ottengo il piatto
             const plate = await Plate.findOne({
-                relations: ['category'],
+                relations: { category: true },
                 where: { id }
             });
 
@@ -248,7 +248,7 @@ export default class PlateController {
     
             // Ottengo il piatto esistente
             const plate = await Plate.findOne({
-                relations: ['category'],
+                relations: { category: true },
                 where: { id }
             });
     

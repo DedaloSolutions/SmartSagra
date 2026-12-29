@@ -151,3 +151,31 @@ test('il coperto esiste dall\'inizio e non è eliminabile', async () => {
     assert.equal((await server.ok(customer, 'GET', 'plate/1')).name, 'Coperto');
     assert.equal((await server.request(server.admin, 'DELETE', 'plate/1')).status, 409);
 });
+
+test('un cameriere vede solo i propri tavoli', async () => {
+    const own = await server.createTable('Tavolo proprio', 4, [ waiter ]);
+    const notOwn = await server.createTable('Tavolo di un altro', 4, [ otherWaiter ]);
+    const ids = (await server.ok(waiter, 'GET', 'table/list')).map(({ id }: { id: number }) => id);
+
+    assert.ok(ids.includes(own) && !ids.includes(notOwn));
+    assert.equal((await server.request(waiter, 'GET', 'table/' + own)).status, 200);
+    assert.equal((await server.request(waiter, 'GET', 'table/' + notOwn)).status, 404);
+});
+
+test('gli id mancanti vengono rifiutati senza errori del server', async () => {
+    const tableId = await server.createTable('Tavolo dei null', 4);
+    const table = { name: 'Nuovo', rotated: false, seats: [ null ], position: { x: 0, y: 0 }, size: { width: 200, height: 300 } };
+
+    const requests: Array<[ string, string, object ]> = [
+        [ 'POST', 'group', { name: 'Gruppo', color: '#c0392b', ordersId: [ null ], tableId } ],
+        [ 'POST', 'group', { name: 'Gruppo', color: '#c0392b', ordersId: [ 1 ], tableId: null } ],
+        [ 'POST', 'order', { plates: [ { ...item(pasta, 1), id: null } ] } ],
+        [ 'POST', 'table', { ...table, userIds: [ null ] } ],
+        [ 'POST', 'plate', { name: 'Piatto', price: 1, categoryId: null } ]
+    ];
+
+    for(const [ method, url, body ] of requests) {
+        const { status, body: { message } } = await server.request(server.admin, method, url, body);
+        assert.ok(status >= 400 && status < 500, `${method} ${url} ${JSON.stringify(body)}: ${status} ${message}`);
+    }
+});

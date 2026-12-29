@@ -319,7 +319,7 @@ export default class User extends BaseEntity {
             if(this.passwords == undefined)
                 // Le carico
                 this.passwords = await transaction.manager.find(Password, {
-                    where: { user: this },
+                    where: { userId: this.id },
                     order: { createdAt: 'DESC' }
                 });
             else
