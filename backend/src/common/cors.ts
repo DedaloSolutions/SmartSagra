@@ -4,6 +4,9 @@ const DEVELOPMENT_ORIGINS: string[] = [
     'http://localhost', 'https://localhost'
 ];
 
+// In sviluppo l'app può essere aperta da un telefono nella stessa rete, con l'indirizzo locale del computer
+const PRIVATE_NETWORK: RegExp = /^http:\/\/(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:(4200|8100)$/;
+
 /**
  * Restituisce gli indirizzi da cui è consentito usare il server
  */
@@ -20,5 +23,8 @@ export function getAllowedOrigins(): string[] {
  * Controlla se una richiesta può essere accettata. Le richieste senza origine non arrivano da un browser
  */
 export function isOriginAllowed(origin?: string): boolean {
-    return origin == undefined || getAllowedOrigins().includes(origin);
+    if(origin == undefined || getAllowedOrigins().includes(origin))
+        return true;
+
+    return process.env.ENVIRONMENT === 'development' && !process.env.CORS_ORIGINS && PRIVATE_NETWORK.test(origin);
 }

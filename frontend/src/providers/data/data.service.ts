@@ -18,6 +18,9 @@ export class DataService {
   public settings: Settings = { paymentRequired: false, days: [], openAt: '', closeAt: '', shiftDuration: 0, bookableQuota: 0, holdMinutes: 0 };
   public now: number = Date.now(); // Aggiornato di continuo, perché lo stato delle prenotazioni dipende dall'ora
 
+  public reloading: Promise<void> = Promise.resolve(); // Termina quando i dati sono aggiornati dopo una riconnessione
+
+  private reload?: () => Promise<void>;
   private loadBookings?: () => Promise<void>;
 
   constructor() {
@@ -30,34 +33,29 @@ export class DataService {
       throw new Error('The user is not logged');
 
 
-    // Ottengo le impostazioni della sagra
-    this.settings = await user.api('GET', 'settings');
-    user.socket?.on('settings:edit', this.onSettingsEdit);
+    // Ottengo i dati iniziali
+    await this.load(user);
 
-    // Ottengo i piatti
-    this.plates = await user.api('GET', 'plate/list');
+    // Dopo una riconnessione li ricarico, perché gli eventi nel frattempo sono andati persi
+    this.reload = () => this.reloading = this.load(user).catch(() => {});
+    user.socket?.on('connect', this.reload);
+
+    user.socket?.on('settings:edit', this.onSettingsEdit);
 
     // Aggiungo l'evento in caso di aggiunta, modifica o eliminazione di un piatto
     user.socket?.on('plate:add', this.onPlateAdd);
     user.socket?.on('plate:edit', this.onPlateEdit);
     user.socket?.on('plate:delete', this.onPlateDelete);
 
-
     // Se l'utente è un cliente
     if(user.data.user.role === 'User') {
-      // Ottengo le categorie, con cui è diviso il menu
-      this.categories = await user.api('GET', 'category/list');
-
       user.socket?.on('category:add', this.onCategoryAdd);
       user.socket?.on('category:edit', this.onCategoryEdit);
       user.socket?.on('category:delete', this.onCategoryDelete);
     }
 
     // Se l'utente è un receptionist, un cameriere o un'amministratore
-    if(['Receptionist', 'Waiter', 'Administrator'].includes(user.data.user.role)) {
-      // Ottengo i tavoli
-      this.tables = await user.api('GET', 'table/list');
-
+    if(this.usesTables(user)) {
       user.socket?.on('table:add', this.onTableAdd);
       user.socket?.on('table:edit', this.onTableEdit);
       user.socket?.on('table:delete', this.onTableDelete);
@@ -72,16 +70,58 @@ export class DataService {
     }
 
     // Se l'utente è un receptionist o un'amministratore
-    if(['Receptionist', 'Administrator'].includes(user.data.user.role)) {
-      // Ottengo le prenotazioni da mostrare sulla mappa
+    if(this.usesBookings(user)) {
       this.loadBookings = async () => {
         this.bookings = await user.api('GET', 'booking/list', { reject: false }) ?? this.bookings;
       };
 
-      await this.loadBookings();
       user.socket?.on('booking:refresh', this.loadBookings);
-      user.socket?.on('connect', this.loadBookings);
     }
+  }
+
+  private usesTables({ data }: UserService): boolean {
+    return ['Receptionist', 'Waiter', 'Administrator'].includes(data!.user.role);
+  }
+
+  private usesBookings({ data }: UserService): boolean {
+    return ['Receptionist', 'Administrator'].includes(data!.user.role);
+  }
+
+  /**
+   * Carica tutti i dati usati dal ruolo dell'utente
+   */
+  private async load(user: UserService): Promise<void> {
+    const [ settings, plates, categories, tables, bookings ]: [ Settings, Plate[], Category[] | undefined, Table[] | undefined, Booking[] | undefined ] = await Promise.all([
+      user.api('GET', 'settings'),
+      user.api('GET', 'plate/list'),
+      // Le categorie dividono il menu del cliente
+      (user.data?.user.role === 'User') ? user.api('GET', 'category/list') : undefined,
+      this.usesTables(user) ? user.api('GET', 'table/list') : undefined,
+      // Le prenotazioni sono mostrate sulla mappa
+      this.usesBookings(user) ? user.api('GET', 'booking/list', { reject: false }) : undefined
+    ]);
+
+    // Nel frattempo l'utente può essere uscito
+    if(user.data == undefined)
+      return;
+
+    this.settings = settings;
+    this.plates = plates;
+    this.categories = categories ?? this.categories;
+    this.bookings = bookings ?? this.bookings;
+
+    // Aggiorno i tavoli già presenti senza sostituirli, perché uno potrebbe essere selezionato
+    if(tables != undefined)
+      this.tables = tables.map((table) => {
+        const current = this.tables.find(({ id }) => id === table.id);
+
+        return (current == undefined) ? table : Object.assign(current, table);
+      });
+
+    // Tolgo dal carrello i piatti eliminati: l'array è lo stesso mostrato nella pagina
+    for(let i = this.currentOrder.plates.length - 1; i >= 0; i--)
+      if(!plates.some(({ id }) => id === this.currentOrder.plates[i].id))
+        this.currentOrder.plates.splice(i, 1);
   }
 
   async destroy(user: UserService) {
@@ -89,10 +129,17 @@ export class DataService {
     this.currentOrder = { plates: [] };
     this.addToOrder = undefined;
 
+    user.socket?.off('connect', this.reload);
+    this.reload = undefined;
+
+    // I dati dipendono dal ruolo, quindi non devono passare all'utente successivo
+    this.categories = [];
+    this.plates = [];
+    this.tables = [];
+
     user.socket?.off('settings:edit', this.onSettingsEdit);
 
     user.socket?.off('booking:refresh', this.loadBookings);
-    user.socket?.off('connect', this.loadBookings);
     this.loadBookings = undefined;
     this.bookings = [];
 

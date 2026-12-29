@@ -34,6 +34,9 @@ registerLocaleData(localeIt);
         // Carico il dizionario
         await language.initializeDictionary();
 
+        // Carico l'indirizzo del server
+        await user.loadConfig();
+
         // Tento il login attraverso il token salvato in memoria
         await user.loginByToken();
       },

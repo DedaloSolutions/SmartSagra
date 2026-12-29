@@ -15,6 +15,8 @@ export class LoginPage {
   // Indica se la password è scaduta e va sostituita per accedere
   expired: boolean = false;
 
+  loading: boolean = false;
+
   constructor(public language: LanguageService,
               private user: UserService) { }
 
@@ -84,8 +86,10 @@ export class LoginPage {
 
   submit = async (): Promise<void> => {
     // Valido il form
-    if(!this.validate())
+    if(this.loading || !this.validate())
       return;
+
+    this.loading = true;
 
     try {
       // Effettuo la richiesta
@@ -133,6 +137,8 @@ export class LoginPage {
       // Inserisco un'errore generico
       this.errors.email = '';
       this.errors.password = this.language.get('Unknown error, retry again later');
+    } finally {
+      this.loading = false;
     }
   }
 }

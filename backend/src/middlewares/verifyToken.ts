@@ -1,14 +1,15 @@
 import { RequestHandler } from "express";
 import RestException from "../common/RestException";
 
-import { Session } from "../models";
+import { Session, User } from "../models";
+import { parseLanguage } from "../common/language";
 import { IsNull, MoreThan } from "typeorm";
 import { getTransaction } from "../common/Transaction";
 
 import jwt from 'jsonwebtoken';
 
 export default (type?: 'refreshToken' | 'accessToken', needValidToken: boolean = true): RequestHandler => {
-    return async (req: { headers: { uuid?: string | string[], authorization?: string | string[] }}, res: { locals: { session?: Session }, status?: (state: number) => void, json: (response: any) => void }, next: (...args: any[]) => any) => {
+    return async (req: { headers: { uuid?: string | string[], 'accept-language'?: string, authorization?: string | string[] }}, res: { locals: { session?: Session }, status?: (state: number) => void, json: (response: any) => void }, next: (...args: any[]) => any) => {
         try {
             // Estrapolo il device token dai headers
             const uuid = Array.isArray(req.headers['uuid']) ? req.headers['uuid'][0] : req.headers['uuid'];
@@ -117,6 +118,14 @@ export default (type?: 'refreshToken' | 'accessToken', needValidToken: boolean =
                 // Aggiorno la sessione
                 session.lastUsedAt = new Date();
                 await transaction.manager.save(session);
+
+                // Conservo la lingua dell'app, da usare nelle email
+                const language = parseLanguage(req.headers['accept-language']);
+
+                if(language != undefined && language !== session.user.language) {
+                    session.user.language = language;
+                    await transaction.manager.update(User, { id: session.user.id }, { language });
+                }
 
                 // Confermo le modifiche al database
                 await transaction.commit();

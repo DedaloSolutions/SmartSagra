@@ -8,19 +8,18 @@ import { findTable, getActiveBookings, getFreeSeats, getPeople, getShifts, lockB
 import { emit, refreshBookings } from '../socket-io';
 import { getAppUrl } from '../common/appUrl';
 import { Mail } from '../channels';
+import { formatDate, Language } from '../common/language';
 
 const DAY: number = 24 * 60 * 60 * 1000;
 const COLORS: string[] = ['rgba(255, 99, 132, 1)', 'rgba(54, 162, 235, 1)', 'rgba(255, 206, 86, 1)', 'rgba(75, 192, 192, 1)', 'rgba(153, 102, 255, 1)', 'rgba(255, 159, 64, 1)', 'rgba(46, 204, 113, 1)', 'rgba(231, 76, 60, 1)'];
 
-const format = (date: Date, options: Intl.DateTimeFormatOptions): string => new Intl.DateTimeFormat('it-IT', options).format(date);
-
 /**
  * Descrive il turno di una prenotazione, da usare nelle email
  */
-function describe({ startAt, people }: Booking): { date: string, time: string, people: string } {
+function describe({ startAt, people }: Booking, language: Language): { date: string, time: string, people: string } {
     return {
-        date: format(startAt, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-        time: format(startAt, { hour: '2-digit', minute: '2-digit' }),
+        date: formatDate(startAt, language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        time: formatDate(startAt, language, { hour: '2-digit', minute: '2-digit' }),
         people: people.toString()
     };
 }
@@ -190,7 +189,7 @@ export default class BookingController {
             });
 
             // Mando la conferma, senza far attendere la risposta
-            Mail.send('booking-confirmation', user.email, { name: user.name, ...describe(booking), url: getAppUrl('home/bookings') });
+            Mail.send('booking-confirmation', user.email, user.language, { name: user.name, ...describe(booking, user.language), url: getAppUrl('home/bookings') });
 
             refreshBookings(user.id);
 
@@ -254,7 +253,7 @@ export default class BookingController {
 
             // Se è stato lo staff ad annullare, avviso il cliente
             if(!isCustomer && booking.user != undefined)
-                Mail.send('booking-cancelled', booking.user.email, { name: booking.user.name, ...describe(booking), url: getAppUrl('home/bookings') });
+                Mail.send('booking-cancelled', booking.user.email, booking.user.language, { name: booking.user.name, ...describe(booking, booking.user.language), url: getAppUrl('home/bookings') });
 
             refreshBookings(booking.userId);
 

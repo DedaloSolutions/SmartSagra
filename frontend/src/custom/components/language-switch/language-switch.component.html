@@ -1,6 +1,6 @@
 @for (other of others; track other.code) {
   <button type="button" [attr.lang]="other.code" (click)="language.setLanguage(other.code)">
-    <ion-icon name="language-outline"></ion-icon>
+    <ion-icon aria-hidden="true" name="language-outline"></ion-icon>
     <span>{{ other.name }}</span>
   </button>
 }

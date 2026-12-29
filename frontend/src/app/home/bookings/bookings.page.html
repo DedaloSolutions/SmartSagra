@@ -16,11 +16,11 @@
         <h2>{{ language.get('How many people?') }}</h2>
         <div class="people">
           <ion-button color="dark" fill="outline" shape="round" [disabled]="people <= 1" [attr.aria-label]="language.get('Remove a person')" (click)="setPeople(people - 1)">
-            <ion-icon slot="icon-only" name="remove"></ion-icon>
+            <ion-icon aria-hidden="true" slot="icon-only" name="remove"></ion-icon>
           </ion-button>
           <b aria-live="polite">{{ people }}</b>
           <ion-button color="dark" fill="outline" shape="round" [disabled]="people >= maxPeople" [attr.aria-label]="language.get('Add a person')" (click)="setPeople(people + 1)">
-            <ion-icon slot="icon-only" name="add"></ion-icon>
+            <ion-icon aria-hidden="true" slot="icon-only" name="add"></ion-icon>
           </ion-button>
         </div>
         @if (people >= maxPeople) {

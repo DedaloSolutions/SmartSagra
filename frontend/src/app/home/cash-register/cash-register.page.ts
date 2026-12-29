@@ -18,6 +18,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
   categories: Category[] = [];
 
   order: Omit<Order, 'id' | 'createdAt'> = { plates: [] }
+  loaded: boolean = false;
   showOrder: boolean = false;
   selectedCategory?: number;
 
@@ -30,15 +31,15 @@ export class CashRegisterPage implements OnInit, OnDestroy {
               public user: UserService,
               public data: DataService) { }
 
-  async ngOnInit(): Promise<void> {
-    // Carico le categorie
-    this.categories = await this.user.api('GET', 'category/list');
+  ngOnInit(): void {
+    this.load();
 
     // Aggiungo i listener per gli eventi websocket
     this.user.socket?.on('category:add', this.onCategoryAdd);
     this.user.socket?.on('category:edit', this.onCategoryEdit);
     this.user.socket?.on('category:delete', this.onCategoryDelete);
     this.user.socket?.on('plate:delete', this.onPlateDelete);
+    this.user.socket?.on('connect', this.load);
   }
 
   ngOnDestroy(): void {
@@ -47,6 +48,24 @@ export class CashRegisterPage implements OnInit, OnDestroy {
     this.user.socket?.off('category:edit', this.onCategoryEdit);
     this.user.socket?.off('category:delete', this.onCategoryDelete);
     this.user.socket?.off('plate:delete', this.onPlateDelete);
+    this.user.socket?.off('connect', this.load);
+  }
+
+  /**
+   * Carica le categorie, anche dopo una riconnessione
+   */
+  private load = async (): Promise<void> => {
+    try {
+      this.categories = await this.user.api('GET', 'category/list');
+
+      // Tolgo dall'ordine i piatti eliminati mentre mancava la connessione
+      await this.data.reloading;
+      this.order.plates = this.order.plates.filter(({ id }) => this.data.plates.some((plate) => plate.id === id));
+    } catch (exception) {
+      await this.showError(exception);
+    } finally {
+      this.loaded = true;
+    }
   }
   
 

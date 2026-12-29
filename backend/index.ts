@@ -140,7 +140,7 @@ import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
     // Avvio il server websocket
     io.listen(httpServer, {
         cors: {
-            origin: getAllowedOrigins()
+            origin: (origin, callback) => callback(null, isOriginAllowed(origin))
         },
         // Il controllo CORS dei browser non si applica ai websocket, quindi verifico l'origine
         allowRequest: (req, callback) => callback(null, isOriginAllowed(req.headers.origin))

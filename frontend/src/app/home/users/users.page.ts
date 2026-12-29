@@ -34,6 +34,7 @@ export class UsersPage implements OnInit, OnDestroy {
     this.userService.socket?.on('user:add', this.onUserAdd);
     this.userService.socket?.on('user:edit', this.onUserEdit);
     this.userService.socket?.on('user:delete', this.onUserDelete);
+    this.userService.socket?.on('connect', this.reload);
   }
 
   ngOnDestroy(): void {
@@ -41,7 +42,12 @@ export class UsersPage implements OnInit, OnDestroy {
     this.userService.socket?.off('user:add', this.onUserAdd);
     this.userService.socket?.off('user:edit', this.onUserEdit);
     this.userService.socket?.off('user:delete', this.onUserDelete);
+    this.userService.socket?.off('connect', this.reload);
   }
+
+
+  // Dopo una riconnessione ricarico l'elenco, perché le modifiche nel frattempo sono andate perse
+  private reload = () => this.load(true);
 
 
   private onUserAdd = (user: User) => {

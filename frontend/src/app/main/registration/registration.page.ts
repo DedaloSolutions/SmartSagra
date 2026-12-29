@@ -14,6 +14,8 @@ export class RegistrationPage {
   data: Partial<User> = {};
   errors: Partial<User> = {};
   
+  loading: boolean = false;
+
   constructor(private router: Router,
               public language: LanguageService,
               private user: UserService) { }
@@ -77,8 +79,10 @@ export class RegistrationPage {
 
   submit = async (): Promise<void> => {
     // Valido il form
-    if(!this.validate())
+    if(this.loading || !this.validate())
       return;
+
+    this.loading = true;
 
     try {
       // Eseguo la richiesta
@@ -120,6 +124,8 @@ export class RegistrationPage {
       this.errors.name = '';
       this.errors.surname = '';
       this.errors.email = this.language.get('Unknown error, retry again later');
+    } finally {
+      this.loading = false;
     }
   }
 }

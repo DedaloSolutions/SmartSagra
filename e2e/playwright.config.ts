@@ -1,0 +1,28 @@
+import { defineConfig } from '@playwright/test';
+import { API_URL, APP_URL } from './support/env';
+
+export default defineConfig({
+    testDir: './tests',
+    fullyParallel: true,
+    workers: 6,
+    timeout: 60000,
+    reporter: 'list',
+
+    use: {
+        baseURL: APP_URL,
+        // Uso il Chrome installato, senza scaricare altri browser
+        channel: 'chrome',
+        locale: 'it-IT',
+        screenshot: 'only-on-failure'
+    },
+
+    projects: [
+        { name: 'setup', testMatch: 'setup.ts' },
+        { name: 'app', testMatch: '*.spec.ts', dependencies: [ 'setup' ] }
+    ],
+
+    webServer: [
+        { command: 'node support/backend.mjs', url: API_URL + '/settings', reuseExistingServer: false, ignoreHTTPSErrors: true, gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 } },
+        { command: 'node support/frontend.mjs', url: APP_URL, reuseExistingServer: false }
+    ]
+});

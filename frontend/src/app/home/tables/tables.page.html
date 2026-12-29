@@ -3,14 +3,14 @@
     <!-- Tasto modifica -->
     @if (user.data?.user?.role === 'Administrator') {
       <ion-button fill="outline" color="dark" [attr.aria-label]="language.get(edit ? 'Done' : 'Edit')" (click)="toggleEdit()">
-        <ion-icon slot="icon-only" [name]="edit ? 'checkmark' : 'create-outline'"></ion-icon>
+        <ion-icon aria-hidden="true" slot="icon-only" [name]="edit ? 'checkmark' : 'create-outline'"></ion-icon>
       </ion-button>
     }
 
     <!-- Tasto aggiunta -->
     @if (!edit) {
       <ion-button color="primary" (click)="add()">
-        <ion-icon slot="start" name="add"></ion-icon>
+        <ion-icon aria-hidden="true" slot="start" name="add"></ion-icon>
         {{ language.get('Add order') }}
       </ion-button>
     }
@@ -33,11 +33,11 @@
   @if (!showList) {
     <div class="zoom">
       <ion-button fill="clear" color="dark" [disabled]="zoom <= minZoom" [attr.aria-label]="language.get('Zoom out')" (click)="setZoom(zoom / 1.25)">
-        <ion-icon slot="icon-only" name="remove"></ion-icon>
+        <ion-icon aria-hidden="true" slot="icon-only" name="remove"></ion-icon>
       </ion-button>
-      <button type="button" [title]="language.get('Fit to screen')" [attr.aria-label]="language.get('Fit to screen')" (click)="fit()">{{ zoom * 100 | number: '1.0-0' }}%</button>
+      <button type="button" [title]="language.get('Fit to screen')" [attr.aria-label]="(zoom * 100 | number: '1.0-0') + '% ' + language.get('Fit to screen')" (click)="fit()">{{ zoom * 100 | number: '1.0-0' }}%</button>
       <ion-button fill="clear" color="dark" [disabled]="zoom >= maxZoom" [attr.aria-label]="language.get('Zoom in')" (click)="setZoom(zoom * 1.25)">
-        <ion-icon slot="icon-only" name="add"></ion-icon>
+        <ion-icon aria-hidden="true" slot="icon-only" name="add"></ion-icon>
       </ion-button>
     </div>
   }
@@ -113,7 +113,7 @@
     @if (selectedTable == undefined) {
       <span>{{ language.get('Select a table to edit it, or drag it to move it') }}</span>
       <ion-button color="primary" (click)="addTable()">
-        <ion-icon slot="start" name="add"></ion-icon>
+        <ion-icon aria-hidden="true" slot="start" name="add"></ion-icon>
         {{ language.get('Add table') }}
       </ion-button>
     } @else {

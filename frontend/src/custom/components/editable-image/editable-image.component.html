@@ -11,7 +11,7 @@
 
 @if (showOverlay) {
   <div id="avatar-overlay" [class.show]="edit" (click)="showPopover($event)">
-    <ion-icon name="camera-outline"></ion-icon>
+    <ion-icon aria-hidden="true" name="camera-outline"></ion-icon>
     <span>{{ labelOverlay ?? language.get('Edit profile picture') }}</span>
   </div>
 }
@@ -20,12 +20,12 @@
   <ng-template>
     <ion-content>
       <ion-item button lines="full" [detail]="false" (click)="edit ? fileInput.click() : undefined">
-        <ion-icon name="cloud-upload-outline"></ion-icon>
+        <ion-icon aria-hidden="true" name="cloud-upload-outline"></ion-icon>
         <ion-label>{{ language.get('Upload a new picture') }}</ion-label>
       </ion-item>
 
       <ion-item button lines="full" [detail]="false" (click)="removePicture()" [disabled]="url === null">
-        <ion-icon name="close-outline"></ion-icon>
+        <ion-icon aria-hidden="true" name="close-outline"></ion-icon>
         <ion-label>{{ language.get('Remove the picture') }}</ion-label>
       </ion-item>
     </ion-content>

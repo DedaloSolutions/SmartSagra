@@ -2,7 +2,7 @@
   <h2>{{ language.get('Add order') }}</h2>
 
   <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
-    <ion-icon slot="icon-only" name="close"></ion-icon>
+    <ion-icon aria-hidden="true" slot="icon-only" name="close"></ion-icon>
   </ion-button>
 </div>
 
@@ -22,7 +22,7 @@
       >
     <!-- Icona di stato -->
     @if (order.status === 'valid') {
-      <ion-icon name="checkmark-circle" color="success"></ion-icon>
+      <ion-icon aria-hidden="true" name="checkmark-circle" color="success"></ion-icon>
     }
     @if (order.status === 'checking') {
       <ion-spinner name="crescent"></ion-spinner>

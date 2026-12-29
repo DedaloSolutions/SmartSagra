@@ -3,6 +3,7 @@ import { Transporter, createTransport } from "nodemailer";
 import fs from 'fs';
 import path from 'path';
 import Log from "../../common/Log";
+import { Language } from "../../common/language";
 
 interface ConnectionInfo {
     host: string,
@@ -21,6 +22,11 @@ interface Templates {
     'booking-confirmation': { name: string, date: string, time: string, people: string, url: string },
     'booking-cancelled': { name: string, date: string, time: string, people: string, url: string }
 }
+
+const FOOTERS: { [language in Language]: string } = {
+    it: 'Email inviata automaticamente da SmartSagra: non rispondere a questo indirizzo.',
+    en: 'This email was sent automatically by SmartSagra: please do not reply.'
+};
 
 const TEMPLATES_PATH: string = path.join(__dirname, 'templates');
 
@@ -76,10 +82,11 @@ export default class Mail {
      * Invia un'email
      * @param template Il nome del template da utilizzare
      * @param to L'indirizzo email del destinatario
+     * @param language La lingua del destinatario
      * @param dict I valori da inserire nel template
      * @returns True se l'email è stata inviata, altrimenti false
      */
-    static async send<T extends keyof Templates>(template: T, to: string, dict: Templates[T]): Promise<boolean> {
+    static async send<T extends keyof Templates>(template: T, to: string, language: Language, dict: Templates[T]): Promise<boolean> {
         // Se nessun provider è configurato
         if(this.transporter == undefined)
             return false;
@@ -87,14 +94,14 @@ export default class Mail {
         try {
             // Ottengo il template e la struttura comune a tutte le email
             const layout = fs.readFileSync(path.join(TEMPLATES_PATH, 'layout.html'), { encoding: 'utf-8' });
-            const source = fs.readFileSync(path.join(TEMPLATES_PATH, template + '.html'), { encoding: 'utf-8' });
+            const source = fs.readFileSync(path.join(TEMPLATES_PATH, language, template + '.html'), { encoding: 'utf-8' });
 
             // Il titolo del template è l'oggetto dell'email
             const subject = source.match(/<title>(.*?)<\/title>/)?.[1] ?? 'SmartSagra';
             const body = source.replace(/<title>.*?<\/title>/, '').trim();
 
             // Compongo la versione HTML e quella testuale
-            const html = this.fill(layout, { subject, content: this.fill(body, dict, this.escape) });
+            const html = this.fill(layout, { language, footer: FOOTERS[language], subject, content: this.fill(body, dict, this.escape) });
             const text = this.fill(this.toText(body), dict);
 
             // Mando l'email

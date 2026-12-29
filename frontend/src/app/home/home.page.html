@@ -17,7 +17,7 @@
         @for (item of items; track item.url) {
           <ion-menu-toggle [autoHide]="false">
             <a class="option" [routerLink]="item.url" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.url === '/home' }">
-              <ion-icon [name]="item.icon"></ion-icon>
+              <ion-icon aria-hidden="true" [name]="item.icon"></ion-icon>
               <span>{{ language.get(item.label) }}</span>
             </a>
           </ion-menu-toggle>
@@ -28,7 +28,7 @@
         <!-- Cambia password -->
         <ion-menu-toggle [autoHide]="false">
           <a class="option" routerLink="/home/change-password" routerLinkActive="active">
-            <ion-icon name="key-outline"></ion-icon>
+            <ion-icon aria-hidden="true" name="key-outline"></ion-icon>
             <span>{{ language.get('Change password') }}</span>
           </a>
         </ion-menu-toggle>
@@ -38,7 +38,7 @@
 
         <!-- Logout -->
         <button type="button" class="option" (click)="user.logout()">
-          <ion-icon name="log-out-outline"></ion-icon>
+          <ion-icon aria-hidden="true" name="log-out-outline"></ion-icon>
           <span>{{ language.get('Logout') }}</span>
         </button>
       </nav>
@@ -55,13 +55,13 @@
       <nav class="bar" [attr.aria-label]="language.get('Navigation')">
         @for (item of items; track item.url) {
           <a [routerLink]="item.url" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.url === '/home' }">
-            <ion-icon [name]="item.icon"></ion-icon>
+            <ion-icon aria-hidden="true" [name]="item.icon"></ion-icon>
             <span>{{ language.get(item.short ?? item.label) }}</span>
           </a>
         }
         <ion-menu-toggle [autoHide]="false">
           <button type="button">
-            <ion-icon name="menu-outline"></ion-icon>
+            <ion-icon aria-hidden="true" name="menu-outline"></ion-icon>
             <span>{{ language.get('More') }}</span>
           </button>
         </ion-menu-toggle>

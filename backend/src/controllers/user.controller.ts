@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { parseLanguage } from '../common/language';
 import RestException from '../common/RestException';
 import { File } from 'formidable';
 
@@ -319,8 +320,11 @@ export default class UserController {
             // Solo per gli utenti creati da un'amministratore la password può essere generata
             const generatedPassword = (password == undefined && res.locals.session?.user.roleName === 'Administrator') ? generateRandomStr(12) : undefined;
 
+            // La lingua del nuovo utente non è ancora nota: uso quella di chi lo registra
+            const language = parseLanguage(req.headers['accept-language']) ?? res.locals.session?.user.language;
+
             // Aggiungo l'utente
-            const user = await User.add({ name, surname, email, password: generatedPassword ?? password, picture }, { generatePassword: (generatedPassword != undefined), role });
+            const user = await User.add({ name, surname, email, password: generatedPassword ?? password, picture, language }, { generatePassword: (generatedPassword != undefined), role });
 
             // Se è presente una sessione, ovvero si tratta dell'inserimento di un'utente dello staff
             if(res.locals.session != undefined) 
@@ -330,14 +334,14 @@ export default class UserController {
             // Se la password è stata scelta dall'utente
             if(generatedPassword == undefined) {
                 // Mando l'email di benvenuto, senza far attendere la risposta
-                Mail.send('registration', user.email, { name: user.name, email: user.email, url: getAppUrl() });
+                Mail.send('registration', user.email, user.language, { name: user.name, email: user.email, url: getAppUrl() });
 
                 res.json(user);
                 return;
             }
 
             // Mando le credenziali all'utente
-            const sent = await Mail.send('first-registration', user.email, { name: user.name, email: user.email, password: generatedPassword, url: getAppUrl() });
+            const sent = await Mail.send('first-registration', user.email, user.language, { name: user.name, email: user.email, password: generatedPassword, url: getAppUrl() });
 
             // Se l'email non è partita, la password va consegnata dall'amministratore
             res.json({ ...user.toJSON(), ...(sent ? {} : { generatedPassword }) });
@@ -510,7 +514,7 @@ export default class UserController {
                 });
 
                 // Mando l'email senza far attendere la risposta: la durata rivelerebbe che l'utente esiste
-                Mail.send('forget-password', user.email, {
+                Mail.send('forget-password', user.email, user.language, {
                     name: user.name,
                     url: getAppUrl('reset-password?token=' + token),
                     minutes: Math.max(1, Math.round(duration / 60)).toString()

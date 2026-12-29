@@ -11,6 +11,7 @@ import * as bcrypt from 'bcryptjs';
 import * as fs from 'fs';
 import path from "path";
 import generateRandomStr from "../common/generateRandomStr";
+import { DEFAULT_LANGUAGE, Language } from "../common/language";
 
 import Role from "./role.model";
 
@@ -38,6 +39,10 @@ export default class User extends BaseEntity {
     @Column({ type: 'timestamp', default: null })
     recover_expiresAt: Date | null;
 
+    // Lingua delle email, aggiornata con quella scelta nell'app
+    @Column({ type: 'varchar', length: 2, default: DEFAULT_LANGUAGE })
+    language: Language;
+
     @DeleteDateColumn()
     deletedAt: Date;
 
@@ -57,7 +62,7 @@ export default class User extends BaseEntity {
     sessions: Session[];
 
     
-    static async add({ name, surname, email, password, picture }: { name: string, surname: string, email: string, password?: string, picture?: File | '' }, options?: { transaction?: Transaction, generatePassword?: boolean, role?: string }): Promise<User> {      
+    static async add({ name, surname, email, password, picture, language }: { name: string, surname: string, email: string, password?: string, picture?: File | '', language?: Language }, options?: { transaction?: Transaction, generatePassword?: boolean, role?: string }): Promise<User> {      
         // Nome
         if(name == undefined || name.trim().length === 0)
             throw new RestException('Insert a name', 'name', 400);
@@ -116,6 +121,7 @@ export default class User extends BaseEntity {
             user.surname = surname;
             user.email = email;
             user.role = role;
+            user.language = language ?? DEFAULT_LANGUAGE;
             
             while(true) {
                 try {

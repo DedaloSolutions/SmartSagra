@@ -5,7 +5,7 @@
 >
   @if (table != undefined && table.groups.length > 0) {
     <ion-button fill="outline" color="dark" (click)="edit = !edit">
-      <ion-icon slot="start" [name]="edit ? 'checkmark' : 'create-outline'"></ion-icon>
+      <ion-icon aria-hidden="true" slot="start" [name]="edit ? 'checkmark' : 'create-outline'"></ion-icon>
       {{ language.get(edit ? 'Done' : 'Edit') }}
     </ion-button>
   }
@@ -37,7 +37,7 @@
               <button type="button" class="color-box" [style.background-color]="group.color" [attr.aria-label]="language.get('Color of the group')" (click)="setGroupColor(group)"></button>
               <input type="text" [attr.aria-label]="language.get('Name of the group')" [(ngModel)]="group.name" (blur)="saveGroup(group)">
               <ion-button fill="clear" color="danger" [attr.aria-label]="language.get('Delete') + ' ' + group.name" (click)="deleteGroup(group)">
-                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                <ion-icon aria-hidden="true" slot="icon-only" name="trash-outline"></ion-icon>
               </ion-button>
             </div>
           }

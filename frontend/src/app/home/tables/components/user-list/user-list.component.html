@@ -2,7 +2,7 @@
   <h2>{{ language.get('Manage waiters') }}</h2>
 
   <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
-    <ion-icon slot="icon-only" name="close"></ion-icon>
+    <ion-icon aria-hidden="true" slot="icon-only" name="close"></ion-icon>
   </ion-button>
 </div>
 
@@ -16,7 +16,7 @@
     <button type="button" class="user" [class.selected]="isSelected(user)" [attr.aria-pressed]="isSelected(user)" (click)="click(user)">
       <img [src]="(user.id | getUserImage | async) || 'assets/images/avatar.svg'" alt="">
       <span>{{ user.name }} {{ user.surname }}</span>
-      <ion-icon [name]="isSelected(user) ? 'checkmark-circle' : 'ellipse-outline'"></ion-icon>
+      <ion-icon aria-hidden="true" [name]="isSelected(user) ? 'checkmark-circle' : 'ellipse-outline'"></ion-icon>
     </button>
   }
 

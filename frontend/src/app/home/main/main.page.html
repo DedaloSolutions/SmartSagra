@@ -36,7 +36,7 @@
               @if (plate.id | getPlateImage | async; as url) {
                 <img [src]="url" alt=""/>
               } @else {
-                <div class="placeholder"><ion-icon name="restaurant-outline"></ion-icon></div>
+                <div class="placeholder"><ion-icon aria-hidden="true" name="restaurant-outline"></ion-icon></div>
               }
 
               <div class="info">

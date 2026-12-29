@@ -9,15 +9,16 @@ import { checkSoldOut, isValidNotes, RequestedPlate, validatePlates } from '../c
 import { getTotal, lockOrder, payOrder } from '../common/payments';
 import { getAppUrl } from '../common/appUrl';
 import { Mail } from '../channels';
+import { formatPrice } from '../common/language';
 import { IsNull, Not, Raw } from 'typeorm';
 
 /**
  * Manda al cliente il riepilogo dell'ordine, senza far attendere la risposta
  */
-function sendSummary(order: Order, { name, email }: User): void {
-    const format = (value: number) => value.toFixed(2).replace('.', ',') + ' €';
+function sendSummary(order: Order, { name, email, language }: User): void {
+    const format = (value: number) => formatPrice(value, language);
 
-    Mail.send('order-summary', email, {
+    Mail.send('order-summary', email, language, {
         name,
         id: order.id.toString(),
         plates: order.plates.map(({ name, amount, price, info }) =>

@@ -3,6 +3,10 @@
 :host {
     justify-content: flex-start;
 
+    > ion-spinner {
+        margin: var(--app-space-6) auto;
+    }
+
     > .layout {
         display: flex;
         flex-direction: column;

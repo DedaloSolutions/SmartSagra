@@ -17,7 +17,8 @@ import { DataService } from '../data/data.service';
   providedIn: 'root'
 })
 export class UserService {
-  private readonly unformattedDomain: string = 'http://localhost:8080';
+  // Letto da assets/config.json, così può cambiare senza ricompilare l'app
+  private serverUrl: string = '';
   
   public data?: { user: User, accessToken: string, refreshToken: string };
   public uuid?: string;
@@ -31,12 +32,27 @@ export class UserService {
               private language: LanguageService,
               private dataService: DataService) { }
 
-  
+
+  /**
+   * Carica l'indirizzo del server. Se non è indicato, è lo stesso computer da cui è stata aperta l'app, sulla porta 8080
+   */
+  async loadConfig(): Promise<void> {
+    let serverUrl: unknown;
+
+    try {
+      serverUrl = (await (await fetch('assets/config.json', { cache: 'no-cache' })).json()).serverUrl;
+    } catch (exception) {
+      console.warn('assets/config.json non è valido: uso l\'indirizzo predefinito', exception);
+    }
+
+    this.serverUrl = (typeof serverUrl === 'string' && serverUrl.trim().length > 0) ? serverUrl.trim() : `${location.protocol}//${location.hostname}:8080`;
+  }
+
   /**
    * Ottiene il dominio completo, che termina con /
    */
   get fullDomain(): string {
-    return this.unformattedDomain + (this.unformattedDomain.endsWith('/') ? '' : '/');
+    return this.serverUrl + (this.serverUrl.endsWith('/') ? '' : '/');
   }
 
   /**
@@ -351,6 +367,9 @@ export class UserService {
       options.headers['uuid'] = this.uuid;
     }
     
+
+    // Indico la lingua scelta, usata dal server nelle email
+    options.headers = { ...options.headers, 'Accept-Language': this.language.getLanguage() };
 
     // Eseguo la richiesta
     let observable: Observable<HttpResponse<any>> | undefined = undefined;

@@ -41,6 +41,11 @@
 :host {
     justify-content: flex-start;
 
+    ion-spinner {
+        display: block;
+        margin: var(--app-space-6) auto;
+    }
+
     #container {
         display: flex;
         flex-direction: column;

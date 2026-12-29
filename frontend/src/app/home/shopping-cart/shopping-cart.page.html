@@ -7,6 +7,10 @@
   <dedalo-empty icon="alert-circle-outline" [text]="error"></dedalo-empty>
 }
 
+@if (error == undefined && order == undefined) {
+  <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
+}
+
 @if (error == undefined && order != undefined) {
   @if (order.plates.length === 0) {
     <dedalo-empty icon="cart-outline" [text]="language.get('Your cart is empty')">

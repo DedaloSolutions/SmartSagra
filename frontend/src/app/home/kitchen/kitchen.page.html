@@ -4,14 +4,14 @@
     <ion-button fill="outline" color="dark" (click)="editSoldOut()">{{ language.get('Sold out plates') }}</ion-button>
 
     <ion-button fill="clear" color="dark" (click)="toggleFullscreen()" [attr.aria-label]="language.get('Fullscreen')">
-      <ion-icon slot="icon-only" [name]="data.fullscreen ? 'contract-outline' : 'expand-outline'"></ion-icon>
+      <ion-icon aria-hidden="true" slot="icon-only" [name]="data.fullscreen ? 'contract-outline' : 'expand-outline'"></ion-icon>
     </ion-button>
   </dedalo-page-header>
 
   <div id="content">
     <!-- Totali da preparare -->
     @if (summary.length > 0) {
-      <div class="summary">
+      <div class="summary" tabindex="0" role="region" [attr.aria-label]="language.get('To prepare')">
         <h2>{{ language.get('To prepare') }}</h2>
         @for (category of summary; track category.category) {
           <div class="category">
