@@ -1,10 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 @Component({
-  selector: 'app-loading',
-  templateUrl: './loading.page.html',
-  styleUrls: ['./loading.page.scss'],
+    selector: 'app-loading',
+    templateUrl: './loading.page.html',
+    styleUrls: ['./loading.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class LoadingPage implements OnInit {
   loaded: boolean = false;

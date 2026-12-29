@@ -1,11 +1,13 @@
-import { Component, ElementRef, HostListener, Input, OnInit, Renderer2, SimpleChanges, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnInit, Renderer2, SimpleChanges, ViewChild, ViewEncapsulation, ChangeDetectionStrategy, OnChanges, AfterViewInit } from '@angular/core';
 
 @Component({
-  selector: 'dedalo-bottom-slider',
-  templateUrl: './bottom-slider.component.html',
-  styleUrls: ['./bottom-slider.component.scss']
+    selector: 'dedalo-bottom-slider',
+    templateUrl: './bottom-slider.component.html',
+    styleUrls: ['./bottom-slider.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
-export class BottomSliderComponent {
+export class BottomSliderComponent implements OnChanges, AfterViewInit {
   @ViewChild('slider') slider?: ElementRef;
   @ViewChild('header') sliderHeader?: ElementRef;
   

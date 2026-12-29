@@ -1,7 +1,8 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({
-  name: 'getPrice'
+    name: 'getPrice',
+    standalone: false
 })
 export class GetPricePipe implements PipeTransform {
 

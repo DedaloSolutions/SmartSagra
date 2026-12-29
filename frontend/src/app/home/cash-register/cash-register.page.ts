@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Category, Order, Plate, PlateAmount } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
@@ -6,9 +6,11 @@ import { OrderSuccessfulComponent } from './components/order-successful/order-su
 import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
 @Component({
-  selector: 'app-cash-register',
-  templateUrl: './cash-register.page.html',
-  styleUrls: ['./cash-register.page.scss'],
+    selector: 'app-cash-register',
+    templateUrl: './cash-register.page.html',
+    styleUrls: ['./cash-register.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CashRegisterPage implements OnInit, OnDestroy {
   categories: Category[] = [];

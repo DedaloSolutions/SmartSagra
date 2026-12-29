@@ -1,9 +1,10 @@
-import { Directive, ElementRef, EventEmitter, HostListener, Input, Output, Renderer2 } from '@angular/core';
+import { Directive, ElementRef, EventEmitter, HostListener, Input, Output, Renderer2, AfterViewInit } from '@angular/core';
 
 @Directive({
-  selector: '[draggable]'
+    selector: '[draggable]',
+    standalone: false
 })
-export class DraggableDirective {
+export class DraggableDirective implements AfterViewInit {
   @Output() startDrag = new EventEmitter<void>();
   @Output() move = new EventEmitter<{ x: number, y: number }>();
   @Output() endDrag = new EventEmitter<void>();

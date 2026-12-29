@@ -1,7 +1,9 @@
 <div id="wrapper">
   <!-- Intestazione -->
   <div id="header">
-    <ion-menu-button *ngIf="!data.fullscreen" mode="md"></ion-menu-button>
+    @if (!data.fullscreen) {
+      <ion-menu-button mode="md"></ion-menu-button>
+    }
     <h3>{{ language.get('Kitchen') }}</h3>
 
     <ion-button fill="clear" (click)="toggleFullscreen()" [attr.aria-label]="language.get('Fullscreen')">
@@ -11,51 +13,66 @@
 
   <div id="content">
     <!-- Totali da preparare -->
-    <div class="summary" *ngIf="summary.length > 0">
-      <h3>{{ language.get('To prepare') }}</h3>
-
-      <div class="category" *ngFor="let category of summary">
-        <h4>{{ category.category }}</h4>
-
-        <div class="total" *ngFor="let plate of category.plates">
-          <strong>{{ plate.amount }}</strong>
-          <span>{{ plate.name }}</span>
-        </div>
+    @if (summary.length > 0) {
+      <div class="summary">
+        <h3>{{ language.get('To prepare') }}</h3>
+        @for (category of summary; track category) {
+          <div class="category">
+            <h4>{{ category.category }}</h4>
+            @for (plate of category.plates; track plate) {
+              <div class="total">
+                <strong>{{ plate.amount }}</strong>
+                <span>{{ plate.name }}</span>
+              </div>
+            }
+          </div>
+        }
       </div>
-    </div>
+    }
 
     <!-- Comande -->
-    <div class="tickets" *ngIf="tickets.length > 0">
-      <div class="ticket" *ngFor="let ticket of tickets; trackBy: trackTicket" [ngClass]="getUrgency(ticket)">
-        <div class="info">
-          <div class="color-box" [style.backgroundColor]="ticket.group.color"></div>
-
-          <div class="name">
-            <h3>{{ ticket.table }}</h3>
-            <span>{{ ticket.group.name }} · #{{ ticket.orderId }}</span>
+    @if (tickets.length > 0) {
+      <div class="tickets">
+        @for (ticket of tickets; track trackTicket($index, ticket)) {
+          <div class="ticket" [ngClass]="getUrgency(ticket)">
+            <div class="info">
+              <div class="color-box" [style.backgroundColor]="ticket.group.color"></div>
+              <div class="name">
+                <h3>{{ ticket.table }}</h3>
+                <span>{{ ticket.group.name }} · #{{ ticket.orderId }}</span>
+              </div>
+              @if (!isReady(ticket)) {
+                <span class="time">{{ getMinutes(ticket) }} {{ language.get('min') }}</span>
+              }
+              @if (isReady(ticket)) {
+                <span class="time">{{ language.get('Ready') }}</span>
+              }
+            </div>
+            @for (plate of ticket.plates; track trackPlate($index, plate)) {
+              <button class="plate" [class.done]="plate.status === 'ready'" (click)="toggle(ticket, plate)">
+                <span class="text">
+                  <span class="title">{{ plate.name }}</span>
+                  @if (plate.notes) {
+                    <span class="notes">{{ plate.notes }}</span>
+                  }
+                </span>
+                <span class="action">{{ language.get(plate.status === 'ready' ? 'Undo' : 'Ready') }}</span>
+              </button>
+            }
+            @if (!isReady(ticket)) {
+              <ion-button expand="block" shape="round" (click)="setAllReady(ticket)">
+                {{ language.get('All ready') }}
+              </ion-button>
+            }
           </div>
-
-          <span class="time" *ngIf="!isReady(ticket)">{{ getMinutes(ticket) }} {{ language.get('min') }}</span>
-          <span class="time" *ngIf="isReady(ticket)">{{ language.get('Ready') }}</span>
-        </div>
-
-        <button class="plate" *ngFor="let plate of ticket.plates; trackBy: trackPlate" [class.done]="plate.status === 'ready'" (click)="toggle(ticket, plate)">
-          <span class="text">
-            <span class="title">{{ plate.name }}</span>
-            <span class="notes" *ngIf="plate.notes">{{ plate.notes }}</span>
-          </span>
-
-          <span class="action">{{ language.get(plate.status === 'ready' ? 'Undo' : 'Ready') }}</span>
-        </button>
-
-        <ion-button *ngIf="!isReady(ticket)" expand="block" shape="round" (click)="setAllReady(ticket)">
-          {{ language.get('All ready') }}
-        </ion-button>
+        }
       </div>
-    </div>
+    }
 
-    <div class="message" *ngIf="tickets.length === 0">
-      {{ language.get('No plates to prepare') }}
-    </div>
+    @if (tickets.length === 0) {
+      <div class="message">
+        {{ language.get('No plates to prepare') }}
+      </div>
+    }
   </div>
 </div>

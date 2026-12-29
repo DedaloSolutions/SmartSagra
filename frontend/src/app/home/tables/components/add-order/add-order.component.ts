@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ModalController, ToastController } from '@ionic/angular';
 import { Order } from 'src/models';
 import { LanguageService, RestException, UserService } from 'src/providers';
@@ -10,9 +10,11 @@ interface PendingOrder {
 }
 
 @Component({
-  selector: 'app-add-order',
-  templateUrl: './add-order.component.html',
-  styleUrls: ['./add-order.component.scss'],
+    selector: 'app-add-order',
+    templateUrl: './add-order.component.html',
+    styleUrls: ['./add-order.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AddOrderComponent {
   orders: PendingOrder[] = [{ id: null, status: 'waiting' }];

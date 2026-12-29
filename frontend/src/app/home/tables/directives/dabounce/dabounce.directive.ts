@@ -3,7 +3,8 @@ import { Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 
 @Directive({
-  selector: '[dabounce]'
+    selector: '[dabounce]',
+    standalone: false
 })
 export class DabounceDirective implements OnDestroy {
   @Input({ alias: 'dabounce' }) ms: number = 700;

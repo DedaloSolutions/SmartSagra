@@ -1,7 +1,8 @@
 import { Directive, ElementRef, HostListener, Input, OnInit } from '@angular/core';
 
 @Directive({
-  selector: '[autogrow]'
+    selector: '[autogrow]',
+    standalone: false
 })
 export class AutogrowDirective implements OnInit {
   @Input('autogrow') isActive: boolean = false;

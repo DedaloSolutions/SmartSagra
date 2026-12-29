@@ -1,13 +1,15 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AlertController, IonPopover, ToastController } from '@ionic/angular';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { User } from 'src/models';
 import { LanguageService, RestException, UserService } from 'src/providers';
 
 @Component({
-  selector: 'app-users',
-  templateUrl: './users.page.html',
-  styleUrls: ['./users.page.scss'],
+    selector: 'app-users',
+    templateUrl: './users.page.html',
+    styleUrls: ['./users.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class UsersPage implements OnInit, OnDestroy {
   @ViewChild(IonPopover) protected popover?: IonPopover;

@@ -1,78 +1,91 @@
 <div id="header">
   <!-- Tasto menu -->
-  <ion-menu-button mode="md" *ngIf="currentOrders == undefined"></ion-menu-button>
+  @if (currentOrders == undefined) {
+    <ion-menu-button mode="md"></ion-menu-button>
+  }
 
   <!-- Intestazione -->
-  <h3 *ngIf="currentOrders == undefined">{{ language.get('Manage tables') }}</h3>
-  <h3 class="center" *ngIf="currentOrders != undefined">{{ language.get('Select a table') }}</h3>
+  @if (currentOrders == undefined) {
+    <h3>{{ language.get('Manage tables') }}</h3>
+  }
+  @if (currentOrders != undefined) {
+    <h3 class="center">{{ language.get('Select a table') }}</h3>
+  }
 
   <!-- Tasto modifica -->
-  <ion-button fill="clear" *ngIf="user.data?.user?.role === 'Administrator' && currentOrders == undefined" (click)="edit = !edit">
-    <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
-  </ion-button>
+  @if (user.data?.user?.role === 'Administrator' && currentOrders == undefined) {
+    <ion-button fill="clear" (click)="edit = !edit">
+      <ion-icon slot="icon-only" [name]="edit ? 'close' : 'create-outline'"></ion-icon>
+    </ion-button>
+  }
 
   <!-- Tasto aggiunta -->
-  <ion-button fill="clear" *ngIf="currentOrders == undefined" [disabled]="edit" (click)="add()">
-    <ion-icon slot="icon-only" name="add"></ion-icon>
-  </ion-button>
+  @if (currentOrders == undefined) {
+    <ion-button fill="clear" [disabled]="edit" (click)="add()">
+      <ion-icon slot="icon-only" name="add"></ion-icon>
+    </ion-button>
+  }
 
   <!-- Tasto uscita (dalla selezione del tavolo) -->
-  <ion-button fill="clear" *ngIf="currentOrders != undefined" (click)="currentOrders = undefined">
-    <ion-icon slot="icon-only" name="close"></ion-icon>
-  </ion-button>
+  @if (currentOrders != undefined) {
+    <ion-button fill="clear" (click)="currentOrders = undefined">
+      <ion-icon slot="icon-only" name="close"></ion-icon>
+    </ion-button>
+  }
 </div>
 
 <div id="content">
   <!-- Menu contestuali -->
-  <dedalo-context-menu #context *ngIf="edit">
-    <!-- Opzioni con tavolo non selezionato -->
-    <ng-container *ngIf="selectedTable === undefined">
-      <div class="option" *ngFor="let option of contextOptionsWithoutTable" (click)="contextOptionClick(option)">
-        <ion-icon [name]="option.icon"></ion-icon>
-        <span>{{ option.text }}</span>
-      </div>
-    </ng-container>
-
-    <!-- Opzioni con tavolo selezionato -->
-    <ng-container *ngIf="selectedTable !== undefined">
-      <ng-container *ngIf="!contextUserList">
-        <div class="option" *ngFor="let option of contextOptionsWithTable" (click)="contextOptionClick(option)">
-          <ion-icon [name]="option.icon"></ion-icon>
-          <span>{{ option.text }}</span>
-        </div>
-      </ng-container>
-  
-      <!-- Lista utenti -->
-      <ng-container *ngIf="contextUserList">
-        <dedalo-user-list [(selectedUsers)]="selectedTable.users"></dedalo-user-list>
-      </ng-container>
-    </ng-container>
-  </dedalo-context-menu>
+  @if (edit) {
+    <dedalo-context-menu #context>
+      <!-- Opzioni con tavolo non selezionato -->
+      @if (selectedTable === undefined) {
+        @for (option of contextOptionsWithoutTable; track option) {
+          <div class="option" (click)="contextOptionClick(option)">
+            <ion-icon [name]="option.icon"></ion-icon>
+            <span>{{ option.text }}</span>
+          </div>
+        }
+      }
+      <!-- Opzioni con tavolo selezionato -->
+      @if (selectedTable !== undefined) {
+        @if (!contextUserList) {
+          @for (option of contextOptionsWithTable; track option) {
+            <div class="option" (click)="contextOptionClick(option)">
+              <ion-icon [name]="option.icon"></ion-icon>
+              <span>{{ option.text }}</span>
+            </div>
+          }
+        }
+        <!-- Lista utenti -->
+        @if (contextUserList) {
+          <dedalo-user-list [(selectedUsers)]="selectedTable.users"></dedalo-user-list>
+        }
+      }
+    </dedalo-context-menu>
+  }
 
   <!-- Tavoli -->
-  <dedalo-table
-    *ngFor="let table of data.tables"
-    [class.clickable]="!edit && user.data?.user?.role === 'Administrator'"
-
-    [id]="table.id"
-    [name]="table.name"
-    [rotated]="table.rotated"
-    [seats]="table.seats"
-    [groups]="table.groups"
-
-    [draggable]="edit" 
-    (move)="table.position = $event"
-    (endDrag)="saveTable(table)"
-    [style.top.px]="table.position.y"
-    [style.left.px]="table.position.x"
-
-    [resizable]="edit"
-    (resize)="table.size = $event"
-    (endResize)="saveTable(table)"
-    [style.--width.px]="table.size.width"
-    [style.--height.px]="table.size.height"
-
-    [class.selected]="edit && selectedTable?.id === table.id"
-    (mousedown)="$event.stopPropagation(); click(table);"
-  />
+  @for (table of data.tables; track table) {
+    <dedalo-table
+      [class.clickable]="!edit && user.data?.user?.role === 'Administrator'"
+      [id]="table.id"
+      [name]="table.name"
+      [rotated]="table.rotated"
+      [seats]="table.seats"
+      [groups]="table.groups"
+      [draggable]="edit"
+      (move)="table.position = $event"
+      (endDrag)="saveTable(table)"
+      [style.top.px]="table.position.y"
+      [style.left.px]="table.position.x"
+      [resizable]="edit"
+      (resize)="table.size = $event"
+      (endResize)="saveTable(table)"
+      [style.--width.px]="table.size.width"
+      [style.--height.px]="table.size.height"
+      [class.selected]="edit && selectedTable?.id === table.id"
+      (mousedown)="$event.stopPropagation(); click(table);"
+      />
+  }
 </div>

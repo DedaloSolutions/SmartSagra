@@ -1,11 +1,13 @@
-import { Component, ElementRef, Input, OnChanges, Renderer2, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, Renderer2, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Group, Order } from 'src/models';
 import { DataService, UserService } from 'src/providers';
 
 @Component({
-  selector: 'dedalo-table',
-  templateUrl: './table.component.html',
-  styleUrls: ['./table.component.scss']
+    selector: 'dedalo-table',
+    templateUrl: './table.component.html',
+    styleUrls: ['./table.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class TableComponent implements OnChanges {
   @Input({ required: true }) id!: number;

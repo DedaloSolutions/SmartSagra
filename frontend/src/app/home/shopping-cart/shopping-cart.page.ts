@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Order, Plate, PlateAmount } from 'src/models';
@@ -6,9 +6,11 @@ import { DataService, LanguageService, RestException, UserService } from 'src/pr
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
 @Component({
-  selector: 'app-shopping-cart',
-  templateUrl: './shopping-cart.page.html',
-  styleUrls: ['./shopping-cart.page.scss'],
+    selector: 'app-shopping-cart',
+    templateUrl: './shopping-cart.page.html',
+    styleUrls: ['./shopping-cart.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ShoppingCartPage implements OnInit {
   order?: Omit<Order, 'createdAt'>;

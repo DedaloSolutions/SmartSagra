@@ -41,8 +41,10 @@
         [(ngModel)]="data.name"
         (blur)="validate('name')"
         (keydown)="onKeyDown($event)"
-      >
-      <div *ngIf="errors.name != undefined" class="error">{{ errors.name }}</div>
+        >
+      @if (errors.name != undefined) {
+        <div class="error">{{ errors.name }}</div>
+      }
 
       <!-- Cognome -->
       <input
@@ -51,13 +53,15 @@
 
         [class.invalid]="errors.surname != undefined"
         [disabled]="!edit"
-        
+
         [(ngModel)]="data.surname"
         (blur)="validate('surname')"
         (keydown)="onKeyDown($event)"
-      >
-      <div *ngIf="errors.surname != undefined" class="error">{{ errors.surname }}</div>
-      
+        >
+      @if (errors.surname != undefined) {
+        <div class="error">{{ errors.surname }}</div>
+      }
+
       <!-- Email -->
       <input
         type="text"
@@ -65,19 +69,23 @@
 
         [class.invalid]="errors.email != undefined"
         [disabled]="!edit"
-        
+
         [(ngModel)]="data.email"
         (blur)="validate('email')"
         (keydown)="onKeyDown($event)"
-      >
-      <div *ngIf="errors.email != undefined" class="error">{{ errors.email }}</div>
+        >
+      @if (errors.email != undefined) {
+        <div class="error">{{ errors.email }}</div>
+      }
     </div>
 
     <!-- Footer -->
-    <div class="footer" *ngIf="edit">
-      <ion-button color="primary" fill="solid" expand="block" (click)="submit()">
-        Salva
-      </ion-button>
-    </div>
+    @if (edit) {
+      <div class="footer">
+        <ion-button color="primary" fill="solid" expand="block" (click)="submit()">
+          Salva
+        </ion-button>
+      </div>
+    }
   </div>
 </div>

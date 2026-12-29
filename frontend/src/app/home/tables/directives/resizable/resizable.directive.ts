@@ -2,10 +2,12 @@ import { Directive, ElementRef, Renderer2, HostListener, OnInit, Input, SimpleCh
 import { TableComponent } from '../../components/table/table.component';
 
 @Directive({
-  selector: '[resizable]'
+    selector: '[resizable]',
+    standalone: false
 })
 export class ResizableDirective implements OnInit, OnChanges {
   @Output() startResize = new EventEmitter<void>();
+  // eslint-disable-next-line @angular-eslint/no-output-native
   @Output() resize = new EventEmitter<{ width: number, height: number }>();
   @Output() endResize = new EventEmitter<void>();
 
@@ -80,7 +82,7 @@ export class ResizableDirective implements OnInit, OnChanges {
     this.resize.emit({ width, height });
   }
 
-  @HostListener('document:mouseup', ['$event'])
+  @HostListener('document:mouseup')
   onResizeEnd() {
     // Verifico di essere in modalità ridimensionamento
     if(!this.isResizing)

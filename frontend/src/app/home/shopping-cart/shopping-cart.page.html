@@ -4,64 +4,69 @@
     <ion-button color="dark" fill="clear" routerLink="..">
       <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
     </ion-button>
-  
+
     <!-- Intestazione -->
     <h3>{{ language.get('Shopping cart') }}</h3>
   </div>
-  
+
   <div id="content" [class.has-footer]="!notFound && order?.id !== 0">
     <div class="box" [class.center]="notFound">
-      <ng-container *ngIf="!notFound">
+      @if (!notFound) {
         <!-- Piatti selezionati -->
         <div class="options">
-          <ng-container *ngIf="order != undefined">
-            <ng-container *ngFor="let plate of plates; trackBy: trackById">
-              <div class="option" *ngIf="getPlate(plate.id, false)">
-                <!-- Immagine -->
-                <div class="image">
-                  <img [src]="plate.id | getPlateImage | async">
-                  <div class="badge" *ngIf="order.id !== 0">
-                    {{ amount[plate.id] }}
+          @if (order != undefined) {
+            @for (plate of plates; track trackById($index, plate)) {
+              @if (getPlate(plate.id, false)) {
+                <div class="option">
+                  <!-- Immagine -->
+                  <div class="image">
+                    <img [src]="plate.id | getPlateImage | async">
+                    @if (order.id !== 0) {
+                      <div class="badge">
+                        {{ amount[plate.id] }}
+                      </div>
+                    }
                   </div>
+                  <!-- Info -->
+                  <div class="info">
+                    <h3>{{ plate.name }}</h3>
+                    <p>{{ (plate.price * amount[plate.id]) | getPrice }}</p>
+                  </div>
+                  <!-- Quantità -->
+                  @if (order.id === 0) {
+                    <div class="counter">
+                      <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
+                        <ion-icon slot="icon-only" name="remove"></ion-icon>
+                      </ion-button>
+                      <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
+                      <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
+                        <ion-icon slot="icon-only" name="add"></ion-icon>
+                      </ion-button>
+                    </div>
+                  }
                 </div>
-    
-                <!-- Info -->
-                <div class="info">
-                  <h3>{{ plate.name }}</h3>
-                  <p>{{ (plate.price * amount[plate.id]) | getPrice }}</p>
-                </div>
-    
-                <!-- Quantità -->
-                <div class="counter" *ngIf="order.id === 0">
-                  <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
-                      <ion-icon slot="icon-only" name="remove"></ion-icon>
-                  </ion-button>
-    
-                  <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-    
-                  <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
-                      <ion-icon slot="icon-only" name="add"></ion-icon>
-                  </ion-button>
-                </div>
-              </div>
-            </ng-container>
-          </ng-container>
+              }
+            }
+          }
         </div>
-
         <!-- Footer -->
         <div class="footer">
           {{ language.get('Total') }}: {{ total | getPrice }}
         </div>
-      </ng-container>
+      }
 
       <!-- Scritta non trovata-->
-      <div class="message" *ngIf="notFound">
-        {{ language.get('Order not found') }}
-      </div>
+      @if (notFound) {
+        <div class="message">
+          {{ language.get('Order not found') }}
+        </div>
+      }
     </div>
   </div>
 
-  <div id="footer" *ngIf="!notFound && order?.id === 0">
-    <ion-button color="light" fill="solid" shape="round" [disabled]="total === 0" (click)="submit()">{{ language.get('Proceed to order') }}</ion-button>
-  </div>
+  @if (!notFound && order?.id === 0) {
+    <div id="footer">
+      <ion-button color="light" fill="solid" shape="round" [disabled]="total === 0" (click)="submit()">{{ language.get('Proceed to order') }}</ion-button>
+    </div>
+  }
 </div>

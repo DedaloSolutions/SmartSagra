@@ -1,27 +1,33 @@
 <input type="file" accept="image/*" class="ion-hide" #fileInput (change)="selectPicture($event)">
 
 <div id="avatar" [class.clickable]="edit" (click)="showPopover($event)">
-  <img alt="avatar" [src]="url || defaultUrl" *ngIf="url !== undefined"/>
-  <ion-skeleton-text [animated]="true" *ngIf="url === undefined"></ion-skeleton-text>
+  @if (url !== undefined) {
+    <img alt="avatar" [src]="url || defaultUrl"/>
+  }
+  @if (url === undefined) {
+    <ion-skeleton-text [animated]="true"></ion-skeleton-text>
+  }
 </div>
 
-<div id="avatar-overlay" [class.show]="edit" *ngIf="showOverlay" (click)="showPopover($event)">
-  <ion-icon name="camera-outline"></ion-icon>
-  <span>{{ labelOverlay }}</span>
-</div>
+@if (showOverlay) {
+  <div id="avatar-overlay" [class.show]="edit" (click)="showPopover($event)">
+    <ion-icon name="camera-outline"></ion-icon>
+    <span>{{ labelOverlay }}</span>
+  </div>
+}
 
 <ion-popover mode="ios" side="right" alignment="center" size="auto" [dismissOnSelect]="true">
   <ng-template>
     <ion-content>
-        <ion-item button lines="full" [detail]="false" (click)="edit ? fileInput.click() : undefined">
-          <ion-icon name="cloud-upload-outline"></ion-icon>
-          <ion-label>{{ language.get('Upload a new picture') }}</ion-label>
-        </ion-item>
-  
-        <ion-item button lines="full" [detail]="false" (click)="removePicture()" [disabled]="url === null">
-          <ion-icon name="close-outline"></ion-icon>
-          <ion-label>{{ language.get('Remove the picture') }}</ion-label>
-        </ion-item>
+      <ion-item button lines="full" [detail]="false" (click)="edit ? fileInput.click() : undefined">
+        <ion-icon name="cloud-upload-outline"></ion-icon>
+        <ion-label>{{ language.get('Upload a new picture') }}</ion-label>
+      </ion-item>
+
+      <ion-item button lines="full" [detail]="false" (click)="removePicture()" [disabled]="url === null">
+        <ion-icon name="close-outline"></ion-icon>
+        <ion-label>{{ language.get('Remove the picture') }}</ion-label>
+      </ion-item>
     </ion-content>
   </ng-template>
 </ion-popover>

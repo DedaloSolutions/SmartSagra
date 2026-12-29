@@ -1,12 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ToastController } from '@ionic/angular';
 import { Order } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
 
 @Component({
-  selector: 'app-previous-orders',
-  templateUrl: './previous-orders.page.html',
-  styleUrls: ['./previous-orders.page.scss'],
+    selector: 'app-previous-orders',
+    templateUrl: './previous-orders.page.html',
+    styleUrls: ['./previous-orders.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class PreviousOrdersPage {
   orders: Order[] = [];

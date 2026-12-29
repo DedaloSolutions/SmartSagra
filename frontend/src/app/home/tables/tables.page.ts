@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, QueryList, Renderer2, ViewChild, ViewChildren } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, QueryList, Renderer2, ViewChild, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Group, Order, Table } from 'src/models';
 import { AddOrderComponent } from './components/add-order/add-order.component';
@@ -8,11 +8,13 @@ import { Router } from '@angular/router';
 import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 
 @Component({
-  selector: 'app-tables',
-  templateUrl: './tables.page.html',
-  styleUrls: ['./tables.page.scss'],
+    selector: 'app-tables',
+    templateUrl: './tables.page.html',
+    styleUrls: ['./tables.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
-export class TablesPage implements OnInit, OnDestroy {
+export class TablesPage {
   @ViewChild(ContextMenuComponent) contextMenu?: ContextMenuComponent;
   contextUserList: boolean = false;
 
@@ -33,13 +35,7 @@ export class TablesPage implements OnInit, OnDestroy {
               public user: UserService,
               public data: DataService) {}
 
-  ngOnInit(): void {
-    
-  }
 
-  ngOnDestroy(): void {
-    
-  }
 
 
   @HostListener('mousedown', ['$event'])

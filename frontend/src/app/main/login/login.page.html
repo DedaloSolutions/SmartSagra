@@ -5,25 +5,29 @@
     [placeholder]="language.get('Email')"
 
     [class.invalid]="errors.email != undefined"
-    
+
     [(ngModel)]="credentials.email"
     (blur)="validate('email')"
     (keydown)="onKeyDown($event)"
-  >
-  <div *ngIf="errors.email != undefined" class="error">{{ errors.email }}</div>
+    >
+  @if (errors.email != undefined) {
+    <div class="error">{{ errors.email }}</div>
+  }
 
   <!-- Password -->
   <input
     type="password"
     [placeholder]="language.get('Password')"
-    
+
     [class.invalid]="errors.password != undefined"
-    
+
     [(ngModel)]="credentials.password"
     (blur)="validate('password')"
     (keydown)="onKeyDown($event)"
-  >
-  <div *ngIf="errors.password != undefined" class="error">{{ errors.password }}</div>
+    >
+  @if (errors.password != undefined) {
+    <div class="error">{{ errors.password }}</div>
+  }
 
   <!-- Link password dimenticata -->
   <div class="wrapper-forgot-pwd">

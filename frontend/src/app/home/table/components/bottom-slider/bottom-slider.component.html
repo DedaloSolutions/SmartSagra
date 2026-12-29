@@ -2,7 +2,9 @@
   <ng-content select="[part='content']"></ng-content>
 </div>
 
-<div id="overlay" (click)="onMouseUp('close')" *ngIf="maxTop > currentTop"></div>
+@if (maxTop > currentTop) {
+  <div id="overlay" (click)="onMouseUp('close')"></div>
+}
 
 <div #slider id="slider" part="slider">
   <div class="header" #header (mouseup)="togglePanel()" (mousedown)="startDrag($event)">

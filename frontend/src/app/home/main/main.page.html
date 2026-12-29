@@ -1,44 +1,42 @@
 <div id="header">
-    <ion-menu-button mode="md"></ion-menu-button>
+  <ion-menu-button mode="md"></ion-menu-button>
 </div>
 
 <div id="sub-header">
-    <h2>{{ language.get('Menu') }}</h2>
-    <p>{{ language.get('Homemade dishes prepared with love. Local ingredients.') }}</p>
+  <h2>{{ language.get('Menu') }}</h2>
+  <p>{{ language.get('Homemade dishes prepared with love. Local ingredients.') }}</p>
 
-    <ion-searchbar [animated]="true" [placeholder]="language.get('Search') + '...'" mode="ios"></ion-searchbar>
+  <ion-searchbar [animated]="true" [placeholder]="language.get('Search') + '...'" mode="ios"></ion-searchbar>
 </div>
 
 <div id="options">
-   <div class="content">
-        <div class="option" *ngFor="let plate of data.plates">
-            <div class="image">
-                <img [src]="plate.id | getPlateImage | async"/>
-            </div>
-            
-            <div class="info">
-                <h3>{{ plate.name }}</h3>
-                <h6>{{ plate.price | getPrice }}</h6>
-
-                <div class="counter">
-                    <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
-                        <ion-icon slot="icon-only" name="remove"></ion-icon>
-                    </ion-button>
-
-                    <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
-
-                    <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
-                        <ion-icon slot="icon-only" name="add"></ion-icon>
-                    </ion-button>
-                </div>
-            </div>
+  <div class="content">
+    @for (plate of data.plates; track plate) {
+      <div class="option">
+        <div class="image">
+          <img [src]="plate.id | getPlateImage | async"/>
         </div>
-   </div>
+        <div class="info">
+          <h3>{{ plate.name }}</h3>
+          <h6>{{ plate.price | getPrice }}</h6>
+          <div class="counter">
+            <ion-button color="primary" (click)="decrement(plate.id)" fill="solid" shape="round" size="small">
+              <ion-icon slot="icon-only" name="remove"></ion-icon>
+            </ion-button>
+            <input type="number" [(ngModel)]="amount[plate.id]" [min]="0" [max]="99" [readonly]="true"/>
+            <ion-button color="primary" (click)="increment(plate.id)" fill="solid" shape="round" size="small">
+              <ion-icon slot="icon-only" name="add"></ion-icon>
+            </ion-button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
 
-   <div class="footer">
-        <ion-button routerLink="shopping-cart" color="light" fill="solid" shape="round" size="small">
-            {{ language.get('Continue') }}
-            <ion-icon name="arrow-forward-outline"></ion-icon>
-        </ion-button>
-   </div>
+  <div class="footer">
+    <ion-button routerLink="shopping-cart" color="light" fill="solid" shape="round" size="small">
+      {{ language.get('Continue') }}
+      <ion-icon name="arrow-forward-outline"></ion-icon>
+    </ion-button>
+  </div>
 </div>

@@ -1,11 +1,13 @@
-import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { IonPopover } from '@ionic/angular';
 import { LanguageService } from 'src/providers';
 
 @Component({
-  selector: 'dedalo-editable-image',
-  templateUrl: './editable-image.component.html',
-  styleUrls: ['./editable-image.component.scss'],
+    selector: 'dedalo-editable-image',
+    templateUrl: './editable-image.component.html',
+    styleUrls: ['./editable-image.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class EditableImageComponent implements OnDestroy {
   @ViewChild('fileInput') protected fileInput?: ElementRef;

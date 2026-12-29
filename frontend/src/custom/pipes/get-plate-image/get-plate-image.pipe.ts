@@ -4,7 +4,8 @@ import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avat
 import { UserService } from 'src/providers';
 
 @Pipe({
-  name: 'getPlateImage'
+    name: 'getPlateImage',
+    standalone: false
 })
 export class GetPlateImagePipe implements PipeTransform {
   static cache: { [plateId: number]: BehaviorSubject<string | null> } = {};

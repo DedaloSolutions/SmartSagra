@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, OnDestroy } from '@angular/core';
 import { AlertController, PopoverController, ToastController } from '@ionic/angular';
 import { Group, Order, Plate, PlateAmount, PlateStatus, Table } from 'src/models';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
@@ -13,11 +13,13 @@ interface TablePlate {
 }
 
 @Component({
-  selector: 'app-table',
-  templateUrl: './table.page.html',
-  styleUrls: ['./table.page.scss'],
+    selector: 'app-table',
+    templateUrl: './table.page.html',
+    styleUrls: ['./table.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
-export class TablePage {
+export class TablePage implements OnInit, OnDestroy {
   tableIndex: number = -1;
   groupIndex: number = -1;
   plates?: TablePlate[];

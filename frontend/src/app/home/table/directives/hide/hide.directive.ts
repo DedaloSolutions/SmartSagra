@@ -1,7 +1,8 @@
 import { Directive, ElementRef, Input } from '@angular/core';
 
 @Directive({
-  selector: '[hide]'
+    selector: '[hide]',
+    standalone: false
 })
 export class HideDirective {
   private _isActive: boolean = false;

@@ -2,7 +2,8 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { Plate } from 'src/models';
 
 @Pipe({
-  name: 'getPlate'
+    name: 'getPlate',
+    standalone: false
 })
 export class GetPlatePipe implements PipeTransform {
 

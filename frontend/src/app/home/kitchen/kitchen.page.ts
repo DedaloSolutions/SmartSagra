@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ToastController } from '@ionic/angular';
 import { KitchenPlate, KitchenTicket } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
@@ -9,9 +9,11 @@ interface Summary {
 }
 
 @Component({
-  selector: 'app-kitchen',
-  templateUrl: './kitchen.page.html',
-  styleUrls: ['./kitchen.page.scss'],
+    selector: 'app-kitchen',
+    templateUrl: './kitchen.page.html',
+    styleUrls: ['./kitchen.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class KitchenPage implements OnInit, OnDestroy {
   // Minuti dopo i quali l'attesa viene evidenziata
