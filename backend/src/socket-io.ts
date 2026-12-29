@@ -78,7 +78,7 @@ export const iterate = async (callback: (socket: Socket, session: Session) => vo
 }
 
 // Esporto la funzione per sollevare eventi 
-type Role = 'User' | 'Cashier' | 'Receptionist' | 'Waiter' | 'Administrator';
+type Role = 'User' | 'Cashier' | 'Receptionist' | 'Waiter' | 'Cook' | 'Administrator';
 
 interface EmitFilters {
     ids?: { include?: number[], exclude?: number[] },
@@ -112,3 +112,6 @@ export const emit = async (filters: EmitFilters, name: string, data: any) => {
         }
     )
 }
+
+// Avvisa gli schermi della cucina di ricaricare i piatti
+export const refreshKitchen = () => emit({ roles: { include: ['Cook', 'Administrator'] } }, 'kitchen:refresh', null);

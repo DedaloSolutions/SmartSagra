@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { emit } from '../socket-io';
+import { emit, refreshKitchen } from '../socket-io';
 
 import { Group, Order, Session, Table } from '../models';
 import { getTransaction, Transaction } from '../common/Transaction';
@@ -224,6 +224,7 @@ export default class GroupController {
                 
                 // Sollevo l'evento per l'aggiornamento del gruppo
                 emit({ ids: { include: [ ...group.table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'group:edit', group);
+                refreshKitchen();
 
                 // Restituisco il gruppo
                 res.json(group);
@@ -298,6 +299,7 @@ export default class GroupController {
 
             // Sollevo l'evento per l'eliminazione del gruppo
             emit({ ids: { include: [ ...group.table.users.map(({ id }) => id ) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: [ 'Receptionist', 'Administrator' ] } }, 'group:delete', group.id);
+            refreshKitchen();
 
             // Restituisco 204 No Content
             res.status(204).end();

@@ -188,7 +188,7 @@ export default class PlateController {
                 await transaction.commit();
 
                 // Sollevo l'evento per l'aggiunta del piatto
-                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Administrator'] } }, 'plate:add', plate);
+                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'] } }, 'plate:add', plate);
 
                 // Restituisco il piatto
                 res.json(plate);
@@ -307,7 +307,7 @@ export default class PlateController {
                 await transaction.commit();
 
                 // Sollevo l'evento per la modifica del piatto
-                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Administrator'] } }, 'plate:edit', plate);
+                emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'] } }, 'plate:edit', plate);
             } catch (exception) {
                 // Annullo le modifiche al database
                 await transaction.rollback();
@@ -351,7 +351,7 @@ export default class PlateController {
             await plate.softRemove();
 
             // Sollevo l'evento per l'eliminazione del piatto
-            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ], }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Administrator'] } }, 'plate:delete', plate.id);
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ], }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'] } }, 'plate:delete', plate.id);
 
             // Termino la richiesta con 204 No Content
             res.status(204).end();

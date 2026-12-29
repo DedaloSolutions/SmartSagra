@@ -87,7 +87,7 @@
   
                     <ion-button
                       *ngIf="plate.info.status === 'new'"
-                      (click)="plate.info.status = 'sent'; saveOrder(plate.order);"
+                      (click)="setStatus(plate, 'sent')"
                       [disabled]="!edit"
   
                       color="light"
@@ -96,8 +96,8 @@
                     >{{ language.get('Send to kitchen') }}</ion-button>
   
                     <ion-button
-                      *ngIf="plate.info.status === 'sent'"
-                      (click)="plate.info.status = 'delivered'; saveOrder(plate.order);"
+                      *ngIf="plate.info.status === 'new' || plate.info.status === 'ready'"
+                      (click)="setStatus(plate, 'delivered')"
                       [disabled]="!edit"
   
                       color="light"
@@ -106,7 +106,7 @@
                     >{{ language.get('Delivered') }}</ion-button>
                   </div>
   
-                  <span>{{ language.get(plate.info.status === 'new' ? 'New' : (plate.info.status == 'sent' ? 'Sent to kitchen' : 'Delivered to the table')) }}</span>
+                  <span>{{ getStatusLabel(plate.info.status) }}</span>
   
                   <textarea
                     [(ngModel)]="plate.info.notes"

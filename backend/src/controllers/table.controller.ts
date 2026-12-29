@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { emit, iterate } from '../socket-io';
+import { emit, iterate, refreshKitchen } from '../socket-io';
 
 import { Group, Session, Table, User } from '../models';
 
@@ -323,6 +323,10 @@ export default class TableController {
                 }
             );
             
+            // Il nome del tavolo è mostrato sulle comande
+            if(name !== undefined)
+                refreshKitchen();
+
             // Restituisco il tavolo
             res.json(table);
         } catch (exception) {
@@ -356,6 +360,7 @@ export default class TableController {
 
             // Sollevo l'evento per l'eliminazione di un tavolo
             emit({ ids: { include: [ ...table.users.map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'table:delete', table.id);
+            refreshKitchen();
 
             // Termino la richiesta con 204 No Content
             res.status(204).end();

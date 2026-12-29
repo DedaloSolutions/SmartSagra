@@ -9,6 +9,7 @@ import { RequestOptions } from './RequestOptions';
 import { Socket, io } from 'socket.io-client';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { Router } from '@angular/router';
+import { Haptics } from '@capacitor/haptics';
 import { Setting } from './models';
 import { DataService } from '../data/data.service';
 
@@ -67,7 +68,10 @@ export class UserService {
       return '/home/tables';
 
     if(this.data.user.role === 'Waiter')
-      return '/home/table/' + this.dataService.tables[0].id;
+      return '/home/table/' + (this.dataService.tables[0]?.id ?? 0);
+
+    if(this.data.user.role === 'Cook')
+      return '/home/kitchen';
 
     if(this.data.user.role === 'Administrator')
       return '/home/users';
@@ -253,6 +257,28 @@ export class UserService {
         uuid: this.uuid
       }
     });
+
+    // Avviso il cameriere quando può ritirare dei piatti
+    this.socket.on('plate:ready', this.onPlateReady);
+  }
+
+  private onPlateReady = async ({ table, group, plates }: { table: string, group: string, plates: string[] }) => {
+    // Raggruppo i piatti uguali
+    const names = [ ...new Set(plates) ].map((name) => `${plates.filter((plate) => plate === name).length} × ${name}`);
+
+    // Vibro, se il dispositivo lo permette
+    Haptics.vibrate().catch(() => {});
+
+    const toast = await this.toast.create({
+      header: `${this.language.get('Ready')}: ${table}, ${group}`,
+      message: names.join(', '),
+      position: 'top',
+      color: 'success',
+      duration: 8000,
+      buttons: [ { icon: 'close', role: 'cancel' } ]
+    });
+
+    await toast.present();
   }
 
   /**

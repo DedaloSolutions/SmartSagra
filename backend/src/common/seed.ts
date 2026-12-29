@@ -1,7 +1,7 @@
 import { Role, User } from "../models";
 import Log from "./Log";
 
-const ROLES: string[] = ['User', 'Cashier', 'Receptionist', 'Waiter', 'Administrator'];
+const ROLES: string[] = ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'];
 
 /**
  * Inserisce i dati indispensabili al funzionamento, se non sono già presenti

@@ -1,9 +1,16 @@
 import { Component } from '@angular/core';
 import { AlertController, PopoverController, ToastController } from '@ionic/angular';
-import { Group, Order, Plate, Table } from 'src/models';
+import { Group, Order, Plate, PlateAmount, PlateStatus, Table } from 'src/models';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
 import { ActivatedRoute } from '@angular/router';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
+
+interface TablePlate {
+  order: Order,
+  plate: Plate,
+  index: number,
+  info: PlateAmount['info'][number]
+}
 
 @Component({
   selector: 'app-table',
@@ -13,7 +20,7 @@ import { DataService, LanguageService, RestException, UserService } from 'src/pr
 export class TablePage {
   tableIndex: number = -1;
   groupIndex: number = -1;
-  plates?: Array<{ order: Order, plate: Plate, info: { status: 'new' | 'sent' | 'delivered', notes: string } }>;
+  plates?: TablePlate[];
 
   showOrders: boolean = false;
   edit: boolean = false;
@@ -232,7 +239,7 @@ export class TablePage {
 
 
     // Costruisco i piatti del gruppo
-    const plates: Array<{ order: Order, plate: Plate, info: { status: 'new' | 'sent' | 'delivered', notes: string } }> = [];
+    const plates: TablePlate[] = [];
 
     // Per il gruppo attuale
     for(const order of this.selectedGroup.orders)
@@ -242,8 +249,7 @@ export class TablePage {
         const plate = this.data.getOrderedPlate(plateAmount);
 
         // Per ogni istanza
-        for(const info of plateAmount.info)
-          plates.push({ order, plate, info });
+        plateAmount.info.forEach((info, index) => plates.push({ order, plate, index, info }));
       }
 
     // Aggiorno i piatti
@@ -327,10 +333,31 @@ export class TablePage {
     }
   }
 
+  getStatusLabel(status: PlateStatus): string {
+    return this.language.get({ new: 'New', sent: 'Sent to kitchen', ready: 'Ready to serve', delivered: 'Delivered to the table' }[status]);
+  }
+
+  async setStatus({ order, plate, index }: TablePlate, status: PlateStatus) {
+    try {
+      // Cambio lo stato e aggiorno l'ordine con la risposta
+      this.data.onOrderEdit(await this.user.api('PATCH', 'order/' + order.id + '/status', { body: { status, items: [ { plateId: plate.id, index } ] } }));
+      this.updatePlates();
+    } catch (exception) {
+      // Creo un toast di errore
+      const toast = await this.toast.create({
+        message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),
+        duration: 1500,
+        color: 'danger'
+      });
+
+      await toast.present();
+    }
+  }
+
   async saveOrder(order: Order) {
     try {
       // Aggiorno l'ordine
-      this.user.api('PATCH', 'order/' + order.id, { body: { ...order, id: undefined, group: undefined } });
+      await this.user.api('PATCH', 'order/' + order.id, { body: { ...order, id: undefined, group: undefined } });
     } catch (exception) {
       // Creo un toast di errore
       const toast = await this.toast.create({

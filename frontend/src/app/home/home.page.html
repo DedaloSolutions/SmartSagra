@@ -1,4 +1,4 @@
-<ion-split-pane contentId="main-content" when="xl">
+<ion-split-pane contentId="main-content" when="xl" [disabled]="data.fullscreen">
     <ion-menu contentId="main-content" type="overlay">
         <div class="wrapper">
             <!-- Header -->
@@ -48,6 +48,12 @@
                 <div *ngIf="['Receptionist', 'Administrator'].includes(user.data?.user?.role || 'User')" class="option" routerLink="/home/tables">
                     <ion-icon name="star-outline"></ion-icon>
                     <span>{{ language.get('Manage tables') }}</span>
+                </div>
+
+                <!-- Cucina -->
+                <div *ngIf="['Cook', 'Administrator'].includes(user.data?.user?.role || 'User')" class="option" routerLink="/home/kitchen">
+                    <ion-icon name="restaurant-outline"></ion-icon>
+                    <span>{{ language.get('Kitchen') }}</span>
                 </div>
 
                 <ng-container *ngIf="user.data?.user?.role === 'Waiter'">

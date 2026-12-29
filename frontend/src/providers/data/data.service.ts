@@ -9,6 +9,7 @@ export class DataService {
   public readonly placeId: number = 1; // Id del piatto che rappresenta il coperto
   public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato da User
   public plates: Plate[] = []; // Usato da User, Cashier, Waiter, Administrator
+  public fullscreen: boolean = false; // Nasconde il menu negli schermi della cucina
   public tables: Table[] = []; // Usato da Receptionist, Waiter, Administrator
 
   constructor() { }
@@ -219,7 +220,7 @@ export class DataService {
     table.groups.splice(index, 1);
 
     // Aggiorno il tavolo
-    table.seats = table.seats.map((groupId) => (groupId === groupId) ? null : groupId);
+    table.seats = table.seats.map((seat) => (seat === groupId) ? null : seat);
   }
 
 
@@ -238,7 +239,7 @@ export class DataService {
     group.orders.push(order);
   }
 
-  private onOrderEdit = (order: Order) => {
+  onOrderEdit = (order: Order) => {
     // Ottengo il gruppo
     const group = this.tables.reduce((acc, { groups }) => [ ...acc, ...groups ], [] as Group[]).find(({ orders }) => orders.some(({ id }) => id === order.id));
 

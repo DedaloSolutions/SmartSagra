@@ -1,8 +1,10 @@
+export type PlateStatus = 'new' | 'sent' | 'ready' | 'delivered';
+
 export default interface PlateAmount {
     id: number,
     amount: number,
     info: Array<{
-        status: 'new' | 'sent' | 'delivered',
+        status: PlateStatus,
         notes: string
     }>,
 

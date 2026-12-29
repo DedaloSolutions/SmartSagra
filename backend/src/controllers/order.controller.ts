@@ -3,7 +3,9 @@ import RestException from '../common/RestException';
 
 import { Session, Order, Plate, Group, PlateAmount } from '../models';
 import { getTransaction, Transaction } from '../common/Transaction';
-import { emit, iterate } from '../socket-io';
+import { emit, refreshKitchen } from '../socket-io';
+import { canChangeStatus, changeStatus, mergeInfo, PLATE_STATUSES, PlateInfo, PlateStatus } from '../common/plateStatus';
+import { IsNull, Not, Raw } from 'typeorm';
 
 export default class OrderController {
 
@@ -79,10 +81,10 @@ export default class OrderController {
         }
     }
 
-    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static insert = async (req: Request & { body: { plates: Array<{ id: number, amount: number, info: PlateInfo[] }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo il body
-            const { plates } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> };
+            const { plates } = req.body as { plates: Array<{ id: number, amount: number, info: PlateInfo[] }> };
 
             // Valido il body
             // Plates
@@ -96,7 +98,7 @@ export default class OrderController {
                         (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1)) ||
                         (!('info' in plate) || !Array.isArray(plate.info) || plate.info.length !== plate.amount || plate.info.some(
                             (info) => {
-                                return (!('status' in info) || typeof info.status !== 'string' || !['new', 'sent', 'delivered'].includes(info.status)) ||
+                                return (!('status' in info) || typeof info.status !== 'string' || !PLATE_STATUSES.includes(info.status)) ||
                                        (!('notes' in info) || typeof info.notes !== 'string');
                             }
                         ));
@@ -122,7 +124,7 @@ export default class OrderController {
                     const plate = new PlateAmount();
                     plate.plateId = plateId;
                     plate.amount = amount;
-                    plate.info = info;
+                    plate.info = mergeInfo(info);
 
                     // Conservo nome e prezzo attuali
                     const { name, price } = platesFromDatabase.find(({ id }) => id === plateId)!;
@@ -168,7 +170,7 @@ export default class OrderController {
         }
     }
 
-    static update = async (req: Request & { params: { id: string }, body: { plates?: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+    static update = async (req: Request & { params: { id: string }, body: { plates?: Array<{ id: number, amount: number, info: PlateInfo[] }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
             const { id: idStr } = req.params;
@@ -205,7 +207,7 @@ export default class OrderController {
                 throw new RestException('Order not found', undefined, 404);
 
             // Estrapolo il body
-            const { plates } = req.body as { plates: Array<{ id: number, amount: number, info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }> }> };
+            const { plates } = req.body as { plates: Array<{ id: number, amount: number, info: PlateInfo[] }> };
 
             // Inizializzo una variabile per la transazione
             let transaction: Transaction | undefined = undefined;
@@ -225,7 +227,7 @@ export default class OrderController {
                                 (!('amount' in plate) || (Number.isNaN(plate.amount) || plate.amount < 1)) ||
                                 (!('info' in plate) || !Array.isArray(plate.info) || plate.info.length !== plate.amount || plate.info.some(
                                     (info) => {
-                                        return (!('status' in info) || typeof info.status !== 'string' || !['new', 'sent', 'delivered'].includes(info.status)) ||
+                                        return (!('status' in info) || typeof info.status !== 'string' || !PLATE_STATUSES.includes(info.status)) ||
                                             (!('notes' in info) || typeof info.notes !== 'string');
                                     }
                                 ));
@@ -250,6 +252,9 @@ export default class OrderController {
                     // Visto che devo aggiornare più entità, inizializzo una transaction
                     transaction = await getTransaction();
 
+                    // Rileggo i piatti bloccandoli, perché la cucina potrebbe averne appena cambiato lo stato
+                    order.plates = await transaction.manager.find(PlateAmount, { where: { orderId: order.id }, lock: { mode: 'pessimistic_write' } });
+
                     // Aggiorno o inserisco i piatti
                     for(const plate of plates) {
                         // Ottengo l'entità pre esistente
@@ -258,7 +263,7 @@ export default class OrderController {
                         if(existingPlate != undefined) {
                             // Se esiste già, aggiorno l'ammontare
                             existingPlate.amount = plate.amount;
-                            existingPlate.info = plate.info;
+                            existingPlate.info = mergeInfo(plate.info, existingPlate.info);
                             await transaction.manager.save(existingPlate);
                         } else {
                             // Altrimenti creo una nuova entità
@@ -268,7 +273,7 @@ export default class OrderController {
                                 name,
                                 price,
                                 amount: plate.amount,
-                                info: plate.info,
+                                info: mergeInfo(plate.info),
                                 plateId: plate.id,
                                 orderId: order.id
                             });
@@ -304,6 +309,7 @@ export default class OrderController {
 
                 // Sollevo l'evento per l'ordine aggiornato
                 emit({ ids: { include: [ ...(order.group?.table?.users || []).map(({ id }) => id) ] }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'order:edit', order);
+                refreshKitchen();
             
                 // Restituisco l'ordine
                 res.json(order);
@@ -314,6 +320,119 @@ export default class OrderController {
                 // Rimbalzo l'eccezione
                 throw exception;
             }
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static getKitchen = async (req: Request, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Ottengo i piatti in preparazione o pronti, compresi quelli eliminati dal menu dopo l'ordine
+            const orders = await Order.find({
+                withDeleted: true,
+                relations: ['plates', 'plates.plate', 'plates.plate.category', 'group', 'group.table'],
+                where: {
+                    deletedAt: IsNull(),
+                    groupId: Not(IsNull()),
+                    plates: { info: Raw((alias) => `(${alias} LIKE '%"sent"%' OR ${alias} LIKE '%"ready"%')`) }
+                }
+            });
+
+            // Costruisco le comande, ignorando i gruppi e i tavoli eliminati
+            const tickets = orders
+                .filter(({ group }) => group != undefined && group.deletedAt == null && group.table != undefined && group.table.deletedAt == null)
+                .map(({ id, group, plates }) => ({
+                    orderId: id,
+                    table: group.table.name,
+                    group: { name: group.name, color: group.color },
+                    plates: plates.flatMap(({ plateId, name, plate, info }) => info
+                        .map(({ status, notes, sentAt }, index) => ({ plateId, index, name, category: plate.category.name, status, notes, sentAt }))
+                        .filter(({ status }) => ['sent', 'ready'].includes(status))
+                    )
+                }))
+                .filter(({ plates }) => plates.length > 0);
+
+            // Restituisco le comande
+            res.json(tickets);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static updateStatus = async (req: Request & { params: { id: string }, body: { status: PlateStatus, items: Array<{ plateId: number, index: number }> } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id
+            const id = Number.parseInt(req.params.id);
+
+            // Controllo sia un id valido
+            if(Number.isNaN(id) || id < 1)
+                throw new RestException('Invalid id', undefined, 400);
+
+            // Estrapolo e valido il body
+            const { status, items } = req.body as { status: PlateStatus, items: Array<{ plateId: number, index: number }> };
+
+            if(!PLATE_STATUSES.includes(status))
+                throw new RestException('Invalid status', undefined, 400);
+
+            if(!Array.isArray(items) || items.length === 0 || items.some((item) => !Number.isInteger(item?.plateId) || !Number.isInteger(item?.index)))
+                throw new RestException('Invalid plates', undefined, 400);
+
+            // Ottengo l'ordine
+            const { roleName, id: userId } = res.locals.session!.user;
+            const order = await Order.findOne({ relations: ['group', 'group.table', 'group.table.users'], where: { id } });
+            const waiters = order?.group?.table?.users || [];
+
+            // Un cameriere può modificare solo gli ordini dei propri tavoli
+            if(order == undefined || (roleName === 'Waiter' && !waiters.some((user) => user.id === userId)))
+                throw new RestException('Order not found', undefined, 404);
+
+            // Cambio lo stato di tutti i piatti richiesti, oppure di nessuno
+            const transaction = await getTransaction();
+            const names: string[] = [];
+
+            try {
+                order.plates = await transaction.manager.find(PlateAmount, { where: { orderId: id }, lock: { mode: 'pessimistic_write' } });
+
+                for(const { plateId, index } of items) {
+                    const plate = order.plates.find((plate) => plate.plateId === plateId);
+                    const info = plate?.info[index];
+
+                    if(plate == undefined || info == undefined)
+                        throw new RestException('Invalid plates', undefined, 400);
+
+                    if(!canChangeStatus(roleName, info.status, status))
+                        throw new RestException('The plate status cannot be changed', undefined, 409);
+
+                    plate.info = plate.info.map((info, i) => (i === index) ? changeStatus(info, status) : info);
+                    names.push(plate.name);
+                }
+
+                for(const plate of order.plates)
+                    await transaction.manager.save(plate);
+
+                // Confermo le modifiche al database
+                await transaction.commit();
+            } catch (exception) {
+                // Annullo le modifiche al database
+                await transaction.rollback();
+
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
+
+            // Sollevo l'evento per l'ordine aggiornato
+            const ids = waiters.map(({ id }) => id);
+            emit({ ids: { include: ids }, uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['Receptionist', 'Administrator'] } }, 'order:edit', order);
+            refreshKitchen();
+
+            // Avviso i camerieri del tavolo che possono ritirare i piatti
+            if(status === 'ready')
+                emit({ ids: { include: ids } }, 'plate:ready', { table: order.group?.table?.name, group: order.group?.name, plates: names });
+
+            // Restituisco l'ordine
+            res.json(order);
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);

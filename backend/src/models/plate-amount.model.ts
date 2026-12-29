@@ -2,6 +2,7 @@ import { BaseEntity, Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from
 import Plate from "./plate.model";
 import Order from "./order.model";
 
+import { PlateInfo } from "../common/plateStatus";
 import decimalTransformer from "../common/decimalTransformer";
 
 @Entity()
@@ -10,7 +11,7 @@ export default class PlateAmount extends BaseEntity {
     amount: number;
 
     @Column({ type: 'json' })
-    info: Array<{ status: 'new' | 'sent' | 'delivered', notes: string }>;
+    info: PlateInfo[];
 
     // Nome e prezzo al momento dell'ordine, indipendenti dalle modifiche successive al piatto
     @Column()

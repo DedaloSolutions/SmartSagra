@@ -44,6 +44,11 @@ const routes: Routes = [
         canActivate: [ LoggedGuard('Cashier', 'Administrator') ]
       },
       {
+        path: 'kitchen',
+        loadChildren: () => import('./kitchen/kitchen.module').then( m => m.KitchenPageModule),
+        canActivate: [ LoggedGuard('Cook', 'Administrator') ]
+      },
+      {
         path: 'users',
         loadChildren: () => import('./users/users.module').then( m => m.UsersPageModule),
         canActivate: [ LoggedGuard('Administrator') ]

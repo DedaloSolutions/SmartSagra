@@ -161,7 +161,7 @@ export default class UserController {
     }
 
 
-    static getList = async (req: Request & { params: { page?: string }, query: { q?: string, role?: 'Cashier' | 'Receptionist' | 'Waiter' } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
+    static getList = async (req: Request & { params: { page?: string }, query: { q?: string, role?: 'Cashier' | 'Receptionist' | 'Waiter' | 'Cook' } }, res: Response & { locals: { session: Session } }, next: NextFunction) => {
         try {
             // Estrapolo la pagina
             const { page: pageStr } = req.params;
@@ -182,7 +182,7 @@ export default class UserController {
 
             // Se è presente, lo valido
             if(role != undefined) 
-                if(!['Cashier', 'Receptionist', 'Waiter'].includes(role))
+                if(!['Cashier', 'Receptionist', 'Waiter', 'Cook'].includes(role))
                     throw new RestException('Invalid role', undefined, 400);
             
             // Costruisco le condizioni di ricerca
