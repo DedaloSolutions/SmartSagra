@@ -80,7 +80,7 @@ const RULES: { [route: string]: Role[] } = {
 };
 
 // Accesso, registrazione e recupero della password sono pubblici o usano un altro token
-const EXCLUDED: string[] = [ 'POST /user/login', 'POST /user/accessToken', 'POST /user/logout', 'POST /user/', 'POST /user/check-recover', 'POST /user/recover-password', 'POST /user/reset-password' ];
+const EXCLUDED: string[] = [ 'POST /user/login', 'POST /user/accessToken', 'POST /user/logout', 'POST /user/', 'POST /user/check-recover', 'POST /user/recover-password', 'POST /user/reset-password', 'GET /demo/' ];
 
 const DENIED: string = "You don't have the rights to access this endpoint";
 
@@ -143,4 +143,8 @@ test('la sessione di un utente eliminato non è più valida', async () => {
     assert.equal((await server.request(waiter, 'GET', 'settings')).status, 200);
     await server.ok(server.admin, 'DELETE', 'user/' + waiter.id);
     assert.equal((await server.request(waiter, 'GET', 'settings')).status, 401);
+});
+
+test('fuori dalla demo nessuna credenziale viene mostrata', async () => {
+    assert.deepEqual(await server.ok(undefined, 'GET', 'demo'), { accounts: [] });
 });

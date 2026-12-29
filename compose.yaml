@@ -1,0 +1,60 @@
+# Demo completa di SmartSagra: docker compose up --build
+#
+# I dati restano in memoria: a ogni avvio la sagra riparte dallo stato iniziale, con date aggiornate a oggi.
+# APP_HOST è l'indirizzo da cui aprire l'app. Con quello del computer nella rete locale funziona anche dai telefoni.
+name: smartsagra-demo
+
+services:
+  database:
+    image: mariadb:10.4
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+      MYSQL_DATABASE: smartsagra
+    # Raggiungibile solo dagli altri servizi, e mai scritto su disco
+    tmpfs: /var/lib/mysql
+    healthcheck:
+      # Durante la preparazione il database risponde solo dal proprio socket
+      test: mysqladmin ping -h 127.0.0.1 --protocol=tcp
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - ${APP_HOST:-127.0.0.1}:8025:8025
+
+  backend:
+    build: backend
+    # Una chiave nuova a ogni avvio, così non ne serve una nel repository
+    command: sh -c 'ACCESS_TOKEN_PRIVATE_KEY=$$(node -p "crypto.randomBytes(32).toString(\"hex\")") exec node index.js'
+    environment:
+      DEMO: 'true'
+      ENVIRONMENT: production
+      TZ: Europe/Rome
+      CORS_ORIGINS: http://localhost:8100,http://127.0.0.1:8100,http://${APP_HOST:-127.0.0.1}:8100
+      APP_URL: http://${APP_HOST:-localhost}:8100
+      DB_HOST: database
+      DB_NAME: smartsagra
+      DB_USER: root
+      DB_PASSWORD: ''
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: 1025
+      EMAIL_FROM: smartsagra@example.com
+      SESSION_TIMEOUT_DURATION: 86400
+      PASSWORD_DURATION: 31536000
+    ports:
+      - ${APP_HOST:-127.0.0.1}:8080:8080
+    depends_on:
+      database:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  frontend:
+    build: frontend
+    ports:
+      - ${APP_HOST:-127.0.0.1}:8100:80
+    depends_on:
+      backend:
+        condition: service_healthy

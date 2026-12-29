@@ -8,7 +8,7 @@ import { LanguageService, RestException, UserService } from 'src/providers';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
   credentials: { email: string, password: string, newPassword: string } = { email: '', password: '', newPassword: '' }
   errors: { email?: string, password?: string, newPassword?: string } = {}
 
@@ -17,8 +17,15 @@ export class LoginPage {
 
   loading: boolean = false;
 
+  // Accessi rapidi, forniti dal server solo in modalità demo
+  accounts: Array<{ role: string, email: string, password: string }> = [];
+
   constructor(public language: LanguageService,
               private user: UserService) { }
+
+  async ngOnInit() {
+    this.accounts = (await this.user.api('GET', 'demo', { reject: false }))?.accounts ?? [];
+  }
 
   ionViewWillEnter() {
     // Ripulisco le credenziali
@@ -82,6 +89,15 @@ export class LoginPage {
 
     // Restituisco true
     return true;
+  }
+
+  /**
+   * Entra con un utente della demo
+   */
+  enter({ email, password }: { email: string, password: string }) {
+    this.credentials = { email, password, newPassword: '' };
+    this.expired = false;
+    this.submit();
   }
 
   submit = async (): Promise<void> => {

@@ -1,0 +1,102 @@
+# SmartSagra
+
+Gestione completa del servizio al tavolo in una sagra: il cliente ordina dal telefono, l'accoglienza assegna i tavoli, il cameriere manda i piatti in cucina e tutti seguono l'ordine in tempo reale.
+
+![Un ordine, dal telefono del cliente alla consegna al tavolo](docs/images/percorso.gif)
+
+## Provala
+
+Serve solo [Docker](https://docs.docker.com/get-docker/). Nessun account o servizio esterno.
+
+```sh
+docker compose up --build
+```
+
+Quando i servizi sono pronti apri **http://localhost:8100** e scegli un ruolo nella schermata di accesso.
+
+| Ruolo | Email | Cosa può fare |
+|---|---|---|
+| Cliente | `cliente@example.com` | Ordinare, pagare, seguire l'ordine, prenotare un tavolo |
+| Cassiere | `cassa@example.com` | Registrare ordini e incassi, calcolare il resto, stampare la ricevuta |
+| Accoglienza | `accoglienza@example.com` | Assegnare i tavoli sulla mappa, gestire le prenotazioni |
+| Cameriere | `cameriere@example.com` | Inviare i piatti in cucina e consegnarli |
+| Cuoco | `cucina@example.com` | Vedere le comande e segnare i piatti pronti o esauriti |
+| Amministratore | `admin@example.com` | Tutto, più menu, utenti, impostazioni e riepilogo degli incassi |
+
+La password è `SagraDemo1!` per tutti.
+
+- **Più ruoli insieme:** usa browser o finestre in incognito diverse, per vedere gli aggiornamenti in tempo reale.
+- **Email:** arrivano nella casella di prova su http://localhost:8025, non vengono mai spedite davvero.
+- **Pagamenti online:** sono simulati, e si può scegliere se farli riuscire o fallire.
+- **Ripartire da capo:** `docker compose up -d --force-recreate`. I dati restano in memoria, quindi la sagra torna allo stato iniziale con date aggiornate a oggi.
+- **Dal telefono:** avvia con l'indirizzo del computer nella rete locale, ad esempio `APP_HOST=192.168.1.20 docker compose up --build`, e apri `http://192.168.1.20:8100`. Le credenziali sono pubbliche: fallo solo in una rete fidata.
+
+## Schermate
+
+| Menu | Ordine | Tavolo | Prenotazioni |
+|---|---|---|---|
+| ![Menu del cliente](docs/images/menu.png) | ![Stato dell'ordine](docs/images/ordine.png) | ![Tavolo del cameriere](docs/images/tavolo.png) | ![Prenotazioni della giornata](docs/images/prenotazioni.png) |
+
+| Cucina | Mappa dei tavoli |
+|---|---|
+| ![Comande in cucina](docs/images/cucina.png) | ![Mappa dei tavoli](docs/images/tavoli.png) |
+| **Cassa** | **Riepilogo** |
+| ![Cassa](docs/images/cassa.png) | ![Riepilogo degli incassi](docs/images/riepilogo.png) |
+
+L'interfaccia si adatta a telefono, tablet e desktop, ha un tema chiaro e uno scuro ed è disponibile in italiano e in inglese.
+
+## Architettura
+
+```mermaid
+flowchart LR
+    app["App<br>Angular, Ionic"] -- "HTTP" --> api["Backend<br>Node.js, Express"]
+    app <-- "Socket.IO" --> api
+    api -- "TypeORM" --> db[("MariaDB")]
+    api -- "SMTP" --> mail["Email<br>Mailpit nella demo"]
+```
+
+- **`frontend/`**: una sola app per tutti i ruoli. Dopo una caduta della connessione ricarica da sola i dati.
+- **`backend/`**: API, permessi per ruolo e aggiornamenti in tempo reale. Le migrazioni del database partono all'avvio.
+- **`e2e/`**: prove dell'app completa in un browser.
+
+Alcune scelte:
+
+- **Importi:** i calcoli sono in centesimi, e ogni ordine conserva nome e prezzo dei piatti al momento dell'acquisto.
+- **Richieste contemporanee:** pagamenti, stati dei piatti e prenotazioni usano blocchi nel database. Due casse non possono incassare lo stesso ordine e i posti prenotati non superano quelli disponibili.
+- **Prenotazioni:** il tavolo viene scelto in automatico lasciando meno posti vuoti possibile, e si libera se il cliente non arriva in tempo.
+
+## Sviluppo
+
+Servono Node.js 26 e un database MariaDB 10.4 vuoto.
+
+```sh
+# Backend, su http://localhost:8080
+cd backend
+npm ci
+cp .example.env .env   # poi compila i valori: ENVIRONMENT=development, PORT=8080, database, chiave, cartelle e durate
+npm run dev
+
+# Frontend, su http://localhost:4200
+cd frontend
+npm ci
+npm start
+```
+
+### Test
+
+| Cartella | Comando | Cosa prova |
+|---|---|---|
+| `backend` | `npm test` | Permessi, ordini, pagamenti, prenotazioni e richieste contemporanee |
+| `frontend` | `npm test` | Importi, stati e aggiornamenti in tempo reale |
+| `e2e` | `npm ci && npm run build && npm test` | Percorso completo, ogni formato di schermo e accessibilità WCAG AA |
+
+I test creano database propri, con nome che termina in `_test`. Usano MariaDB su `127.0.0.1` con utente `root` senza password: per cambiarli imposta `TEST_DB_HOST`, `TEST_DB_USER` e `TEST_DB_PASSWORD`. Gli stessi controlli sono configurati per GitHub Actions a ogni push.
+
+## Limiti
+
+- I pagamenti online sono solo simulati e le ricevute non hanno valore fiscale.
+- Il progetto Android in `frontend/android` non è ancora stato aggiornato e provato.
+
+## Licenza
+
+[MIT](LICENSE). Le illustrazioni dei piatti sono state create per questo progetto.

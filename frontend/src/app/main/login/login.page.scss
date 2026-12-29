@@ -7,4 +7,43 @@
 
         font-size: 0.9rem;
     }
+
+    .demo {
+        margin-bottom: var(--app-space-5);
+        padding: var(--app-space-4);
+
+        border: 1px solid var(--app-border);
+        border-radius: var(--app-radius);
+        background-color: var(--app-surface);
+
+        > h2 {
+            margin: 0 0 var(--app-space-3) 0;
+            font-size: 1rem;
+        }
+
+        > .roles {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--app-space-2);
+
+            > button {
+                min-height: 44px;
+                padding: 0 var(--app-space-2);
+
+                border: 1px solid var(--app-border);
+                border-radius: var(--app-radius);
+                background-color: var(--app-background);
+                color: inherit;
+
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer;
+            }
+        }
+
+        > p {
+            margin: var(--app-space-3) 0 0 0;
+            font-size: 0.85rem;
+        }
+    }
 }

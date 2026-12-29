@@ -1,5 +1,6 @@
 import { Role, User } from "../models";
 import Log from "./Log";
+import { isDemo } from "../demo";
 
 const ROLES: string[] = ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'];
 
@@ -22,6 +23,10 @@ export default async function seed(): Promise<void> {
     const password = process.env.ADMIN_PASSWORD;
 
     if(!email || !password) {
+        // La demo ha già il proprio
+        if(isDemo())
+            return;
+
         Log.warn('Nessun amministratore presente: imposta ADMIN_EMAIL e ADMIN_PASSWORD per crearlo all\'avvio', 'DB');
         return;
     }

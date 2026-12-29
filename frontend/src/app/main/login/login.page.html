@@ -2,6 +2,19 @@
   <h1>{{ language.get('Sign in') }}</h1>
   <p>{{ language.get('Sign in to order, book a table or work at the festival.') }}</p>
 
+  <!-- Accesso rapido della demo -->
+  @if (accounts.length > 0) {
+    <section class="demo">
+      <h2>{{ language.get('Demo: try a role') }}</h2>
+      <div class="roles">
+        @for (account of accounts; track account.email) {
+          <button type="button" [disabled]="loading" (click)="enter(account)">{{ language.get(account.role) }}</button>
+        }
+      </div>
+      <p>{{ language.get('The data is made up. No email or payment is real.') }}</p>
+    </section>
+  }
+
   <!-- Email -->
   <label class="field">
     <span>{{ language.get('Email') }}</span>

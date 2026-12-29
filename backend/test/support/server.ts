@@ -43,7 +43,7 @@ export class TestServer {
     /**
      * @param name Il nome del database, diverso per ogni file di test
      */
-    static async start(name: string, env: { [key: string]: string } = {}): Promise<TestServer> {
+    static async start(name: string, env: { [key: string]: string } = {}, adminPassword: string = PASSWORD): Promise<TestServer> {
         const connection = {
             host: process.env.TEST_DB_HOST || '127.0.0.1',
             user: process.env.TEST_DB_USER || 'root',
@@ -103,7 +103,7 @@ export class TestServer {
             });
 
             const server = new TestServer(`http://127.0.0.1:${port}/`, db, undefined!, stop);
-            server.admin = await server.login('admin@example.com');
+            server.admin = await server.login('admin@example.com', adminPassword);
 
             return server;
         } catch (exception) {

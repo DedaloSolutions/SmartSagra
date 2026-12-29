@@ -10,11 +10,11 @@
     "test": "npm run build && npm run test:run",
     "test:run": "node -r ts-node/register --test \"test/*.test.ts\"",
     "migration:generate": "ts-node -r dotenv/config ./node_modules/typeorm/cli.js migration:generate -d src/models/index.ts",
-    "postbuild": "cp -R ./src/channels/Mail/templates dist/src/channels/Mail"
+    "postbuild": "cp -R ./src/channels/Mail/templates dist/src/channels/Mail && cp -R ./src/demo/images dist/src/demo"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",

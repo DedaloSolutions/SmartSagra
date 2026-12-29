@@ -9,6 +9,7 @@ import Payment from './payment.routes';
 import Settings from './settings.routes';
 import Booking from './booking.routes';
 import Report from './report.routes';
+import Demo from './demo.routes';
 
 export {
     User,
@@ -21,5 +22,6 @@ export {
     Payment,
     Settings,
     Booking,
-    Report
+    Report,
+    Demo
 }

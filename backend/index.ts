@@ -29,6 +29,9 @@ import Log from './src/common/Log';
 // Importo la funzione che inserisce i dati iniziali
 import seed from './src/common/seed';
 
+// Importo i dati di esempio
+import { isDemo, seedDemo } from './src/demo';
+
 // Importo gli indirizzi consentiti
 import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
 
@@ -108,6 +111,10 @@ import { getAllowedOrigins, isOriginAllowed } from './src/common/cors';
 
     // Inserisco i ruoli e il primo amministratore, se mancanti
     await seed();
+
+    // Nella demo inserisco i dati di esempio
+    if(isDemo())
+        await seedDemo();
 
 
     // Inizializzo il collegamento al provider email, se configurato

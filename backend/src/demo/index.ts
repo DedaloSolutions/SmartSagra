@@ -1,0 +1,193 @@
+import fs from 'fs';
+import path from 'path';
+import { getShiftTimes } from '../common/bookings';
+import Log from '../common/Log';
+import { getTotal } from '../common/payments';
+import { PLACE_ID } from '../common/place';
+import { PlateInfo, PlateStatus } from '../common/plateStatus';
+import { getTransaction } from '../common/Transaction';
+import { Booking, Category, Group, Order, Payment, Plate, PlateAmount, Settings, Table, User } from '../models';
+import { ACCOUNTS, COVER_PRICE, CUSTOMERS, MENU, PASSWORD, PAST_ORDERS, TABLES } from './data';
+
+export const isDemo = (): boolean => process.env.DEMO === 'true';
+
+/**
+ * Restituisce le credenziali da mostrare all'accesso: fuori dalla demo non ce ne sono
+ */
+export const getAccounts = () => isDemo() ? ACCOUNTS.map(({ role, email }) => ({ role, email, password: PASSWORD })) : [];
+
+
+type DemoItem = [ key: string, status: PlateStatus, amount?: number, notes?: string ];
+
+const getDay = (date: Date): string => date.toLocaleDateString('sv');
+
+/**
+ * Prepara una sagra in corso, con date relative a oggi. Non tocca un database già usato
+ */
+export async function seedDemo(): Promise<void> {
+    if(await User.count({ withDeleted: true }) > 0) {
+        Log.log('Il database contiene già degli utenti: i dati di esempio non vengono inseriti', 'DB');
+        return;
+    }
+
+    const transaction = await getTransaction();
+    const { manager } = transaction;
+    const now = Date.now();
+    const pictures: string[] = [];
+
+    try {
+        // Utenti
+        const users: { [email: string]: User } = {};
+
+        for(const { role, ...user } of [ ...ACCOUNTS, ...CUSTOMERS.map((customer) => ({ ...customer, role: 'User' })) ])
+            users[user.email] = await User.add({ ...user, password: PASSWORD }, { role, transaction });
+
+        const [ customer, cashier, , waiter ] = ACCOUNTS.map(({ email }) => users[email]);
+        const [ luca, sara, davide ] = CUSTOMERS.map(({ email }) => users[email]);
+
+        // Menu
+        await manager.update(Plate, { id: PLACE_ID }, { price: COVER_PRICE });
+        const plates: { [key: string]: Plate } = { cover: await manager.findOneByOrFail(Plate, { id: PLACE_ID }) };
+
+        for(const [ name, items ] of Object.entries(MENU)) {
+            const category = await manager.save(manager.create(Category, { name }));
+
+            for(const { key, ...item } of items) {
+                const plate = await manager.save(manager.create(Plate, { description: '', allergens: [], ...item, categoryId: category.id }));
+                const picture = path.join(process.env.PLATE_PICTURES_FOLDER!, plate.id.toString());
+
+                fs.copyFileSync(path.join(__dirname, 'images', key + '.jpg'), picture);
+                pictures.push(picture);
+                plates[key] = plate;
+            }
+        }
+
+        // Tavoli
+        const tables: Table[] = [];
+
+        for(const [ i, seats ] of TABLES.entries())
+            tables.push(await manager.save(manager.create(Table, {
+                name: `Tavolo ${i + 1}`, rotated: false, seats: Array(seats).fill(null),
+                positionX: 20 + 240 * (i % 3), positionY: 20 + 340 * Math.floor(i / 3), width: 200, height: 300,
+                users: [ waiter ]
+            })));
+
+        /**
+         * Inserisce un ordine, con l'eventuale pagamento
+         */
+        const addOrder = async (user: User, createdAt: Date, items: DemoItem[], options: { groupId?: number, method?: 'cash' | 'online' } = {}): Promise<Order> => {
+            const amounts: { [key: string]: PlateInfo[] } = {};
+            const sentAt = new Date(Math.min(now, createdAt.getTime() + 6 * 60000)).toISOString();
+            const readyAt = new Date(Math.min(now, createdAt.getTime() + 18 * 60000)).toISOString();
+
+            for(const [ key, status, amount, notes ] of items)
+                for(let i = 0; i < (amount ?? 1); i++)
+                    (amounts[key] ??= []).push({
+                        status, notes: (i === 0) ? (notes ?? '') : '',
+                        ...(status === 'sent' || status === 'ready' ? { sentAt } : {}),
+                        ...(status === 'ready' ? { readyAt } : {})
+                    });
+
+            const rows = Object.entries(amounts).map(([ key, info ]) => ({ plateId: plates[key].id, name: plates[key].name, price: plates[key].price, amount: info.length, info }));
+            const total = getTotal(rows as PlateAmount[]);
+            const order = await manager.save(manager.create(Order, { userId: user.id, createdAt, groupId: options.groupId, paid: (options.method == undefined) ? 0 : total }));
+
+            await manager.insert(PlateAmount, rows.map((row) => ({ ...row, orderId: order.id })));
+
+            if(options.method != undefined)
+                await manager.insert(Payment, {
+                    orderId: order.id, method: options.method, amount: total, createdAt,
+                    // In contanti si riceve una banconota intera
+                    ...(options.method === 'cash' ? { received: Math.ceil(total / 10) * 10, cashierId: cashier.id } : {})
+                });
+
+            return order;
+        };
+
+        // Sere precedenti, per il riepilogo e gli ordini del cliente
+        for(let day = 6; day > 0; day--) {
+            const evening = new Date(now);
+            evening.setDate(evening.getDate() - day);
+            const count = 14 + (day * 5) % 9;
+
+            for(let i = 0; i < count; i++) {
+                evening.setHours(19, Math.floor(i * 200 / count), 0, 0);
+                const items = Object.entries(PAST_ORDERS[(i * 3 + day) % PAST_ORDERS.length]).map(([ key, amount ]): DemoItem => [ key, 'delivered', amount ]);
+
+                await addOrder((i === 0 && day % 3 === 0) ? customer : [ luca, sara, davide ][i % 3], new Date(evening), items, { method: (i % 3 === 0) ? 'online' : 'cash' });
+            }
+        }
+
+        // Tavoli occupati in questo momento
+        const minutesAgo = (minutes: number): Date => new Date(now - minutes * 60000);
+
+        const seat = async (table: Table, name: string, color: string, people: number): Promise<number> => {
+            const { id } = await manager.save(manager.create(Group, { name, color, people, tableId: table.id }));
+            table.seats = table.seats.map((seat, i) => (i < people) ? id : seat);
+            await manager.save(table);
+
+            return id;
+        };
+
+        await addOrder(customer, minutesAgo(17), [
+            [ 'cover', 'delivered', 4 ], [ 'tagliatelle', 'sent', 2 ], [ 'tagliatelle', 'sent', 1, 'senza parmigiano' ], [ 'grigliata', 'sent', 2 ], [ 'patatine', 'new', 2 ], [ 'acqua', 'delivered', 2 ]
+        ], { groupId: await seat(tables[0], 'Famiglia Rossi', '#c0392b', 4) });
+
+        await addOrder(luca, minutesAgo(26), [
+            [ 'cover', 'delivered', 2 ], [ 'lasagne', 'ready', 2 ], [ 'birra', 'delivered', 2 ], [ 'crostata', 'new', 2 ]
+        ], { groupId: await seat(tables[1], 'Ferri', '#2980b9', 2), method: 'cash' });
+
+        const birthday = await seat(tables[6], 'Compleanno di Sara', '#8e44ad', 7);
+        await addOrder(sara, minutesAgo(9), [ [ 'cover', 'delivered', 4 ], [ 'polenta', 'sent', 2 ], [ 'salsiccia', 'sent', 2, 'ben cotta' ], [ 'vino', 'new', 3 ] ], { groupId: birthday, method: 'online' });
+        await addOrder(davide, minutesAgo(8), [ [ 'cover', 'delivered', 3 ], [ 'lasagne', 'sent', 3 ], [ 'acqua', 'new', 3 ] ], { groupId: birthday });
+
+        // Ordini di chi deve ancora sedersi: uno pagato e uno da pagare in cassa
+        await addOrder(customer, minutesAgo(3), [ [ 'cover', 'new', 2 ], [ 'tiramisu', 'new', 2 ], [ 'vino', 'new', 1 ] ], { method: 'online' });
+        await addOrder(davide, minutesAgo(2), [ [ 'cover', 'new', 3 ], [ 'tagliatelle', 'new', 2 ], [ 'insalata', 'new', 1 ], [ 'birra', 'new', 2 ] ]);
+
+        // Aperta da oggi per una settimana, a pranzo e a cena
+        const days = Array.from({ length: 7 }, (_, i) => {
+            const date = new Date(now);
+            date.setDate(date.getDate() + i);
+
+            return getDay(date);
+        });
+        const hours = { openAt: '12:00', closeAt: '00:00', shiftDuration: 90 };
+        await manager.update(Settings, { id: 1 }, { ...hours, days, bookableQuota: 60, holdMinutes: 20 });
+
+        /**
+         * Inserisce una prenotazione nel turno indicato, se non è già iniziato
+         */
+        const book = async (user: User, dayIndex: number, minutes: number | undefined, people: number, table: Table): Promise<void> => {
+            if(minutes == undefined)
+                return;
+
+            const startAt = new Date(days[dayIndex] + 'T00:00:00');
+            startAt.setHours(0, minutes, 0, 0);
+
+            await manager.insert(Booking, {
+                day: days[dayIndex], startAt, endAt: new Date(startAt.getTime() + hours.shiftDuration * 60000),
+                people, name: `${user.name} ${user.surname}`, userId: user.id, tableId: table.id
+            });
+        };
+
+        const shifts = getShiftTimes(hours);
+        const next = shifts.find((minutes) => new Date(days[0] + 'T00:00:00').setHours(0, minutes, 0, 0) > now);
+
+        await book(luca, 0, next, 4, tables[3]);
+        await book(sara, 0, next, 6, tables[7]);
+        await book(customer, 1, shifts[5], 4, tables[3]);
+        await book(davide, 1, shifts[5], 8, tables[0]);
+        await book(luca, 2, shifts[4], 5, tables[4]);
+
+        await transaction.commit();
+        Log.log('Dati di esempio inseriti', 'DB');
+    } catch (exception) {
+        await transaction.rollback();
+
+        for(const picture of pictures)
+            fs.rmSync(picture, { force: true });
+
+        throw exception;
+    }
+}
