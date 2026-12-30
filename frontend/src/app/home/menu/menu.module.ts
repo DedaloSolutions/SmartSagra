@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 
 import { IonicModule } from '@ionic/angular';
 import { DedaloModule } from 'src/custom/dedalo.module';
@@ -14,6 +15,7 @@ import { PlateFormComponent } from './components/plate-form/plate-form.component
   imports: [
     CommonModule,
     FormsModule,
+    DragDropModule,
     IonicModule,
     MenuPageRoutingModule,
     DedaloModule

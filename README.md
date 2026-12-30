@@ -28,7 +28,7 @@ La password è `SagraDemo1!` per tutti.
 - **Più ruoli insieme:** usa browser o finestre in incognito diverse, per vedere gli aggiornamenti in tempo reale.
 - **Email:** arrivano nella casella di prova su http://localhost:8025, non vengono mai spedite davvero.
 - **Pagamenti online:** sono simulati, e si può scegliere se farli riuscire o fallire.
-- **Menu:** è quello della Sagra delle Tagliatelle di Cremolino (AL) del 2024. L'amministratore può cambiare piatti, prezzi, foto, allergeni e ordine dalla pagina "Menù".
+- **Menu:** è quello della Sagra delle Tagliatelle di Cremolino (AL) del 2024. L'amministratore può cambiare piatti, prezzi, foto e allergeni dalla pagina "Menù", e riordinarli trascinandoli.
 - **Ripartire da capo:** `docker compose up -d --force-recreate`. I dati restano in memoria, quindi la sagra torna allo stato iniziale con date aggiornate a oggi.
 - **Dal telefono:** avvia con l'indirizzo del computer nella rete locale, ad esempio `APP_HOST=192.168.1.20 docker compose up --build`, e apri `http://192.168.1.20:8100`. Le credenziali sono pubbliche: fallo solo in una rete fidata.
 

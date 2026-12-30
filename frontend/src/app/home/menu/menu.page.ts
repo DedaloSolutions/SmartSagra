@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { CdkDragDrop, CdkDragStart, moveItemInArray } from '@angular/cdk/drag-drop';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Category, Plate } from 'src/models';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
@@ -12,6 +13,9 @@ import { PlateFormComponent } from './components/plate-form/plate-form.component
     standalone: false
 })
 export class MenuPage {
+  // Sugli schermi a tocco lo scorrimento della pagina non deve spostare i piatti
+  readonly dragDelay = { touch: 250, mouse: 0 };
+
   private moving: boolean = false;
 
   constructor(private alert: AlertController,
@@ -37,6 +41,110 @@ export class MenuPage {
     });
 
     await modal.present();
+  }
+
+  getListId({ id }: Category): string {
+    return 'plates-' + id;
+  }
+
+  get listIds(): string[] {
+    return this.data.categories.map((category) => this.getListId(category));
+  }
+
+  /**
+   * Sposta un piatto trascinato, anche in un'altra categoria
+   */
+  dropPlate({ previousContainer, container, previousIndex, currentIndex, item }: CdkDragDrop<number, number, Plate>) {
+    const plate = item.data;
+    const from = previousContainer.data;
+    const to = container.data;
+
+    if(from === to && previousIndex === currentIndex)
+      return;
+
+    const getIds = (category: number) => this.data.plates.filter(({ categoryId }) => categoryId === category).map(({ id }) => id);
+    const previousIds = getIds(from);
+    const ids = getIds(to).filter((id) => id !== plate.id);
+    ids.splice(currentIndex, 0, plate.id);
+
+    return this.move(async () => {
+      // Lo mostro subito al suo posto, senza aspettare il server
+      if(from !== to)
+        this.data.onPlateEdit({ ...plate, categoryId: to });
+
+      this.data.onPlateOrder(ids);
+
+      try {
+        if(from !== to)
+          await this.user.api('PATCH', 'plate/' + plate.id, { body: { categoryId: to } });
+      } catch (exception) {
+        if(from !== to)
+          this.data.onPlateEdit(plate);
+
+        this.data.onPlateOrder(previousIds);
+        throw exception;
+      }
+
+      try {
+        await this.user.api('PATCH', 'plate/order', { body: { categoryId: to, ids } });
+      } catch (exception) {
+        // Se ha cambiato categoria, sul server è rimasto in fondo
+        this.data.onPlateOrder((from === to) ? previousIds : [ ...ids.filter((id) => id !== plate.id), plate.id ]);
+        throw exception;
+      }
+    });
+  }
+
+  dropCategory({ previousIndex, currentIndex }: CdkDragDrop<unknown>) {
+    if(previousIndex === currentIndex)
+      return;
+
+    const previousIds = this.data.categories.map(({ id }) => id);
+    const ids = [ ...previousIds ];
+    moveItemInArray(ids, previousIndex, currentIndex);
+
+    return this.move(async () => {
+      this.data.onCategoryOrder(ids);
+
+      try {
+        await this.user.api('PATCH', 'category/order', { body: { ids } });
+      } catch (exception) {
+        this.data.onCategoryOrder(previousIds);
+        throw exception;
+      }
+    });
+  }
+
+  /**
+   * Mentre si trascina una categoria mostra solo i titoli, altrimenti con molti piatti il percorso sarebbe lungo.
+   * Il titolo trascinato resta sotto il dito, perché la posizione degli altri viene letta subito dopo
+   */
+  collapse({ source }: CdkDragStart, scroll: HTMLElement, list: HTMLElement) {
+    const placeholder = source.getPlaceholderElement();
+    const { top } = placeholder.getBoundingClientRect();
+
+    list.classList.add('collapsed');
+    scroll.scrollTop = 0;
+
+    const offset = top - placeholder.getBoundingClientRect().top;
+
+    if(offset > 0)
+      list.style.paddingTop = offset + 'px';
+    else
+      scroll.scrollTop = -offset;
+  }
+
+  expand(scroll: HTMLElement, list: HTMLElement, categoryId: number) {
+    // Aspetto che la categoria sia nella nuova posizione
+    setTimeout(() => {
+      list.classList.remove('collapsed');
+      list.style.paddingTop = '';
+
+      const section = list.querySelector<HTMLElement>(`section[data-category="${categoryId}"]`);
+
+      if(section != undefined)
+        scroll.scrollTop += section.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+    });
   }
 
   /**
