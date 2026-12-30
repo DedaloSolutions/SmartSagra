@@ -198,7 +198,7 @@ export class TablesPage implements AfterViewInit, OnDestroy {
       // Eseguo la richiesta per creare il gruppo
       const group: Group = await this.user.api('POST', 'group', {
         body: {
-          name: 'Nuovo gruppo',
+          name: this.language.get('New group'),
           color,
           ordersId: this.currentOrders.map(({ id }) => id),
           tableId: table.id,
