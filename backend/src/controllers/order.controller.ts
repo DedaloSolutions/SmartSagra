@@ -3,10 +3,11 @@ import RestException from '../common/RestException';
 
 import { Session, Order, Plate, PlateAmount, Settings, User } from '../models';
 import { getTransaction, Transaction } from '../common/Transaction';
-import { emit, notifyOrderEdit, refreshPayments } from '../socket-io';
+import { emit, notifyOrderEdit, refreshPayments, refreshRefunds } from '../socket-io';
 import { canChangeStatus, changeStatus, mergeInfo, PLATE_STATUSES, PlateInfo, PlateStatus } from '../common/plateStatus';
 import { checkSoldOut, isValidNotes, RequestedPlate, validatePlates } from '../common/orderPlates';
-import { getTotal, lockOrder, payOrder } from '../common/payments';
+import { getCredit, getTotal, lockOrder, payOrder, refundOnline, toCents } from '../common/payments';
+import { PLACE_ID } from '../common/place';
 import { getAppUrl } from '../common/appUrl';
 import { Mail } from '../channels';
 import { formatPrice } from '../common/language';
@@ -267,6 +268,9 @@ export default class OrderController {
 
             notifyOrderEdit(order, order.group?.table?.users, deviceUuid);
             sendSummary(order, user);
+
+            // I piatti aggiunti riducono l'eventuale rimborso da ritirare
+            refreshRefunds();
 
             // Restituisco l'ordine
             res.json(order);
@@ -581,12 +585,127 @@ export default class OrderController {
             // Sollevo l'evento per l'ordine aggiornato
             notifyOrderEdit(order, waiters, res.locals.session!.deviceUuid);
 
-            // Avviso i camerieri del tavolo che possono ritirare i piatti
-            if(status === 'ready')
-                emit({ ids: { include: waiters.map(({ id }) => id) } }, 'plate:ready', { table: order.group?.table?.name, group: order.group?.name, plates: names });
+            // Avviso i camerieri del tavolo che possono ritirare i piatti, oppure che devono sostituirli
+            if(status === 'ready' || status === 'unavailable')
+                emit({ ids: { include: waiters.map(({ id }) => id) } }, 'plate:' + status, { tableId: order.group?.table?.id, table: order.group?.table?.name, group: order.group?.name, plates: names });
 
             // Restituisco l'ordine
             res.json(order);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static replacePlate = async (req: Request & { params: { id: string }, body: { plateId: number, index: number, replacementId: number | null, notes?: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id
+            const id = Number.parseInt(req.params.id);
+
+            // Controllo sia un id valido
+            if(Number.isNaN(id) || id < 1)
+                throw new RestException('Invalid id', undefined, 400);
+
+            // Estrapolo e valido il body: senza un sostituto, la porzione viene tolta
+            const { plateId, index, replacementId, notes = '' } = req.body as { plateId: number, index: number, replacementId: number | null, notes?: string };
+
+            if(!Number.isInteger(plateId) || !Number.isInteger(index) || (replacementId !== null && (!Number.isInteger(replacementId) || replacementId === PLACE_ID)))
+                throw new RestException('Invalid plates', undefined, 400);
+
+            if(!isValidNotes(notes))
+                throw new RestException('Invalid notes', undefined, 400);
+
+            // Un cameriere può modificare solo gli ordini dei propri tavoli
+            const { user, deviceUuid } = res.locals.session!;
+            const order = await Order.findOne({ relations: { group: { table: { users: true } } }, where: { id } });
+
+            if(order == undefined || (user.roleName === 'Waiter' && !order.group?.table?.users.some(({ id }) => id === user.id)))
+                throw new RestException('Order not found', undefined, 404);
+
+            const replacement = (replacementId === null) ? null : await Plate.findOneBy({ id: replacementId });
+
+            if(replacementId !== null && replacement == undefined)
+                throw new RestException('Plate not found', undefined, 404);
+
+            if(replacement != undefined)
+                checkSoldOut([ replacement ]);
+
+            const transaction = await getTransaction();
+            let refunded: number = 0;
+
+            try {
+                await lockOrder(transaction, order);
+
+                const plate = order.plates.find((plate) => plate.plateId === plateId);
+                const info = plate?.info[index];
+
+                if(plate == undefined || info == undefined)
+                    throw new RestException('Invalid plates', undefined, 400);
+
+                // Una porzione non ancora inviata si può sostituire solo se il piatto è esaurito
+                const isSoldOut = (info.status === 'new' && plateId !== PLACE_ID && await transaction.manager.existsBy(Plate, { id: plateId, soldOut: true }));
+
+                if(info.status !== 'unavailable' && !isSoldOut)
+                    throw new RestException('The plate cannot be replaced', undefined, 409);
+
+                // Il cliente ha già pagato: se il sostituto costa di più, la differenza la offre la sagra
+                const isPaid = getTotal(order.plates) <= order.paid;
+                const price = toCents(plate.price) - toCents(info.offered ?? 0);
+
+                // Tolgo la porzione
+                plate.info = plate.info.filter((_, i) => i !== index);
+                plate.amount--;
+
+                if(replacement != undefined) {
+                    let target = order.plates.find((plate) => plate.plateId === replacement.id);
+
+                    // Ogni piatto di un ordine ha un solo prezzo: se c'era già, resta quello
+                    if(target == undefined)
+                        order.plates.push(target = PlateAmount.create({ orderId: id, plateId: replacement.id, name: replacement.name, price: replacement.price, amount: 0, info: [] }));
+
+                    const offered = isPaid ? Math.max(0, toCents(target.price) - price) / 100 : 0;
+
+                    // Il sostituto va subito in cucina, se la porzione finita c'era già arrivata
+                    target.info = [ ...target.info, {
+                        ...((info.status === 'new') ? { status: 'new' as const, notes } : changeStatus({ status: 'new', notes }, 'sent')),
+                        ...((offered > 0) ? { offered } : {})
+                    } ];
+                    target.amount++;
+
+                    await transaction.manager.save(target);
+                }
+
+                if(plate.amount > 0)
+                    await transaction.manager.save(plate);
+                else {
+                    order.plates = order.plates.filter((current) => current !== plate);
+                    await transaction.manager.delete(PlateAmount, { orderId: id, plateId });
+                }
+
+                // La colonna è esclusa dai salvataggi dell'ordine, che potrebbero contenere un valore non aggiornato
+                order.changes = [ ...(order.changes ?? []), { name: plate.name, replacement: replacement?.name ?? null } ];
+                await transaction.manager.query('UPDATE `order` SET `changes` = ? WHERE `id` = ?', [ JSON.stringify(order.changes), id ]);
+
+                refunded = await refundOnline(transaction, order);
+
+                // Confermo le modifiche al database
+                await transaction.commit();
+            } catch (exception) {
+                // Annullo le modifiche al database
+                await transaction.rollback();
+
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
+
+            notifyOrderEdit(order, order.group?.table?.users, deviceUuid);
+            refreshRefunds();
+
+            if(refunded > 0)
+                refreshPayments(null);
+
+            // Restituisco l'ordine, con quanto è stato rimborsato online e quanto va ritirato in cassa
+            res.json({ order, refunded, credit: getCredit(order) });
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);

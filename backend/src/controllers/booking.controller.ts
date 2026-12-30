@@ -154,9 +154,16 @@ export default class BookingController {
     static getList = async (req: Request & { query: { day?: string } }, res: Response, next: NextFunction) => {
         try {
             const { day } = req.query;
+            const { bookingsEnabled } = await Settings.load();
 
             if(day !== undefined && typeof day !== 'string')
                 throw new RestException('Invalid value', undefined, 400);
+
+            // La mappa dei tavoli richiede sempre l'elenco: se la sagra non accetta prenotazioni è vuoto
+            if(!bookingsEnabled) {
+                res.json([]);
+                return;
+            }
 
             // Senza un giorno, restituisco quelle in corso e delle prossime ore, da mostrare sulla mappa
             const bookings = await Booking.find({
@@ -170,6 +177,16 @@ export default class BookingController {
             });
 
             res.json(bookings);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static countUpcoming = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            // Prenotazioni che non sarebbero più visibili disattivandole
+            res.json({ count: await Booking.countBy({ cancelledAt: IsNull(), arrivedAt: IsNull(), endAt: MoreThan(new Date()) }) });
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);

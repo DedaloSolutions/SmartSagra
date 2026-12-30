@@ -1,11 +1,15 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnDestroy, OnInit } from '@angular/core';
+import { ToastController } from '@ionic/angular';
+import { Subscription } from 'rxjs';
+import { Plate } from 'src/models';
 import { DataService, LanguageService, UserService } from 'src/providers';
 
 interface NavigationItem {
   label: string,
   short?: string, // Nome per le barre strette di telefono e tablet
   icon: string,
-  url: string
+  url: string,
+  alert?: boolean // Segnala un tavolo che aspetta il cameriere
 }
 
 // Voci del menu di ogni ruolo, dalla più usata. I camerieri hanno invece i propri tavoli
@@ -45,20 +49,53 @@ const ITEMS: { [role: string]: NavigationItem[] } = {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class HomePage {
+export class HomePage implements OnInit, OnDestroy {
+  private subscription?: Subscription;
 
-  constructor(public language: LanguageService,
+  constructor(private toast: ToastController,
+              public language: LanguageService,
               public user: UserService,
               public data: DataService) { }
+
+  ngOnInit(): void {
+    this.subscription = this.data.soldOut.subscribe((plate) => this.onSoldOut(plate));
+  }
+
+  ngOnDestroy(): void {
+    this.subscription?.unsubscribe();
+  }
+
+  /**
+   * Avvisa subito la cassa di ogni piatto esaurito, e il cliente solo di quelli che ha nel carrello
+   */
+  private async onSoldOut({ id, name }: Plate) {
+    const role = this.user.data?.user.role;
+    const inCart = (role === 'User' && this.data.currentOrder.plates.some((plate) => plate.id === id));
+
+    if(role !== 'Cashier' && !inCart)
+      return;
+
+    const toast = await this.toast.create({
+      header: `${this.language.get('Sold out')}: ${name}`,
+      message: inCart ? this.language.get('To continue you have to remove what is sold out from the order.') : undefined,
+      position: 'top',
+      color: 'warning',
+      duration: 6000,
+      buttons: [ { icon: 'close', role: 'cancel' } ]
+    });
+
+    await toast.present();
+  }
 
 
   get items(): NavigationItem[] {
     const role = this.user.data?.user.role;
 
     if(role === 'Waiter')
-      return this.data.tables.map(({ id, name }) => ({ label: name, icon: 'grid-outline', url: '/home/table/' + id }));
+      return this.data.tables.map((table) => ({ label: table.name, icon: 'grid-outline', url: '/home/table/' + table.id, alert: this.data.needsWaiter(table) }));
 
-    return (role == undefined) ? [] : ITEMS[role];
+    // Se la sagra non accetta prenotazioni, le loro pagine non servono
+    return (role == undefined) ? [] : ITEMS[role].filter(({ url }) => this.data.settings.bookingsEnabled || !url.endsWith('bookings'));
   }
 
 }

@@ -12,6 +12,7 @@ const RULES: { [route: string]: Role[] } = {
     'GET /booking/shifts': [ 'User', ...STAFF ],
     'GET /booking/mine': [ 'User' ],
     'GET /booking/list': STAFF,
+    'GET /booking/upcoming': [ 'Administrator' ],
     'POST /booking/': [ 'User', ...STAFF ],
     'PATCH /booking/:id': STAFF,
     'POST /booking/:id/cancel': [ 'User', ...STAFF ],
@@ -41,6 +42,10 @@ const RULES: { [route: string]: Role[] } = {
     'PATCH /order/:id/notes': [ 'Waiter', 'Administrator' ],
     'PATCH /order/:id/status': [ 'Waiter', 'Cook', 'Administrator' ],
 
+    'POST /order/:id/replace': [ 'Waiter', 'Administrator' ],
+    'POST /order/:id/refund': [ 'Cashier', 'Administrator' ],
+
+    'GET /payment/refunds': [ 'Cashier', 'Administrator' ],
     'GET /payment/list/:page': [ 'Cashier', 'Administrator' ],
     'GET /payment/today': [ 'Cashier', 'Administrator' ],
     'POST /payment/:id/cancel': [ 'Cashier', 'Administrator' ],
@@ -51,7 +56,7 @@ const RULES: { [route: string]: Role[] } = {
     'GET /plate/:id/picture': ROLES,
     'POST /plate/': [ 'Administrator' ],
     'PATCH /plate/:id': [ 'Administrator' ],
-    'PATCH /plate/:id/sold-out': [ 'Cashier', 'Cook', 'Administrator' ],
+    'PATCH /plate/:id/sold-out': [ 'Cook', 'Administrator' ],
     'DELETE /plate/:id': [ 'Administrator' ],
 
     'GET /report/': [ 'Administrator' ],

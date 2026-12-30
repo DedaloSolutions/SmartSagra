@@ -17,10 +17,10 @@ Quando i servizi sono pronti apri **http://localhost:8100** e scegli un ruolo ne
 | Ruolo | Email | Cosa può fare |
 |---|---|---|
 | Cliente | `cliente@example.com` | Ordinare, pagare, seguire l'ordine, prenotare un tavolo |
-| Cassiere | `cassa@example.com` | Registrare ordini e incassi, calcolare il resto, stampare la ricevuta |
+| Cassiere | `cassa@example.com` | Registrare ordini e incassi, calcolare il resto, consegnare i rimborsi, stampare la ricevuta |
 | Accoglienza | `accoglienza@example.com` | Assegnare i tavoli sulla mappa, gestire le prenotazioni |
-| Cameriere | `cameriere@example.com` | Inviare i piatti in cucina e consegnarli |
-| Cuoco | `cucina@example.com` | Vedere le comande e segnare i piatti pronti o esauriti |
+| Cameriere | `cameriere@example.com` | Inviare i piatti in cucina, consegnarli e sostituire quelli finiti |
+| Cuoco | `cucina@example.com` | Vedere le comande e segnare i piatti pronti, finiti o esauriti |
 | Amministratore | `admin@example.com` | Tutto, più menu, utenti, impostazioni e riepilogo degli incassi |
 
 La password è `SagraDemo1!` per tutti.
@@ -63,7 +63,8 @@ Alcune scelte:
 
 - **Importi:** i calcoli sono in centesimi, e ogni ordine conserva nome e prezzo dei piatti al momento dell'acquisto.
 - **Richieste contemporanee:** pagamenti, stati dei piatti e prenotazioni usano blocchi nel database. Due casse non possono incassare lo stesso ordine e i posti prenotati non superano quelli disponibili.
-- **Prenotazioni:** il tavolo viene scelto in automatico lasciando meno posti vuoti possibile, e si libera se il cliente non arriva in tempo.
+- **Piatti finiti dopo l'ordine:** il cameriere li sostituisce o li toglie. Se l'ordine è già pagato, un sostituto più caro lo offre la sagra; la differenza a favore del cliente torna subito a chi ha pagato online (simulata), mentre in contanti si ritira in cassa a fine cena, così i camerieri non maneggiano soldi.
+- **Prenotazioni:** il tavolo viene scelto in automatico lasciando meno posti vuoti possibile, e si libera se il cliente non arriva in tempo. Una sagra che non le accetta può disattivarle dalle impostazioni.
 
 ## Sviluppo
 
@@ -86,7 +87,7 @@ npm start
 
 | Cartella | Comando | Cosa prova |
 |---|---|---|
-| `backend` | `npm test` | Permessi, ordini, pagamenti, prenotazioni e richieste contemporanee |
+| `backend` | `npm test` | Permessi, ordini, pagamenti, rimborsi, prenotazioni e richieste contemporanee |
 | `frontend` | `npm test` | Importi, stati e aggiornamenti in tempo reale |
 | `e2e` | `npm ci && npm run build && npm test` | Percorso completo, ogni formato di schermo e accessibilità WCAG AA |
 

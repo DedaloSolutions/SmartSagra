@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
 
-import { IsNull, MoreThanOrEqual } from 'typeorm';
+import { In, IsNull, MoreThanOrEqual } from 'typeorm';
 import { Order, Payment, Session } from '../models';
 import { getTransaction } from '../common/Transaction';
-import { lockOrder, payOrder, updatePaid } from '../common/payments';
-import { notifyOrderEdit, refreshPayments } from '../socket-io';
+import { getCredit, lockOrder, payOrder, refundCash, updatePaid } from '../common/payments';
+import { notifyOrderEdit, refreshPayments, refreshRefunds } from '../socket-io';
 
 export default class PaymentController {
 
@@ -53,7 +53,7 @@ export default class PaymentController {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
 
-            // Contanti incassati oggi dall'utente, da confrontare con quelli in cassa
+            // Contanti incassati oggi dall'utente, meno quelli rimborsati, da confrontare con quelli in cassa
             const cash = await Payment.sum('amount', {
                 cashierId: res.locals.session!.userId,
                 method: 'cash',
@@ -147,6 +147,93 @@ export default class PaymentController {
         }
     }
 
+    static getRefunds = async (req: Request & { query: { q?: string } }, res: Response, next: NextFunction) => {
+        try {
+            const q = (typeof req.query.q === 'string') ? req.query.q.trim().toLowerCase() : '';
+
+            // Cerco gli ordini pagati più del loro totale. La parte offerta è salvata nelle porzioni, quindi il credito esatto si calcola dopo
+            const rows = await Order.createQueryBuilder('order')
+                                    .leftJoin('order.plates', 'item')
+                                    .select('order.id', 'id')
+                                    .addSelect('order.paid', 'paid')
+                                    .where('order.paid > 0')
+                                    .groupBy('order.id')
+                                    .having(`order.paid > COALESCE(SUM(item.amount * item.price), 0) OR MAX(item.info LIKE '%"offered"%') = 1`)
+                                    .getRawMany<{ id: number }>();
+
+            // Comprendo i tavoli già liberati, perché il cliente passa in cassa a fine cena
+            const orders = (rows.length === 0) ? [] : await Order.find({
+                withDeleted: true,
+                relations: { plates: true, user: true, group: { table: true } },
+                where: { id: In(rows.map(({ id }) => id)) },
+                order: { id: 'ASC' }
+            });
+
+            const refunds = orders
+                .map((order) => ({
+                    orderId: order.id,
+                    amount: getCredit(order),
+                    changes: order.changes ?? [],
+                    // Gli ordini fatti in cassa sono a nome del cassiere
+                    customer: (order.user?.roleName === 'User') ? `${order.user.name} ${order.user.surname}` : undefined,
+                    group: order.group?.name,
+                    table: order.group?.table?.name
+                }))
+                .filter(({ amount }) => amount > 0)
+                // Un numero è quello dell'ordine, ma può anche far parte del nome del tavolo
+                .filter(({ orderId, customer, group, table }) => q.length === 0 || orderId.toString() === q || [ customer, group, table ].some((name) => name?.toLowerCase().includes(q)));
+
+            res.json(refunds);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static refund = async (req: Request & { params: { id: string }, body: { amount: number } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            // Estrapolo l'id
+            const id = Number.parseInt(req.params.id);
+
+            // Controllo sia un id valido
+            if(Number.isNaN(id) || id < 1)
+                throw new RestException('Invalid id', undefined, 400);
+
+            const { user, deviceUuid } = res.locals.session!;
+            const order = await Order.findOne({ relations: { group: { table: { users: true } } }, where: { id } });
+
+            if(order == undefined)
+                throw new RestException('Order not found', undefined, 404);
+
+            const transaction = await getTransaction();
+
+            try {
+                // Con l'ordine bloccato, due casse non possono consegnare lo stesso rimborso
+                await lockOrder(transaction, order);
+                await refundCash(transaction, order, req.body.amount, user);
+
+                // Confermo le modifiche al database
+                await transaction.commit();
+            } catch (exception) {
+                // Annullo le modifiche al database
+                await transaction.rollback();
+
+                // Rimbalzo l'eccezione
+                throw exception;
+            }
+
+            notifyOrderEdit(order, order.group?.table?.users, deviceUuid);
+            refreshPayments(user.id);
+            refreshRefunds();
+
+            // Restituisco l'ordine
+            res.json(order);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
     static cancel = async (req: Request & { params: { id: string } }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             // Estrapolo l'id
@@ -176,9 +263,17 @@ export default class PaymentController {
                 if(payment.cancelledAt != null)
                     throw new RestException('The payment has already been cancelled', undefined, 409);
 
+                // Un rimborso online è già tornato al cliente
+                if(payment.amount < 0 && payment.method === 'online')
+                    throw new RestException('This refund cannot be cancelled', undefined, 409);
+
                 payment.cancelledAt = new Date();
                 await transaction.manager.save(payment);
                 await updatePaid(transaction, order);
+
+                // Restituendo tutto il pagamento, il cliente riceverebbe due volte la parte già rimborsata
+                if(order.paid < 0)
+                    throw new RestException('Part of this payment has already been refunded', undefined, 409);
 
                 // Confermo le modifiche al database
                 await transaction.commit();
@@ -192,6 +287,7 @@ export default class PaymentController {
 
             notifyOrderEdit(order, order.group?.table?.users, deviceUuid);
             refreshPayments(existing.cashierId);
+            refreshRefunds();
 
             // Restituisco 204 No Content
             res.status(204).end();

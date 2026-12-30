@@ -1,4 +1,5 @@
-export type PlateStatus = 'new' | 'sent' | 'ready' | 'delivered';
+// 'unavailable' indica una porzione finita in cucina, che il cameriere deve sostituire o togliere
+export type PlateStatus = 'new' | 'sent' | 'ready' | 'delivered' | 'unavailable';
 
 export interface PlateInfo {
     status: PlateStatus,
@@ -6,10 +7,13 @@ export interface PlateInfo {
 
     // Istanti in cui il piatto è stato inviato alla cucina e segnato come pronto
     sentAt?: string,
-    readyAt?: string
+    readyAt?: string,
+
+    // Parte del prezzo offerta dalla sagra, quando la porzione ne sostituisce una finita che costava meno
+    offered?: number
 }
 
-export const PLATE_STATUSES: PlateStatus[] = ['new', 'sent', 'ready', 'delivered'];
+export const PLATE_STATUSES: PlateStatus[] = ['new', 'sent', 'ready', 'delivered', 'unavailable'];
 
 type Transitions = Partial<Record<PlateStatus, PlateStatus[]>>;
 
@@ -17,7 +21,7 @@ type Transitions = Partial<Record<PlateStatus, PlateStatus[]>>;
 const WAITER: Transitions = { new: ['sent', 'delivered'], ready: ['delivered'] };
 
 // Il cuoco può annullare un piatto segnato come pronto per errore
-const COOK: Transitions = { sent: ['ready'], ready: ['sent'] };
+const COOK: Transitions = { sent: ['ready', 'unavailable'], ready: ['sent'] };
 
 /**
  * Controlla se un ruolo può cambiare lo stato di un piatto

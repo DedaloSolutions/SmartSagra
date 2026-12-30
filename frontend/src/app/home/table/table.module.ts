@@ -10,6 +10,7 @@ import { TablePageRoutingModule } from './table-routing.module';
 
 import { TablePage } from './table.page';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
+import { ReplacePlateComponent } from './components/replace-plate/replace-plate.component';
 import { CheckboxComponent } from './components/checkbox/checkbox.component';
 
 @NgModule({
@@ -23,6 +24,7 @@ import { CheckboxComponent } from './components/checkbox/checkbox.component';
   declarations: [
     TablePage,
     ColorPickerComponent,
+    ReplacePlateComponent,
     CheckboxComponent
   ]
 })

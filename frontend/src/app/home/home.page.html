@@ -17,8 +17,8 @@
         @for (item of items; track item.url) {
           <ion-menu-toggle [autoHide]="false">
             <a class="option" [routerLink]="item.url" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.url === '/home' }">
-              <ion-icon aria-hidden="true" [name]="item.icon"></ion-icon>
-              <span>{{ language.get(item.label) }}</span>
+              <ion-icon aria-hidden="true" [name]="item.alert ? 'alert-circle' : item.icon" [class.alert]="item.alert"></ion-icon>
+              <span>{{ language.get(item.label) }}{{ item.alert ? ' · ' + language.get('To be replaced') : '' }}</span>
             </a>
           </ion-menu-toggle>
         }
@@ -54,8 +54,8 @@
     @if (!data.fullscreen) {
       <nav class="bar" [attr.aria-label]="language.get('Navigation')">
         @for (item of items; track item.url) {
-          <a [routerLink]="item.url" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.url === '/home' }">
-            <ion-icon aria-hidden="true" [name]="item.icon"></ion-icon>
+          <a [routerLink]="item.url" [attr.aria-label]="item.alert ? item.label + ', ' + language.get('To be replaced') : null" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.url === '/home' }">
+            <ion-icon aria-hidden="true" [name]="item.alert ? 'alert-circle' : item.icon" [class.alert]="item.alert"></ion-icon>
             <span>{{ language.get(item.short ?? item.label) }}</span>
           </a>
         }

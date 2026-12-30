@@ -42,10 +42,12 @@
 
                     <div class="commands">
                       <!-- Disponibilità -->
-                      @if (plate.id !== data.placeId) {
+                      @if (user.data?.user?.role === 'Administrator' && plate.id !== data.placeId) {
                         <button type="button" class="availability" [attr.aria-pressed]="plate.soldOut" (click)="toggleSoldOut(plate)">
                           <span class="dot"></span><span class="label">{{ language.get(plate.soldOut ? 'Sold out' : 'Available') }}</span>
                         </button>
+                      } @else if (plate.soldOut) {
+                        <span class="availability"><span class="dot"></span><span class="label">{{ language.get('Sold out') }}</span></span>
                       }
                       <!-- Quantità -->
                       @if (getAmount(plate.id) > 0) {
@@ -140,8 +142,11 @@
               <div class="info">
                 <span class="name">{{ plate.name }}</span>
                 <span class="price">{{ (plate.price * item.amount) | getPrice }}</span>
+                @if (plate.soldOut) {
+                  <span class="sold-out">{{ language.get('Sold out') }}</span>
+                }
               </div>
-              <dedalo-quantity [value]="item.amount" [name]="plate.name" (increment)="increment(item.id)" (decrement)="decrement(item.id)"></dedalo-quantity>
+              <dedalo-quantity [disabled]="plate.soldOut" [value]="item.amount" [name]="plate.name" (increment)="increment(item.id)" (decrement)="decrement(item.id)"></dedalo-quantity>
             </div>
           }
         } @empty {

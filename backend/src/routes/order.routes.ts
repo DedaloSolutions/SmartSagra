@@ -15,6 +15,8 @@ router.patch('/:id', verifyToken('accessToken'), verifyRole('Waiter', 'Administr
 router.post('/:id/plates', verifyToken('accessToken'), verifyRole('User'), OrderController.addPlates);
 router.patch('/:id/notes', verifyToken('accessToken'), verifyRole('Waiter', 'Administrator'), OrderController.updateNotes);
 router.patch('/:id/status', verifyToken('accessToken'), verifyRole('Waiter', 'Cook', 'Administrator'), OrderController.updateStatus);
+router.post('/:id/replace', verifyToken('accessToken'), verifyRole('Waiter', 'Administrator'), OrderController.replacePlate);
+router.post('/:id/refund', verifyToken('accessToken'), verifyRole('Cashier', 'Administrator'), PaymentController.refund);
 // router.delete('/:id', verifyToken('accessToken'), OrderController.delete);
 
 export default router;

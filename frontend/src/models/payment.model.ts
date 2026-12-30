@@ -2,7 +2,7 @@ export default interface Payment {
     id: number,
     orderId: number,
     method: 'cash' | 'online',
-    amount: number,
+    amount: number, // Negativo nei rimborsi
     createdAt: string,
 
     // Contanti consegnati dal cliente

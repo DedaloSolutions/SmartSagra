@@ -2,6 +2,9 @@ export default interface Settings {
     // Impedisce di inviare alla cucina gli ordini non ancora pagati
     paymentRequired: boolean,
 
+    // Da spento, le prenotazioni non sono visibili
+    bookingsEnabled: boolean,
+
     // Giorni della sagra, nel formato AAAA-MM-GG
     days: string[],
 

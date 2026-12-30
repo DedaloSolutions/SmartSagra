@@ -80,6 +80,31 @@ describe('DataService', () => {
     });
   });
 
+  describe('piatti finiti dopo l\'ordine', () => {
+    const offered = { ...getItem(2, [ 'sent' ]), info: [ { status: 'sent', notes: '', offered: 0.1 } ] } as PlateAmount;
+
+    it('la parte offerta dalla sagra non si paga', () => {
+      expect(data.getOffered([ offered, offered ])).toBe(0.2);
+      expect(data.getTotal([ offered, getItem(3, [ 'new', 'new' ]) ])).toBe(9.1);
+      expect(data.getDue({ plates: [ offered ], paid: 8.9 })).toBe(0);
+    });
+
+    it('calcola quanto va ritirato in cassa', () => {
+      expect(data.getCredit({ plates: [ offered ], paid: 11.1 })).toBe(2.2);
+      expect(data.getCredit({ plates: [], paid: 9 })).toBe(9);
+
+      // Quanto manca a un ordine non riduce il rimborso di un altro
+      expect(data.getCredit({ plates: [ offered ], paid: 11.1 }, { plates: [ offered ] })).toBe(2.2);
+    });
+
+    it('segnala i tavoli in cui un piatto va sostituito', () => {
+      const getGroup = (status: string) => ({ orders: [ { plates: [ getItem(2, [ 'sent', status ]) ] } ] }) as unknown as Group;
+
+      expect(data.needsWaiter(getTable(1, [ getGroup('ready') ]))).toBe(false);
+      expect(data.needsWaiter(getTable(1, [ getGroup('ready'), getGroup('unavailable') ]))).toBe(true);
+    });
+  });
+
   it('conta le porzioni per stato, senza i coperti', () => {
     expect(data.getStatuses([ getItem(1, [ 'delivered' ]), getItem(2, [ 'ready', 'new', 'ready' ]), getItem(3, [ 'sent' ]) ])).toEqual([
       { status: 'new', amount: 1 }, { status: 'sent', amount: 1 }, { status: 'ready', amount: 2 }
@@ -176,6 +201,17 @@ describe('DataService', () => {
 
       await server.emit('connect');
       expect(data.plates.map(({ price }) => price)).toEqual([ 10 ]);
+    });
+
+    it('avvisa solo quando un piatto diventa esaurito', async () => {
+      const names: string[] = [];
+      data.soldOut.subscribe(({ name }) => names.push(name));
+
+      await server.emit('plate:edit', { ...getPlate(2, 'Lasagne', 9), soldOut: true });
+      await server.emit('plate:edit', { ...getPlate(2, 'Lasagne verdi', 9), soldOut: true });
+      await server.emit('plate:edit', getPlate(2, 'Lasagne verdi', 9));
+
+      expect(names).toEqual([ 'Lasagne' ]);
     });
 
     it('all\'uscita non lascia dati né ascoltatori all\'utente successivo', async () => {

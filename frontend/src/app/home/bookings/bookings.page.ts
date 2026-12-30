@@ -57,6 +57,14 @@ export class BookingsPage implements OnInit, OnDestroy {
   load = async (): Promise<void> => {
     const loadId = ++this.loadId;
 
+    // La sagra può smettere di accettare prenotazioni mentre la pagina è aperta
+    if(!this.data.settings.bookingsEnabled) {
+      this.bookings = [];
+      this.days = [];
+      this.loaded = true;
+      return;
+    }
+
     try {
       const [ bookings, { maxPeople, shifts } ]: [ Booking[], { maxPeople: number, shifts: Shift[] } ] = await Promise.all([
         this.user.api('GET', 'booking/mine'),

@@ -75,7 +75,7 @@ export async function seedDemo(): Promise<void> {
         /**
          * Inserisce un ordine, con l'eventuale pagamento
          */
-        const addOrder = async (user: User, createdAt: Date, items: DemoItem[], options: { groupId?: number, method?: 'cash' | 'online' } = {}): Promise<Order> => {
+        const addOrder = async (user: User, createdAt: Date, items: DemoItem[], options: { groupId?: number, method?: 'cash' | 'online', replaced?: [ from: string, to: string ] } = {}): Promise<Order> => {
             const amounts: { [key: string]: PlateInfo[] } = {};
             const sentAt = new Date(Math.min(now, createdAt.getTime() + 6 * 60000)).toISOString();
             const readyAt = new Date(Math.min(now, createdAt.getTime() + 18 * 60000)).toISOString();
@@ -84,13 +84,15 @@ export async function seedDemo(): Promise<void> {
                 for(let i = 0; i < (amount ?? 1); i++)
                     (amounts[key] ??= []).push({
                         status, notes: (i === 0) ? (notes ?? '') : '',
-                        ...(status === 'sent' || status === 'ready' ? { sentAt } : {}),
+                        ...([ 'sent', 'ready', 'unavailable' ].includes(status) ? { sentAt } : {}),
                         ...(status === 'ready' ? { readyAt } : {})
                     });
 
             const rows = Object.entries(amounts).map(([ key, info ]) => ({ plateId: plates[key].id, name: plates[key].name, price: plates[key].price, amount: info.length, info }));
-            const total = getTotal(rows as PlateAmount[]);
-            const order = await manager.save(manager.create(Order, { userId: user.id, createdAt, groupId: options.groupId, paid: (options.method == undefined) ? 0 : total }));
+            const [ from, to ] = (options.replaced ?? []).map((key) => plates[key]);
+            // Se un piatto è stato sostituito dopo il pagamento, il cliente aveva pagato quello precedente
+            const total = Math.round((getTotal(rows as PlateAmount[]) + (from?.price ?? 0) - (to?.price ?? 0)) * 100) / 100;
+            const order = await manager.save(manager.create(Order, { userId: user.id, createdAt, groupId: options.groupId, changes: (from == undefined) ? null : [ { name: from.name, replacement: to.name } ], paid: (options.method == undefined) ? 0 : total }));
 
             await manager.insert(PlateAmount, rows.map((row) => ({ ...row, orderId: order.id })));
 
@@ -140,6 +142,15 @@ export async function seedDemo(): Promise<void> {
         const birthday = await seat(tables[6], 'Compleanno di Sara', '#8e44ad', 7);
         await addOrder(sara, minutesAgo(9), [ [ 'cover', 'delivered', 4 ], [ 'polenta', 'sent', 2 ], [ 'salsiccia', 'sent', 2, 'ben cotta' ], [ 'vino', 'new', 3 ] ], { groupId: birthday, method: 'online' });
         await addOrder(davide, minutesAgo(8), [ [ 'cover', 'delivered', 3 ], [ 'lasagne', 'sent', 3 ], [ 'acqua', 'new', 3 ] ], { groupId: birthday });
+
+        // Il galletto è finito: a un tavolo va sostituito, all'altro lo è già e il cliente ritira la differenza in cassa
+        await addOrder(sara, minutesAgo(21), [
+            [ 'cover', 'delivered', 2 ], [ 'galletto', 'unavailable', 1, 'senza rosmarino' ], [ 'polenta', 'sent', 1 ], [ 'vino', 'delivered', 2 ]
+        ], { groupId: await seat(tables[4], 'Coppia Colombo', '#16a085', 2), method: 'cash' });
+
+        await addOrder(davide, minutesAgo(38), [
+            [ 'cover', 'delivered', 3 ], [ 'salsiccia', 'delivered', 1 ], [ 'grigliata', 'delivered', 2 ], [ 'birra', 'delivered', 3 ]
+        ], { groupId: await seat(tables[5], 'Marino', '#d35400', 3), method: 'cash', replaced: [ 'galletto', 'salsiccia' ] });
 
         // Ordini di chi deve ancora sedersi: uno pagato e uno da pagare in cassa
         await addOrder(customer, minutesAgo(3), [ [ 'cover', 'new', 2 ], [ 'tiramisu', 'new', 2 ], [ 'vino', 'new', 1 ] ], { method: 'online' });

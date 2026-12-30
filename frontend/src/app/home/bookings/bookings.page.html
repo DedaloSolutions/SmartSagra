@@ -7,7 +7,7 @@
 
   <div class="columns">
     @if (loaded && days.length === 0) {
-      <dedalo-empty class="card" icon="calendar-outline" [text]="language.get('Bookings are closed at the moment.')"></dedalo-empty>
+      <dedalo-empty class="card" icon="calendar-outline" [text]="language.get(data.settings.bookingsEnabled ? 'Bookings are closed at the moment.' : 'Bookings are not accepted')"></dedalo-empty>
     }
 
     @if (days.length > 0) {

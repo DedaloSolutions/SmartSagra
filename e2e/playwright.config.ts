@@ -20,7 +20,9 @@ export default defineConfig({
 
     projects: [
         { name: 'setup', testMatch: 'setup.ts' },
-        { name: 'app', testMatch: '*.spec.ts', dependencies: [ 'setup' ] }
+        { name: 'app', testMatch: '*.spec.ts', testIgnore: 'bookings-off.spec.ts', dependencies: [ 'setup' ] },
+        // Cambia un'impostazione usata da tutte le altre prove
+        { name: 'impostazioni', testMatch: 'bookings-off.spec.ts', dependencies: [ 'app' ] }
     ],
 
     webServer: [

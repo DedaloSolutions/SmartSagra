@@ -147,7 +147,8 @@ export class ReportPage implements OnInit, OnDestroy {
   }
 
   getHeight(amount: number): number {
-    return (this.ticks.length === 0 || this.ticks[0] === 0) ? 0 : amount / this.ticks[0] * 100;
+    // Con molti rimborsi un intervallo può essere in negativo
+    return (this.ticks.length === 0 || this.ticks[0] === 0) ? 0 : Math.max(0, amount) / this.ticks[0] * 100;
   }
 
   /**

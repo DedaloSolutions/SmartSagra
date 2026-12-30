@@ -1,7 +1,8 @@
 import { Component, ChangeDetectionStrategy, OnInit, OnDestroy } from '@angular/core';
-import { AlertController, PopoverController, ToastController } from '@ionic/angular';
+import { AlertController, ModalController, PopoverController, ToastController } from '@ionic/angular';
 import { Group, Order, PlateAmount, PlateStatus, Table } from 'src/models';
 import { ColorPickerComponent } from './components/color-picker/color-picker.component';
+import { ReplacedItem, ReplacePlateComponent } from './components/replace-plate/replace-plate.component';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DataService, LanguageService, RestException, UserService } from 'src/providers';
@@ -19,6 +20,7 @@ interface Row {
   name: string,
   notes: string,
   canSend: boolean,
+  soldOut: boolean,
   items: TablePlate[]
 }
 
@@ -49,6 +51,7 @@ export class TablePage implements OnInit, OnDestroy {
   constructor(private popover: PopoverController,
               private toast: ToastController,
               private alert: AlertController,
+              private modalCtrl: ModalController,
               private route: ActivatedRoute,
               public language: LanguageService,
               public user: UserService,
@@ -91,6 +94,7 @@ export class TablePage implements OnInit, OnDestroy {
    */
   get sections(): Section[] {
     const sections: Section[] = [
+      { status: 'unavailable', label: 'Ran out, to be replaced', rows: [] },
       { status: 'ready', label: 'Ready to serve', rows: [] },
       { status: 'new', label: 'To send to the kitchen', rows: [] },
       { status: 'sent', label: 'Sent to kitchen', rows: [] },
@@ -105,7 +109,7 @@ export class TablePage implements OnInit, OnDestroy {
         if(plate.id === this.data.placeId)
           continue;
 
-        const { name } = this.data.getOrderedPlate(plate);
+        const { name, soldOut } = this.data.getOrderedPlate(plate);
 
         plate.info.forEach((info, index) => {
           const { rows } = sections.find(({ status }) => status === info.status)!;
@@ -118,7 +122,7 @@ export class TablePage implements OnInit, OnDestroy {
           const row = rows.find((row) => row.key === key);
 
           if(row == undefined)
-            rows.push({ key, name, notes, canSend, items: [ item ] });
+            rows.push({ key, name, notes, canSend, soldOut, items: [ item ] });
           else
             row.items.push(item);
         });
@@ -249,6 +253,47 @@ export class TablePage implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Sostituisce o toglie le porzioni finite in cucina, e indica come viene restituita la differenza
+   */
+  async replace({ name, notes, items }: Row) {
+    const modal = await this.modalCtrl.create({
+      component: ReplacePlateComponent,
+      componentProps: { name, notes, items: items.map(({ order, plateId, index }): ReplacedItem => ({ orderId: order.id, plateId, index })) },
+      cssClass: 'sheet',
+      // Alla chiusura vanno sempre mostrati gli importi da comunicare al cliente
+      backdropDismiss: false
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onDidDismiss<{ refunded: number, credits: { [orderId: number]: number } }>();
+
+    if(data == undefined)
+      return;
+
+    const messages: string[] = [];
+
+    if(data.refunded > 0)
+      messages.push(`${this.language.get('Refunded online (simulated)')}: ${this.language.formatPrice(data.refunded)}.`);
+
+    for(const [ orderId, credit ] of Object.entries(data.credits))
+      if(credit > 0)
+        messages.push(`${this.language.get('To collect at the cash desk')}: ${this.language.formatPrice(credit)} (${this.language.get('Order number').toLowerCase()} ${orderId}). ${this.language.get('Tell the customer to stop by after dinner, with the receipt or the order number.')}`);
+
+    if(messages.length === 0)
+      return;
+
+    const alert = await this.alert.create({
+      header: this.language.get('Tell the customer'),
+      message: messages.join(' '),
+      mode: 'ios',
+      buttons: [ { text: this.language.get('Ok') } ]
+    });
+
+    await alert.present();
+  }
+
   async saveNotes({ order, plateId, index, info }: TablePlate) {
     // Fuori dalla modalità modifica le note sono in sola lettura
     if(!this.edit)
@@ -264,8 +309,10 @@ export class TablePage implements OnInit, OnDestroy {
 
 
   async deleteGroup(group: Group) {
+    const credit = this.data.getCredit(...group.orders);
+
     const alert = await this.alert.create({
-      message: this.language.get('Are you sure to delete the group') + ' "' + group.name + '" ?',
+      message: this.language.get('Are you sure to delete the group') + ' "' + group.name + '"?' + ((credit > 0) ? ` ${this.language.get('Remind the customer to collect at the cash desk')}: ${this.language.formatPrice(credit)}.` : ''),
       mode: 'ios',
       buttons: [
         {

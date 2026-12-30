@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { CollectPaymentComponent } from 'src/custom/components/collect-payment/collect-payment.component';
-import { Order, Payment } from 'src/models';
+import { Order, Payment, Refund } from 'src/models';
 import { DataService, LanguageService, ReceiptService, RestException, UserService } from 'src/providers';
 
 @Component({
@@ -13,6 +13,7 @@ import { DataService, LanguageService, ReceiptService, RestException, UserServic
 })
 export class PaymentsPage implements OnInit, OnDestroy {
   payments: Payment[] = [];
+  refunds: Refund[] = []; // Importi che i clienti devono ancora ritirare
   cash: number = 0;
   q: string = '';
   loaded: boolean = false;
@@ -38,11 +39,13 @@ export class PaymentsPage implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Aggiorno l'elenco quando cambia e dopo una riconnessione
     this.user.socket?.on('payment:refresh', this.load);
+    this.user.socket?.on('refund:refresh', this.load);
     this.user.socket?.on('connect', this.load);
   }
 
   ngOnDestroy(): void {
     this.user.socket?.off('payment:refresh', this.load);
+    this.user.socket?.off('refund:refresh', this.load);
     this.user.socket?.off('connect', this.load);
   }
 
@@ -55,13 +58,18 @@ export class PaymentsPage implements OnInit, OnDestroy {
     const loadId = ++this.loadId;
 
     try {
-      const [ payments, { cash } ]: [ Payment[], { cash: number } ] = await Promise.all([ this.getPage(0), this.user.api('GET', 'payment/today') ]);
+      const [ payments, refunds, { cash } ]: [ Payment[], Refund[], { cash: number } ] = await Promise.all([
+        this.getPage(0),
+        this.user.api('GET', 'payment/refunds', { query: this.query }),
+        this.user.api('GET', 'payment/today')
+      ]);
 
       if(loadId !== this.loadId)
         return;
 
       this.page = 0;
       this.payments = payments;
+      this.refunds = refunds;
       this.more = (payments.length === 50);
       this.cash = cash;
     } catch (exception) {
@@ -90,9 +98,31 @@ export class PaymentsPage implements OnInit, OnDestroy {
   }
 
   private getPage(page: number): Promise<Payment[]> {
-    return this.user.api('GET', 'payment/list/' + page, { query: (this.q.trim().length === 0) ? {} : { q: this.q.trim() } });
+    return this.user.api('GET', 'payment/list/' + page, { query: this.query });
   }
 
+  private get query(): { q?: string } {
+    return (this.q.trim().length === 0) ? {} : { q: this.q.trim() };
+  }
+
+  get refundsTotal(): number {
+    return this.refunds.reduce((acc, { amount }) => acc + Math.round(amount * 100), 0) / 100;
+  }
+
+
+  getLabel({ method, amount }: Payment): string {
+    if(amount < 0)
+      return (method === 'cash') ? 'Refund' : 'Online refund (simulated)';
+
+    return (method === 'cash') ? 'Cash' : 'Online payment (simulated)';
+  }
+
+  /**
+   * Nome del cliente, del tavolo e del gruppo, quando sono presenti
+   */
+  getOwner({ customer, table, group }: Refund): string {
+    return [ customer, table, group ].filter((name) => name != undefined).join(' · ');
+  }
 
   onKeyDown(event: KeyboardEvent) {
     if(event.key === 'Enter')
@@ -109,6 +139,14 @@ export class PaymentsPage implements OnInit, OnDestroy {
     try {
       const order: Order = await this.user.api('GET', 'order/' + this.orderId);
       const due = this.data.getDue(order);
+      const credit = this.data.getCredit(order);
+
+      // Chi si presenta con il numero dell'ordine può dover ritirare un rimborso
+      if(credit > 0) {
+        this.orderId = null;
+        await this.refund({ orderId: order.id, amount: credit, changes: order.changes ?? [] });
+        return;
+      }
 
       if(due === 0)
         throw new RestException(409, 'The order is already paid');
@@ -143,10 +181,44 @@ export class PaymentsPage implements OnInit, OnDestroy {
     }
   }
 
-  async cancel(payment: Payment) {
+  /**
+   * Consegna al cliente un rimborso in contanti
+   */
+  async refund({ orderId, amount, changes }: Refund) {
     const alert = await this.alert.create({
-      header: this.language.get('Cancel the payment?'),
-      message: this.language.get((payment.method === 'cash') ? 'Give the cash back to the customer. The order will have to be paid again.' : 'The refund is simulated. The order will have to be paid again.'),
+      header: `${this.language.get('Give back')} ${this.language.formatPrice(amount)}?`,
+      subHeader: `${this.language.get('Order number')} ${orderId}`,
+      message: changes.map(({ name, replacement }) => `${name} ${(replacement == null) ? this.language.get('ran out, removed') : this.language.get('ran out, replaced with') + ' ' + replacement}`).join('. '),
+      mode: 'ios',
+      buttons: [
+        { role: 'cancel', text: this.language.get('Cancel') },
+        { role: 'confirm', text: this.language.get('Money given') }
+      ]
+    });
+
+    await alert.present();
+
+    if((await alert.onDidDismiss()).role !== 'confirm')
+      return;
+
+    try {
+      await this.user.api('POST', 'order/' + orderId + '/refund', { body: { amount } });
+
+      const toast = await this.toast.create({ message: this.language.get('Refund completed'), duration: 2500, color: 'success' });
+      await toast.present();
+    } catch (exception) {
+      await this.showError(exception);
+    }
+
+    await this.load();
+  }
+
+  async cancel(payment: Payment) {
+    const isRefund = (payment.amount < 0);
+
+    const alert = await this.alert.create({
+      header: this.language.get(isRefund ? 'Cancel the refund?' : 'Cancel the payment?'),
+      message: this.language.get(isRefund ? 'Take the cash back from the customer. The amount will have to be collected again.' : (payment.method === 'cash') ? 'Give the cash back to the customer. The order will have to be paid again.' : 'The refund is simulated. The order will have to be paid again.'),
       mode: 'ios',
       buttons: [
         { role: 'cancel', text: this.language.get('No') },

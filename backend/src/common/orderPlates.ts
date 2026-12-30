@@ -34,9 +34,9 @@ export function validatePlates(plates: unknown): asserts plates is RequestedPlat
 /**
  * Controlla che nessuno dei piatti sia esaurito
  */
-export function checkSoldOut(plates: Array<{ name: string, soldOut: boolean }>): void {
-    const names = plates.filter(({ soldOut }) => soldOut).map(({ name }) => name);
+export function checkSoldOut(plates: Array<{ id: number, name: string, soldOut: boolean }>): void {
+    const soldOut = plates.filter(({ soldOut }) => soldOut);
 
-    if(names.length > 0)
-        throw new RestException('Some plates are sold out', undefined, 409, { plates: names });
+    if(soldOut.length > 0)
+        throw new RestException('Some plates are sold out', undefined, 409, { plates: soldOut.map(({ name }) => name), platesId: soldOut.map(({ id }) => id) });
 }

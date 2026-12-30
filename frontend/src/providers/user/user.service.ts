@@ -377,11 +377,11 @@ export class UserService {
 
     // Avviso il cameriere quando può ritirare dei piatti
     this.socket.on('plate:ready', this.onPlateReady);
+    this.socket.on('plate:unavailable', this.onPlateUnavailable);
   }
 
   private onPlateReady = async ({ table, group, plates }: { table: string, group: string, plates: string[] }) => {
-    // Raggruppo i piatti uguali
-    const names = [ ...new Set(plates) ].map((name) => `${plates.filter((plate) => plate === name).length} × ${name}`);
+    const names = this.groupNames(plates);
 
     // Vibro, se il dispositivo lo permette
     Haptics.vibrate().catch(() => {});
@@ -396,6 +396,31 @@ export class UserService {
     });
 
     await toast.present();
+  }
+
+  private onPlateUnavailable = async ({ tableId, table, group, plates }: { tableId?: number, table: string, group: string, plates: string[] }) => {
+    Haptics.vibrate().catch(() => {});
+
+    // Resta visibile finché il cameriere non la chiude, perché il cliente sta aspettando
+    const toast = await this.toast.create({
+      header: `${this.language.get('Ran out')}: ${table}, ${group}`,
+      message: `${this.groupNames(plates).join(', ')}. ${this.language.get('Ask the customer what to replace it with.')}`,
+      position: 'top',
+      color: 'danger',
+      buttons: [
+        { text: this.language.get('Go to the table'), handler: () => { this.router.navigateByUrl('/home/table/' + tableId); } },
+        { icon: 'close', role: 'cancel' }
+      ]
+    });
+
+    await toast.present();
+  }
+
+  /**
+   * Raggruppa i piatti uguali
+   */
+  private groupNames(plates: string[]): string[] {
+    return [ ...new Set(plates) ].map((name) => `${plates.filter((plate) => plate === name).length} × ${name}`);
   }
 
   /**

@@ -9,59 +9,66 @@
       <p>{{ language.get('If enabled, waiters can send an order to the kitchen only after it has been paid in full.') }}</p>
     </section>
 
-    <!-- Giorni e orari -->
-    <section class="card">
-      <h2>{{ language.get('Opening days') }}</h2>
-      <div class="add-day">
-        <label class="field">
-          <span>{{ language.get('Day') }}</span>
-          <input type="date" [(ngModel)]="day">
-        </label>
-        <ion-button color="dark" fill="outline" [disabled]="!day" (click)="addDay()">{{ language.get('Add') }}</ion-button>
-      </div>
-      <div class="days">
-        @for (current of settings.days; track current) {
-          <span class="day">
-            {{ current + 'T12:00' | date: 'EEE d MMM y' : undefined : language.getLanguage() }}
-            <button type="button" [attr.aria-label]="language.get('Delete') + ' ' + (current + 'T12:00' | date: 'd MMM y' : undefined : language.getLanguage())" (click)="removeDay(current)">
-              <ion-icon aria-hidden="true" name="close"></ion-icon>
-            </button>
-          </span>
-        }
-        @if (settings.days.length === 0) {
-          <p>{{ language.get('Without opening days, customers cannot book.') }}</p>
-        }
-      </div>
-
-      <div class="pair">
-        <label class="field">
-          <span>{{ language.get('Opening time') }}</span>
-          <input type="time" [(ngModel)]="settings.openAt">
-        </label>
-        <label class="field">
-          <span>{{ language.get('Closing time') }}</span>
-          <input type="time" [(ngModel)]="settings.closeAt">
-        </label>
-      </div>
-    </section>
-
     <!-- Prenotazioni -->
     <section class="card">
       <h2>{{ language.get('Bookings') }}</h2>
-      <label class="field">
-        <span>{{ language.get('Length of the shifts (minutes)') }}</span>
-        <input type="number" inputmode="numeric" min="15" max="720" [(ngModel)]="settings.shiftDuration">
-      </label>
-      <label class="field">
-        <span>{{ language.get('Seats that can be booked (%)') }}</span>
-        <input type="number" inputmode="numeric" min="0" max="100" [(ngModel)]="settings.bookableQuota">
-      </label>
-      <label class="field">
-        <span>{{ language.get('Maximum delay before releasing the seats (minutes)') }}</span>
-        <input type="number" inputmode="numeric" min="0" max="240" [(ngModel)]="settings.holdMinutes">
-      </label>
-      <p>{{ language.get('Changes apply to new bookings: those already confirmed keep their day and time.') }}</p>
+      <ion-toggle color="primary" [(ngModel)]="settings.bookingsEnabled" justify="space-between">{{ language.get('Accept bookings') }}</ion-toggle>
+      @if (settings.bookingsEnabled) {
+        <label class="field">
+          <span>{{ language.get('Length of the shifts (minutes)') }}</span>
+          <input type="number" inputmode="numeric" min="15" max="720" [(ngModel)]="settings.shiftDuration">
+        </label>
+        <label class="field">
+          <span>{{ language.get('Seats that can be booked (%)') }}</span>
+          <input type="number" inputmode="numeric" min="0" max="100" [(ngModel)]="settings.bookableQuota">
+        </label>
+        <label class="field">
+          <span>{{ language.get('Maximum delay before releasing the seats (minutes)') }}</span>
+          <input type="number" inputmode="numeric" min="0" max="240" [(ngModel)]="settings.holdMinutes">
+        </label>
+        <p>{{ language.get('Changes apply to new bookings: those already confirmed keep their day and time.') }}</p>
+      } @else {
+        <p>{{ language.get('Customers and staff will not see the pages for bookings.') }}</p>
+      }
     </section>
+
+    @if (settings.bookingsEnabled) {
+      <!-- Giorni e orari -->
+      <section class="card">
+        <h2>{{ language.get('Opening days') }}</h2>
+        <div class="add-day">
+          <label class="field">
+            <span>{{ language.get('Day') }}</span>
+            <input type="date" [(ngModel)]="day">
+          </label>
+          <ion-button color="dark" fill="outline" [disabled]="!day" (click)="addDay()">{{ language.get('Add') }}</ion-button>
+        </div>
+        <div class="days">
+          @for (current of settings.days; track current) {
+            <span class="day">
+              {{ current + 'T12:00' | date: 'EEE d MMM y' : undefined : language.getLanguage() }}
+              <button type="button" [attr.aria-label]="language.get('Delete') + ' ' + (current + 'T12:00' | date: 'd MMM y' : undefined : language.getLanguage())" (click)="removeDay(current)">
+                <ion-icon aria-hidden="true" name="close"></ion-icon>
+              </button>
+            </span>
+          }
+          @if (settings.days.length === 0) {
+            <p>{{ language.get('Without opening days, customers cannot book.') }}</p>
+          }
+        </div>
+
+        <div class="pair">
+          <label class="field">
+            <span>{{ language.get('Opening time') }}</span>
+            <input type="time" [(ngModel)]="settings.openAt">
+          </label>
+          <label class="field">
+            <span>{{ language.get('Closing time') }}</span>
+            <input type="time" [(ngModel)]="settings.closeAt">
+          </label>
+        </div>
+      </section>
+    }
   </div>
 </div>
 

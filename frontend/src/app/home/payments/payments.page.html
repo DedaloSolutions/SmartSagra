@@ -22,10 +22,31 @@
 
     <!-- Pagamenti -->
     <section class="payments">
-      <ion-searchbar [debounce]="300" [(ngModel)]="q" (ionInput)="load()" [placeholder]="language.get('Order number, customer or cashier')" mode="ios"></ion-searchbar>
+      <ion-searchbar [debounce]="300" [(ngModel)]="q" (ionInput)="load()" [placeholder]="language.get('Order number, customer, table or cashier')" mode="ios"></ion-searchbar>
 
       @if (!loaded) {
         <ion-spinner [attr.aria-label]="language.get('Loading')"></ion-spinner>
+      }
+
+      <!-- Rimborsi non ritirati -->
+      @if (refunds.length > 0) {
+        <h2>{{ language.get('Refunds not collected') }}: {{ refundsTotal | getPrice }}</h2>
+        <div class="card list refunds">
+          @for (refund of refunds; track refund.orderId) {
+            <div class="row">
+              <div class="info">
+                <h3>{{ language.get('Order number') }} {{ refund.orderId }}</h3>
+                <span>{{ getOwner(refund) }}</span>
+                <dedalo-order-changes [changes]="refund.changes"></dedalo-order-changes>
+              </div>
+              <b class="amount">{{ refund.amount | getPrice }}</b>
+              <div class="actions">
+                <ion-button color="primary" (click)="this.refund(refund)">{{ language.get('Give back') }}</ion-button>
+              </div>
+            </div>
+          }
+        </div>
+        <h2>{{ language.get('Payments') }}</h2>
       }
 
       @if (payments.length > 0) {
@@ -36,13 +57,13 @@
                 <h3>{{ language.get('Order number') }} {{ payment.orderId }}</h3>
                 <span>{{ payment.createdAt | date: 'dd/MM/y HH:mm' : undefined : language.getLanguage() }}{{ payment.cashier == undefined ? '' : ' · ' + payment.cashier.name + ' ' + payment.cashier.surname }}</span>
               </div>
-              <span class="badge" [class.neutral]="payment.cancelledAt == undefined">{{ language.get(payment.cancelledAt != undefined ? 'Cancelled' : (payment.method === 'cash' ? 'Cash' : 'Online payment (simulated)')) }}</span>
+              <span class="badge" [class.neutral]="payment.cancelledAt == undefined">{{ language.get(payment.cancelledAt != undefined ? 'Cancelled' : getLabel(payment)) }}</span>
               <b class="amount">{{ payment.amount | getPrice }}</b>
               <div class="actions">
                 <ion-button fill="clear" color="dark" [title]="language.get(receipt.label)" [attr.aria-label]="language.get(receipt.label)" (click)="receipt.open(payment.orderId)">
                   <ion-icon aria-hidden="true" slot="icon-only" [name]="receipt.icon"></ion-icon>
                 </ion-button>
-                <ion-button fill="clear" color="danger" [disabled]="payment.cancelledAt != undefined" [title]="language.get('Cancel the payment?')" [attr.aria-label]="language.get('Cancel the payment?')" (click)="cancel(payment)">
+                <ion-button fill="clear" color="danger" [disabled]="payment.cancelledAt != undefined || (payment.amount < 0 && payment.method === 'online')" [title]="language.get('Cancel the payment?')" [attr.aria-label]="language.get('Cancel the payment?')" (click)="cancel(payment)">
                   <ion-icon aria-hidden="true" slot="icon-only" name="arrow-undo-outline"></ion-icon>
                 </ion-button>
               </div>

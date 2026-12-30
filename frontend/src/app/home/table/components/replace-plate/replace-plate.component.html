@@ -1,0 +1,40 @@
+<div class="sheet-header">
+  <h2>{{ language.get('Replace') }} {{ items.length > 1 ? items.length + ' × ' : '' }}{{ name }}</h2>
+
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="close()">
+    <ion-icon aria-hidden="true" slot="icon-only" name="close"></ion-icon>
+  </ion-button>
+</div>
+
+@if (notes.length > 0) {
+  <p>{{ language.get('The customer had asked') }}: <b>{{ notes }}</b></p>
+}
+
+<ion-searchbar [placeholder]="language.get('Search') + '...'" mode="ios" [debounce]="150" [(ngModel)]="q"></ion-searchbar>
+
+<div class="plates" tabindex="0" role="group" [attr.aria-label]="language.get('Available plates')">
+  @for (plate of plates; track plate.id) {
+    <button type="button" [class.active]="plate.id === selected?.id" [attr.aria-pressed]="plate.id === selected?.id" (click)="selected = plate">
+      <span>{{ plate.name }}</span>
+      <span class="price">{{ plate.price | getPrice }}</span>
+    </button>
+  } @empty {
+    <p>{{ language.get('No plates found') }}</p>
+  }
+</div>
+
+@if (selected != undefined) {
+  <label class="field">
+    <span>{{ language.get('Notes') }}</span>
+    <input type="text" autocomplete="off" maxlength="200" [(ngModel)]="newNotes">
+  </label>
+}
+
+@if (error != undefined) {
+  <p class="error" role="alert">{{ error }}</p>
+}
+
+<ion-button class="submit" color="primary" expand="block" [disabled]="selected == undefined || saving" (click)="submit(selected)">
+  {{ selected == undefined ? language.get('Choose a plate') : language.get('Replace with') + ' ' + selected.name }}
+</ion-button>
+<ion-button class="remove" color="danger" fill="clear" expand="block" [disabled]="saving" (click)="submit()">{{ language.get('Remove without replacing') }}</ion-button>

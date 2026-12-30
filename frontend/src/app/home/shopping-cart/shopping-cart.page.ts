@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Order, Plate, PlateAmount } from 'src/models';
-import { DataService, LanguageService, ReceiptService, RestException, UserService } from 'src/providers';
+import { DataService, LanguageService, ReceiptService, RestException, SoldOutService, UserService } from 'src/providers';
 import { OnlinePaymentComponent } from 'src/custom/components/online-payment/online-payment.component';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 
@@ -25,6 +25,7 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
               private router: Router,
               private toast: ToastController,
               private modalCtrl: ModalController,
+              private soldOut: SoldOutService,
               public receipt: ReceiptService,
               public language: LanguageService,
               public user: UserService,
@@ -204,10 +205,17 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
   }
 
   /**
-   * Indica se nel carrello c'è un piatto esaurito nel frattempo
+   * Importo che il cliente deve ritirare in cassa
    */
-  get hasSoldOut(): boolean {
-    return this.order?.id === 0 && this.plates.some(({ soldOut }) => soldOut);
+  get credit(): number {
+    return (this.order == undefined || this.order.id === 0) ? 0 : this.data.getCredit(this.order);
+  }
+
+  /**
+   * Indica se la cucina ha finito un piatto dell'ordine, e il cameriere deve ancora sostituirlo
+   */
+  get isWaitingReplacement(): boolean {
+    return this.order?.plates.some(({ info }) => info.some(({ status }) => status === 'unavailable')) ?? false;
   }
 
   /**
@@ -227,6 +235,10 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
     if(this.saving)
       return;
 
+    // Un piatto può essere finito dopo averlo messo nel carrello
+    if(await this.soldOut.check(this.order.plates))
+      return;
+
     this.saving = true;
 
     let order: Order;
@@ -237,6 +249,9 @@ export class ShoppingCartPage implements OnInit, OnDestroy {
       // Effettuo la richiesta, per un ordine nuovo oppure per uno già inviato
       order = await this.user.api('POST', (addToOrder == undefined) ? 'order' : 'order/' + addToOrder + '/plates', { body: { plates: this.order.plates } });
     } catch (exception) {
+      if(await this.soldOut.handle(exception, this.order.plates))
+        return;
+
       // Creo un toast di errore
       const toast = await this.toast.create({
         message: this.language.get((exception instanceof RestException) ? exception.message : 'Unknown error, retry again later'),

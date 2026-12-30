@@ -407,6 +407,11 @@
                         font-size: 0.9rem;
                         font-variant-numeric: tabular-nums;
                     }
+
+                    > .sold-out {
+                        color: var(--ion-color-danger);
+                        font-weight: 600;
+                    }
                 }
             }
         }

@@ -41,14 +41,19 @@ export default class SettingsController {
     static update = async (req: Request & { body: Partial<Settings> }, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
         try {
             const settings = await Settings.load();
-            const { paymentRequired, days } = req.body as Partial<Settings>;
+            const { days } = req.body as Partial<Settings>;
 
-            // Pagamento prima dell'invio alla cucina
-            if(paymentRequired !== undefined) {
-                if(typeof paymentRequired !== 'boolean')
-                    throw new RestException('Invalid value', undefined, 400);
+            // Pagamento prima dell'invio alla cucina e prenotazioni
+            for(const key of ['paymentRequired', 'bookingsEnabled'] as const) {
+                const value: unknown = req.body[key];
 
-                settings.paymentRequired = paymentRequired;
+                if(value === undefined)
+                    continue;
+
+                if(typeof value !== 'boolean')
+                    throw new RestException('Invalid value', key, 400);
+
+                settings[key] = value;
             }
 
             // Giorni della sagra
@@ -87,7 +92,8 @@ export default class SettingsController {
                 settings[key] = value;
             }
 
-            if(getShiftTimes(settings).length === 0)
+            // I turni servono solo per le prenotazioni
+            if(settings.bookingsEnabled && getShiftTimes(settings).length === 0)
                 throw new RestException('The shifts last longer than the opening hours', undefined, 400);
 
             // Salvo le modifiche

@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { Category, Order, Plate, PlateAmount } from 'src/models';
-import { DataService, LanguageService, RestException, UserService } from 'src/providers';
+import { DataService, LanguageService, RestException, SoldOutService, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 import { CollectPaymentComponent } from 'src/custom/components/collect-payment/collect-payment.component';
 import { PlateDetailsComponent } from './components/plate-details/plate-details.component';
@@ -27,6 +27,7 @@ export class CashRegisterPage implements OnInit, OnDestroy {
   constructor(private alert: AlertController,
               private modalCtrl: ModalController,
               private toast: ToastController,
+              private soldOut: SoldOutService,
               public language: LanguageService,
               public user: UserService,
               public data: DataService) { }
@@ -196,6 +197,10 @@ export class CashRegisterPage implements OnInit, OnDestroy {
   }
 
   async submit() {
+    // Un piatto può essere finito dopo averlo aggiunto all'ordine
+    if(await this.soldOut.check(this.order.plates))
+      return;
+
     const { total: amount } = this;
     let received: number | undefined = undefined;
 
@@ -235,7 +240,8 @@ export class CashRegisterPage implements OnInit, OnDestroy {
 
       await modal.present();
     } catch (exception) {
-      await this.showError(exception);
+      if(!await this.soldOut.handle(exception, this.order.plates))
+        await this.showError(exception);
     }
   }
 

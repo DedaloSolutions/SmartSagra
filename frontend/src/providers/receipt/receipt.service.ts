@@ -149,10 +149,14 @@ export class ReceiptService {
     for(const plate of order.plates)
       row(`${plate.amount} × ${this.data.getOrderedPlate(plate).name}`, price(plate.amount * this.data.getOrderedPlate(plate).price));
 
+    if(this.data.getOffered(order.plates) > 0)
+      row(this.language.get('Offered by the festival'), price(-this.data.getOffered(order.plates)));
+
     row(this.language.get('Total'), price(this.data.getTotal(order.plates)), 'total');
 
     for(const { method, amount, received, createdAt, cashier } of payments) {
-      row(this.language.get((method === 'cash') ? 'Cash' : 'Online payment (simulated)'), price(amount), 'payment');
+      const [ cash, online ] = (amount < 0) ? [ 'Refund', 'Online refund (simulated)' ] : [ 'Cash', 'Online payment (simulated)' ];
+      row(this.language.get((method === 'cash') ? cash : online), price(amount), 'payment');
 
       if(received != undefined && received > amount) {
         row(this.language.get('Received amount'), price(received));
@@ -164,6 +168,9 @@ export class ReceiptService {
 
     if(this.data.getDue(order) > 0)
       row(this.language.get('To pay'), price(this.data.getDue(order)), 'total');
+
+    if(this.data.getCredit(order) > 0)
+      row(this.language.get('To collect at the cash desk'), price(this.data.getCredit(order)), 'total');
 
     row(this.language.get('Document without fiscal value.'), '', 'note');
 

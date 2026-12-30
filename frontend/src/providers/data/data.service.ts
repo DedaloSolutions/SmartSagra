@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Booking, BookingStatus, Category, Group, Order, Plate, PlateAmount, PlateStatus, Settings, Table } from 'src/models';
+import { Subject } from 'rxjs';
 import { UserService } from '../user/user.service';
 
 @Injectable({
@@ -15,8 +16,10 @@ export class DataService {
   public tables: Table[] = []; // Usato da Receptionist, Waiter, Administrator
 
   public bookings: Booking[] = []; // Prenotazioni in corso e delle prossime ore, usate da Receptionist e Administrator
-  public settings: Settings = { paymentRequired: false, days: [], openAt: '', closeAt: '', shiftDuration: 0, bookableQuota: 0, holdMinutes: 0 };
+  public settings: Settings = { paymentRequired: false, bookingsEnabled: true, days: [], openAt: '', closeAt: '', shiftDuration: 0, bookableQuota: 0, holdMinutes: 0 };
   public now: number = Date.now(); // Aggiornato di continuo, perché lo stato delle prenotazioni dipende dall'ora
+
+  public readonly soldOut = new Subject<Plate>(); // Emette i piatti appena esauriti
 
   public reloading: Promise<void> = Promise.resolve(); // Termina quando i dati sono aggiornati dopo una riconnessione
 
@@ -197,10 +200,24 @@ export class DataService {
   }
 
   /**
-   * Calcola il totale di un ordine, in centesimi per non perdere precisione
+   * Calcola il totale di un ordine, senza la parte offerta dalla sagra. È in centesimi per non perdere precisione
    */
   getTotal(plates: PlateAmount[]): number {
-    return plates.reduce((acc, plate) => acc + plate.amount * Math.round(this.getOrderedPlate(plate).price * 100), 0) / 100;
+    return (plates.reduce((acc, plate) => acc + plate.amount * Math.round(this.getOrderedPlate(plate).price * 100), 0) - Math.round(this.getOffered(plates) * 100)) / 100;
+  }
+
+  /**
+   * Calcola quanto è offerto dalla sagra, nei piatti che ne sostituiscono uno finito che costava meno
+   */
+  getOffered(plates: PlateAmount[]): number {
+    return plates.reduce((acc, { info }) => acc + info.reduce((acc, { offered }) => acc + Math.round((offered ?? 0) * 100), 0), 0) / 100;
+  }
+
+  /**
+   * Calcola quanto il cliente deve ritirare in cassa, se ha pagato più del totale
+   */
+  getCredit(...orders: Array<Pick<Order, 'plates' | 'paid'>>): number {
+    return orders.reduce((acc, { plates, paid }) => acc + Math.max(0, Math.round(((paid ?? 0) - this.getTotal(plates)) * 100)), 0) / 100;
   }
 
   /**
@@ -211,13 +228,13 @@ export class DataService {
   }
 
   /**
-   * Conta le porzioni di uno o più piatti ordinati per ogni stato, dal meno al più avanzato.
+   * Conta le porzioni di uno o più piatti ordinati per ogni stato, dal meno al più avanzato, a partire da quelle da sostituire.
    * I coperti sono esclusi, perché non passano dalla cucina
    */
   getStatuses(plates: PlateAmount[]): Array<{ status: PlateStatus, amount: number }> {
     const infos = plates.filter(({ id }) => id !== this.placeId).reduce((acc, { info }) => [ ...acc, ...info ], [] as PlateAmount['info']);
 
-    return (['new', 'sent', 'ready', 'delivered'] as PlateStatus[])
+    return (['unavailable', 'new', 'sent', 'ready', 'delivered'] as PlateStatus[])
       .map((status) => ({ status, amount: infos.filter((info) => info.status === status).length }))
       .filter(({ amount }) => amount > 0);
   }
@@ -226,7 +243,7 @@ export class DataService {
    * Ottiene l'etichetta di uno stato da mostrare al cliente
    */
   getCustomerStatus(status: PlateStatus): string {
-    return { new: 'Received', sent: 'In preparation', ready: 'Ready', delivered: 'Delivered' }[status];
+    return { unavailable: 'To be replaced', new: 'Received', sent: 'In preparation', ready: 'Ready', delivered: 'Delivered' }[status];
   }
 
 
@@ -274,6 +291,13 @@ export class DataService {
     return Math.max(0, ...Object.values(shifts));
   }
 
+  /**
+   * Indica se a un tavolo c'è un piatto finito in cucina, che il cameriere deve sostituire
+   */
+  needsWaiter({ groups }: Table): boolean {
+    return groups.some(({ orders }) => orders.some(({ plates }) => plates.some(({ info }) => info.some(({ status }) => status === 'unavailable'))));
+  }
+
   getTableStatus(table: Table): 'free' | 'booked' | 'occupied' {
     if(table.groups.length > 0)
       return 'occupied';
@@ -284,6 +308,9 @@ export class DataService {
 
   private onSettingsEdit = (settings: Settings) => {
     this.settings = settings;
+
+    // Le prenotazioni possono essere state attivate o disattivate
+    this.loadBookings?.();
   }
 
 
@@ -316,6 +343,7 @@ export class DataService {
       return;
 
     // Aggiorno il piatto
+    const wasSoldOut = this.plates[index].soldOut;
     this.plates[index] = plate;
 
     /* Se è già stata caricata l'immagine
@@ -342,6 +370,9 @@ export class DataService {
 
     // Riassegno l'array dei piatti per aggiornare eventuali pipe
     this.plates = [ ...this.plates ];
+
+    if(plate.soldOut && !wasSoldOut)
+      this.soldOut.next(plate);
   }
 
   private onPlateDelete = (plateId: number) => {

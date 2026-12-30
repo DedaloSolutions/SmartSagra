@@ -46,15 +46,20 @@
               }
             </div>
             @for (plate of ticket.plates; track trackPlate($index, plate)) {
-              <button type="button" class="plate" [class.done]="plate.status === 'ready'" (click)="toggle(ticket, plate)">
-                <span class="text">
-                  <span class="title">{{ plate.name }}</span>
-                  @if (plate.notes) {
-                    <span class="notes">{{ plate.notes }}</span>
-                  }
-                </span>
-                <span class="action">{{ language.get(plate.status === 'ready' ? 'Undo' : 'Ready') }}</span>
-              </button>
+              <div class="portion">
+                <button type="button" class="plate" [class.done]="plate.status === 'ready'" (click)="toggle(ticket, plate)">
+                  <span class="text">
+                    <span class="title">{{ plate.name }}</span>
+                    @if (plate.notes) {
+                      <span class="notes">{{ plate.notes }}</span>
+                    }
+                  </span>
+                  <span class="action">{{ language.get(plate.status === 'ready' ? 'Undo' : 'Ready') }}</span>
+                </button>
+                @if (plate.status === 'sent') {
+                  <button type="button" class="finished" [attr.aria-label]="language.get('Ran out') + ' ' + plate.name" (click)="setFinished(ticket, plate)">{{ language.get('Ran out') }}</button>
+                }
+              </div>
             }
             @if (!isReady(ticket)) {
               <ion-button color="primary" expand="block" (click)="setAllReady(ticket)">

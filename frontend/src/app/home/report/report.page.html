@@ -41,6 +41,12 @@
           <b>{{ report.orders.due | getPrice }}</b>
           <small>{{ language.get('Cancelled payments') }}: {{ report.cancelled.count }} ({{ report.cancelled.amount | getPrice }})</small>
         </div>
+        <div class="card tile">
+          <span>{{ language.get('Refunds') }}</span>
+          <b>{{ report.refunds.amount | getPrice }}</b>
+          <small>{{ language.get('Not collected') }}: {{ report.refunds.pending | getPrice }}</small>
+          <small>{{ language.get('Offered by the festival') }}: {{ report.orders.offered | getPrice }}</small>
+        </div>
       </div>
 
       <!-- Andamento degli incassi -->

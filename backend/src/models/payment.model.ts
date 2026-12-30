@@ -14,6 +14,7 @@ export default class Payment extends BaseEntity {
     @Column({ type: 'varchar' })
     method: PaymentMethod;
 
+    // Negativo nei rimborsi
     @Column({ type: 'decimal', precision: 10, scale: 2, transformer: decimalTransformer })
     amount: number;
 

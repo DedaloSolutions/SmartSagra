@@ -46,7 +46,13 @@
             <p class="badge due">{{ language.get('To pay') }}: {{ due | getPrice }}</p>
           }
 
-          <!-- Piatti, a partire da quelli da portare al tavolo -->
+          @for (order of group.orders; track order.id) {
+            @if (data.getCredit(order); as credit) {
+              <p class="badge due">{{ language.get('To collect at the cash desk') }}: {{ credit | getPrice }} ({{ language.get('Order number').toLowerCase() }} {{ order.id }})</p>
+            }
+          }
+
+          <!-- Piatti, a partire da quelli da sostituire e da portare al tavolo -->
           @for (section of sections; track section.status) {
             <h2>{{ language.get(section.label) }}</h2>
             <div class="card">
@@ -66,6 +72,9 @@
                     } @else if (row.notes.length > 0) {
                       <p class="notes">{{ row.notes }}</p>
                     }
+                    @if (section.status === 'new' && row.soldOut) {
+                      <p class="sold-out">{{ language.get('Sold out') }}</p>
+                    }
                     @if (section.status === 'new' && !row.canSend) {
                       <p>{{ language.get('To be paid before sending to the kitchen') }}</p>
                     }
@@ -75,6 +84,9 @@
                     <div class="actions">
                       @if (row.items.length > 1) {
                         <ion-button fill="clear" color="dark" (click)="split(row)">{{ language.get('Split') }}</ion-button>
+                      }
+                      @if (section.status === 'unavailable' || (section.status === 'new' && row.soldOut)) {
+                        <ion-button color="primary" [fill]="section.status === 'new' ? 'outline' : 'solid'" [disabled]="saving" (click)="replace(row)">{{ language.get('Replace') }}</ion-button>
                       }
                       @if (section.status === 'new') {
                         <ion-button color="primary" [disabled]="!row.canSend || saving" (click)="setStatus(row, 'sent')">{{ language.get('Send to kitchen') }}</ion-button>

@@ -26,8 +26,11 @@
           } @else {
             <span class="badge success">{{ language.get('Paid') }}</span>
           }
+          @if (data.getCredit(order); as credit) {
+            <span class="badge">{{ language.get('To collect at the cash desk') }}: {{ credit | getPrice }}</span>
+          }
           @for (item of data.getStatuses(order.plates); track item.status) {
-            <span class="badge" [class.success]="item.status === 'ready'" [class.neutral]="item.status !== 'ready'">{{ item.amount }} {{ language.get(data.getCustomerStatus(item.status)) }}</span>
+            <span class="badge" [class.success]="item.status === 'ready'" [class.neutral]="item.status !== 'ready' && item.status !== 'unavailable'">{{ item.amount }} {{ language.get(data.getCustomerStatus(item.status)) }}</span>
           }
         </div>
       </a>

@@ -26,7 +26,9 @@ export class OrderProgressComponent {
               public data: DataService) { }
 
   get steps(): Step[] {
-    const statuses = this.data.getStatuses(this.plates);
+    // Una porzione da sostituire è ancora in preparazione
+    const plates = this.plates.map((plate) => ({ ...plate, info: plate.info.map((info) => (info.status === 'unavailable') ? { ...info, status: 'sent' as PlateStatus } : info) }));
+    const statuses = this.data.getStatuses(plates);
     const icons: Array<[ PlateStatus, string ]> = [
       [ 'new', 'receipt-outline' ],
       [ 'sent', 'flame-outline' ],

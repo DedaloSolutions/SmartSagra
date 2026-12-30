@@ -156,7 +156,51 @@ export class KitchenPage implements OnInit, OnDestroy {
     await this.setStatus(ticket, ticket.plates.filter(({ status }) => status === 'sent'), 'ready');
   }
 
-  private async setStatus({ orderId }: KitchenTicket, plates: KitchenPlate[], status: 'sent' | 'ready') {
+  /**
+   * Segnala che una porzione non si può più preparare: il cameriere chiede al cliente con cosa sostituirla
+   */
+  async setFinished(ticket: KitchenTicket, plate: KitchenPlate) {
+    const { soldOut } = this.data.plates.find(({ id }) => id === plate.plateId) ?? { soldOut: true };
+
+    const alert = await this.alert.create({
+      header: `${plate.name}: ${this.language.get('ran out?')}`,
+      message: this.language.get('The waiter will ask the customer what to replace it with.'),
+      mode: 'ios',
+      inputs: soldOut ? [] : [ { type: 'checkbox', label: this.language.get('Sold out for everyone'), value: 'soldOut', checked: true } ],
+      buttons: [
+        { role: 'cancel', text: this.language.get('Cancel') },
+        { role: 'confirm', text: this.language.get('Confirm') }
+      ]
+    });
+
+    await alert.present();
+
+    const { role, data } = await alert.onDidDismiss<{ values?: string[] }>();
+
+    if(role !== 'confirm')
+      return;
+
+    // Prima blocco i nuovi ordini, così nessuno sceglie lo stesso piatto nel frattempo
+    if(!soldOut && data?.values?.includes('soldOut'))
+      await this.setSoldOut(plate.plateId);
+
+    await this.setStatus(ticket, [ plate ], 'unavailable');
+  }
+
+  private async setSoldOut(plateId: number) {
+    try {
+      await this.user.api('PATCH', 'plate/' + plateId + '/sold-out', { body: { soldOut: true } });
+
+      const plate = this.data.plates.find(({ id }) => id === plateId);
+
+      if(plate != undefined)
+        plate.soldOut = true;
+    } catch (exception) {
+      await this.showError(exception);
+    }
+  }
+
+  private async setStatus({ orderId }: KitchenTicket, plates: KitchenPlate[], status: 'sent' | 'ready' | 'unavailable') {
     try {
       await this.user.api('PATCH', 'order/' + orderId + '/status', { body: { status, items: plates.map(({ plateId, index }) => ({ plateId, index })) } });
     } catch (exception) {

@@ -232,19 +232,44 @@
     }
 }
 
+.portion {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-2);
+
+    border-top: 1px solid var(--app-border);
+
+    // Lontano da "Pronto", per non toccarlo per errore
+    > .finished {
+        flex-shrink: 0;
+
+        min-height: var(--app-touch);
+        padding: 0 10px;
+
+        background-color: transparent;
+        color: var(--ion-color-danger);
+
+        border-left: 1px solid var(--app-border);
+        font: inherit;
+        font-size: 0.85em;
+        font-weight: 600;
+    }
+}
+
 .plate {
     display: flex;
     align-items: center;
     gap: var(--app-space-2);
 
-    width: 100%;
+    flex: 1 1 0;
+
+    min-width: 0;
     min-height: 52px;
     padding: var(--app-space-2) 0;
 
     background-color: transparent;
     color: inherit;
 
-    border-top: 1px solid var(--app-border);
     font: inherit;
     text-align: left;
 

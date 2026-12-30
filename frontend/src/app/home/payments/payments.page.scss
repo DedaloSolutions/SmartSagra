@@ -66,6 +66,15 @@
         --border-radius: var(--app-radius-small);
     }
 
+    .refunds {
+        margin-bottom: var(--app-space-5);
+
+        > .row > .info > dedalo-order-changes {
+            color: var(--app-text-soft);
+            font-size: 0.9rem;
+        }
+    }
+
     .list {
         padding-top: 0;
         padding-bottom: 0;

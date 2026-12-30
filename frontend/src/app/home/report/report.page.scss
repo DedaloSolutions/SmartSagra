@@ -93,24 +93,8 @@
             grid-column: 1 / -1;
         }
 
-        > :last-child {
-            grid-column: 1 / -1;
-        }
-
-        @include tablet-up {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-
-            > :last-child {
-                grid-column: auto;
-            }
-        }
-
         @include desktop-up {
-            grid-template-columns: 2fr 1fr 1fr 1.4fr;
-
-            > .main {
-                grid-column: auto;
-            }
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
     }
 

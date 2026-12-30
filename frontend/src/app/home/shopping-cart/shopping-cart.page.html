@@ -12,7 +12,7 @@
 }
 
 @if (error == undefined && order != undefined) {
-  @if (order.plates.length === 0) {
+  @if (isCart && order.plates.length === 0) {
     <dedalo-empty icon="cart-outline" [text]="language.get('Your cart is empty')">
       <ion-button color="primary" routerLink="/home">{{ language.get('Go to the menu') }}</ion-button>
     </dedalo-empty>
@@ -26,8 +26,23 @@
           </div>
         }
 
+        <!-- Piatti finiti in cucina dopo l'ordine -->
+        @if (!isCart && (isWaitingReplacement || credit > 0 || (order.changes ?? []).length > 0)) {
+          <div class="card changes">
+            @if (isWaitingReplacement) {
+              <h2>{{ language.get('A plate you ordered has run out') }}</h2>
+              <p>{{ language.get('The waiter will ask you what to replace it with.') }}</p>
+            }
+            @if (credit > 0) {
+              <h2>{{ language.get('To collect at the cash desk') }}: {{ credit | getPrice }}</h2>
+              <p>{{ language.get('Stop by when you finish eating, with the receipt or the order number.') }}</p>
+            }
+            <dedalo-order-changes [changes]="order.changes ?? []"></dedalo-order-changes>
+          </div>
+        }
+
         <!-- Piatti -->
-        <div class="card plates">
+        <div class="card plates" [hidden]="order.plates.length === 0">
           @for (plate of plates; track trackById($index, plate)) {
             @if (getPlate(plate.id, false); as item) {
               <div class="option">
@@ -55,7 +70,7 @@
                   <!-- Stato delle porzioni -->
                   <div class="statuses">
                     @for (current of data.getStatuses([ item ]); track current.status) {
-                      <span class="badge" [class.success]="current.status === 'ready'" [class.neutral]="current.status === 'delivered' || current.status === 'new'">{{ current.amount }} × {{ language.get(data.getCustomerStatus(current.status)) }}</span>
+                      <span class="badge" [class.success]="current.status === 'ready'" [class.unavailable]="current.status === 'unavailable'" [class.neutral]="current.status === 'delivered' || current.status === 'new'">{{ current.amount }} × {{ language.get(data.getCustomerStatus(current.status)) }}</span>
                     }
                   </div>
                 }
@@ -89,6 +104,9 @@
             <span>{{ language.get('Total') }}</span>
             <b>{{ total | getPrice }}</b>
           </div>
+          @if (data.getOffered(order.plates); as offered) {
+            <span class="badge success">{{ language.get('Offered by the festival') }}: {{ offered | getPrice }}</span>
+          }
           @if (!isCart) {
             <span class="badge" [class.success]="due === 0">{{ due > 0 ? language.get('To pay') + ': ' + (due | getPrice) : language.get('Paid') }}</span>
           }
@@ -96,7 +114,7 @@
 
         <div class="actions">
           @if (isCart) {
-            <ion-button color="primary" expand="block" [disabled]="hasSoldOut || saving" (click)="submit()">
+            <ion-button color="primary" expand="block" [disabled]="saving" (click)="submit()">
               {{ (data.addToOrder == undefined) ? language.get('Proceed to order') : language.get('Add to the order') + ' ' + data.addToOrder }}
             </ion-button>
           } @else {

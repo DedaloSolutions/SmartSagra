@@ -57,6 +57,15 @@ setup('dati di prova', async () => {
     await api(sessions.Cashier, 'POST', `order/${order.id}/payments`, { amount: 31, received: 50 });
     await api(sessions.Waiter, 'PATCH', `order/${order.id}/status`, { status: 'sent', items: [ { plateId: plates[0], index: 0 }, { plateId: plates[2], index: 0 } ] });
 
+    // Un ordine pagato in contanti, con un piatto da sostituire e uno già tolto da rimborsare
+    const finished = await api(sessions.User, 'POST', 'order', { plates: [ item(plates[0], 1, 'senza parmigiano'), item(plates[3], 1) ] });
+    await api(admin, 'POST', 'group', { name: 'Famiglia Degli Alessandri', color: '#2980b9', ordersId: [ finished.id ], tableId: tables[1] });
+    await api(sessions.Cashier, 'POST', `order/${finished.id}/payments`, { amount: 14.5, received: 20 });
+    const items = [ { plateId: plates[0], index: 0 }, { plateId: plates[3], index: 0 } ];
+    await api(sessions.Waiter, 'PATCH', `order/${finished.id}/status`, { status: 'sent', items });
+    await api(sessions.Cook, 'PATCH', `order/${finished.id}/status`, { status: 'unavailable', items });
+    await api(sessions.Waiter, 'POST', `order/${finished.id}/replace`, { plateId: plates[3], index: 0, replacementId: plates[4] });
+
     // Una prenotazione per domani
     const date = new Date();
     date.setDate(date.getDate() + 1);

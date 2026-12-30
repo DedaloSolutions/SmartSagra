@@ -31,11 +31,13 @@ export class ManageBookingsPage implements OnInit, OnDestroy {
 
     // Aggiorno le prenotazioni quando cambiano e dopo una riconnessione
     this.user.socket?.on('booking:refresh', this.load);
+    this.user.socket?.on('settings:edit', this.load);
     this.user.socket?.on('connect', this.load);
   }
 
   ngOnDestroy(): void {
     this.user.socket?.off('booking:refresh', this.load);
+    this.user.socket?.off('settings:edit', this.load);
     this.user.socket?.off('connect', this.load);
   }
 
@@ -62,6 +64,13 @@ export class ManageBookingsPage implements OnInit, OnDestroy {
 
   load = async (): Promise<void> => {
     const loadId = ++this.loadId;
+
+    // La sagra può smettere di accettare prenotazioni mentre la pagina è aperta
+    if(!this.data.settings.bookingsEnabled) {
+      this.bookings = [];
+      this.loaded = true;
+      return;
+    }
 
     if(!this.day) {
       this.bookings = [];

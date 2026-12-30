@@ -10,6 +10,10 @@ export default class Settings extends BaseEntity {
     @Column({ default: false })
     paymentRequired: boolean;
 
+    // Da spento, le prenotazioni non sono visibili e non tengono occupati i tavoli
+    @Column({ default: true })
+    bookingsEnabled: boolean;
+
     // Giorni della sagra, nel formato AAAA-MM-GG
     @Column({ type: 'json' })
     days: string[];
@@ -42,6 +46,7 @@ export default class Settings extends BaseEntity {
     toJSON() {
         return {
             paymentRequired: this.paymentRequired,
+            bookingsEnabled: this.bookingsEnabled,
             days: this.days,
             openAt: this.openAt,
             closeAt: this.closeAt,

@@ -275,6 +275,12 @@ export default class GroupController {
             if(group == undefined)
                 throw new RestException('Group not found', undefined, 404);
 
+            // Dopo aver liberato il tavolo, nessuno potrebbe più sostituire i piatti finiti in cucina
+            const orders = await Order.find({ relations: { plates: true }, where: { groupId: group.id } });
+
+            if(orders.some(({ plates }) => plates.some(({ info }) => info.some(({ status }) => status === 'unavailable'))))
+                throw new RestException('Some plates still have to be replaced', undefined, 409);
+
             // Creo una transaction
             const transaction = await getTransaction();
 

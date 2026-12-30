@@ -6,6 +6,7 @@ import { LanguageService } from "./language/language.service";
 import { BackService } from "./back/back.service";
 
 import { DataService } from "./data/data.service";
+import { SoldOutService } from "./sold-out/sold-out.service";
 import { ReceiptService } from "./receipt/receipt.service";
 
 export {
@@ -13,5 +14,6 @@ export {
     LanguageService,
     BackService,
     DataService,
+    SoldOutService,
     ReceiptService
 }

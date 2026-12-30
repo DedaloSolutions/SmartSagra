@@ -46,6 +46,9 @@ test('passaggi di stato di un piatto', () => {
     assert.ok(!canChangeStatus('Cook', 'new', 'sent'));
     assert.ok(!canChangeStatus('Waiter', 'sent', 'delivered'));
     assert.ok(!canChangeStatus('User', 'new', 'sent'));
+    assert.ok(canChangeStatus('Cook', 'sent', 'unavailable'));
+    assert.ok(!canChangeStatus('Cook', 'ready', 'unavailable'));
+    assert.ok(!canChangeStatus('Waiter', 'unavailable', 'delivered'));
     assert.ok(!canChangeStatus('Administrator', 'delivered', 'new'));
 
     // Annullando un piatto pronto resta l'attesa originale

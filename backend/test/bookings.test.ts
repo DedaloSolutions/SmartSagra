@@ -206,3 +206,20 @@ test('chi ha telefonato si siede senza ordini da collegare', async () => {
     assert.equal(groups[0].name, 'Verdi');
     assert.equal(groups[0].people, 6);
 });
+
+test('se le prenotazioni sono disattivate, vengono rifiutate senza perdere quelle già fatte', async (context) => {
+    context.after(() => server.updateSettings({ bookingsEnabled: true }));
+
+    assert.equal((await book(customers[0], 2)).status, 200);
+    assert.equal((await server.ok(server.admin, 'GET', 'booking/upcoming')).count, 1);
+
+    await server.updateSettings({ bookingsEnabled: false });
+    assert.equal((await book(customers[1], 2)).status, 409);
+    assert.equal((await server.request(customers[0], 'GET', 'booking/shifts?people=2')).status, 409);
+    assert.equal((await server.request(customers[0], 'GET', 'booking/mine')).status, 409);
+    assert.deepEqual(await server.ok(receptionist, 'GET', 'booking/list?day=' + getDay(1)), []);
+
+    // Riattivandole tornano visibili
+    await server.updateSettings({ bookingsEnabled: true });
+    assert.equal((await server.ok(receptionist, 'GET', 'booking/list?day=' + getDay(1))).length, 1);
+});

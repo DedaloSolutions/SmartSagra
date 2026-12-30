@@ -1,0 +1,77 @@
+:host {
+    text-align: left;
+
+    ion-searchbar {
+        padding: 0 0 var(--app-space-2) 0;
+
+        --background: var(--app-surface-soft);
+        --border-radius: var(--app-radius-small);
+    }
+
+    .plates {
+        max-height: 38vh;
+        margin-bottom: var(--app-space-4);
+
+        overflow-y: auto;
+
+        border: 1px solid var(--app-border);
+        border-radius: var(--app-radius-small);
+
+        > button {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--app-space-3);
+
+            width: 100%;
+            min-height: 48px;
+            padding: var(--app-space-2) var(--app-space-3);
+
+            background-color: transparent;
+            color: inherit;
+
+            font: inherit;
+            text-align: left;
+
+            &:not(:last-child) {
+                border-bottom: 1px solid var(--app-border);
+            }
+
+            > span {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            > .price {
+                flex-shrink: 0;
+
+                color: var(--app-text-soft);
+                font-variant-numeric: tabular-nums;
+            }
+
+            &.active {
+                background-color: var(--app-accent-soft);
+                color: var(--app-accent-text);
+
+                font-weight: 600;
+
+                > .price {
+                    color: inherit;
+                }
+            }
+        }
+
+        > p {
+            margin: 0;
+            padding: var(--app-space-3);
+        }
+    }
+
+    .submit::part(native) {
+        white-space: normal;
+    }
+
+    .error {
+        color: var(--ion-color-danger);
+    }
+}
