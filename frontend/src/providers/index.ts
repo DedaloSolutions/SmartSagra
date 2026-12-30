@@ -8,6 +8,7 @@ import { BackService } from "./back/back.service";
 import { DataService } from "./data/data.service";
 import { SoldOutService } from "./sold-out/sold-out.service";
 import { ReceiptService } from "./receipt/receipt.service";
+import { UpdateService } from "./update/update.service";
 
 export {
     UserService, RestException,
@@ -15,5 +16,6 @@ export {
     BackService,
     DataService,
     SoldOutService,
-    ReceiptService
+    ReceiptService,
+    UpdateService
 }
