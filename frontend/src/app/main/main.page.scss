@@ -19,7 +19,7 @@
         padding: var(--app-space-5);
         padding-top: env(safe-area-inset-top);
 
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 70%), url('/assets/images/cover.jpg') 50% 20% / cover #000000;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 70%), url('../../assets/images/cover.jpg') 50% 20% / cover #000000;
         color: #ffffff;
 
         > .brand {

@@ -6,7 +6,15 @@ Table service for a *sagra*, the Italian village food festival. Customers order 
 
 ## Try it
 
-All you need is [Docker](https://docs.docker.com/get-docker/). No accounts or external services.
+**[Open the live demo](https://dedalosolutions.github.io/SmartSagra/)** and pick a role on the sign-in page. There is nothing to install and no account to create.
+
+- **How it works:** everything runs in your browser, including the backend and its database, so nothing you do leaves your device.
+- **Several roles at once:** open another tab and pick a different role to see the live updates. This needs a browser that supports shared workers; without them, each tab has its own festival.
+- **Starting over:** close all the tabs.
+
+### On your computer
+
+To run the real services, with emails and separate devices, all you need is [Docker](https://docs.docker.com/get-docker/). No accounts or external services.
 
 ```sh
 docker compose up --build
@@ -62,6 +70,7 @@ flowchart LR
 - **`frontend/`**: a single app for every role. It reloads its data on its own after a dropped connection.
 - **`backend/`**: API, role-based permissions and real-time updates. Database migrations run at startup.
 - **`e2e/`**: tests of the whole app in a browser.
+- **`pages/`**: builds the live demo. The same backend code runs in a web worker, with SQLite in memory instead of MariaDB and small replacements for the Node.js modules it uses.
 
 Some design choices:
 
@@ -94,8 +103,9 @@ npm start
 | `backend` | `npm test` | Permissions, menu, orders, payments, refunds, bookings and concurrent requests |
 | `frontend` | `npm test` | Amounts, statuses and real-time updates |
 | `e2e` | `npm ci && npm run build && npm test` | The complete flow, every screen size and WCAG AA accessibility |
+| `pages`, then `e2e` | `npm ci && npm run build`, then `npm run test:pages` | The live demo, with several roles in the same browser |
 
-The tests create their own databases, with names ending in `_test`. They use MariaDB at `127.0.0.1` with user `root` and no password: to change this, set `TEST_DB_HOST`, `TEST_DB_USER` and `TEST_DB_PASSWORD`. GitHub Actions runs the same checks on every push.
+The tests create their own databases, with names ending in `_test`. They use MariaDB at `127.0.0.1` with user `root` and no password: to change this, set `TEST_DB_HOST`, `TEST_DB_USER` and `TEST_DB_PASSWORD`. GitHub Actions runs the same checks on every push, and publishes the live demo from `main`. To open it locally, run `npm start` in `pages` after building it.
 
 ### Android app
 

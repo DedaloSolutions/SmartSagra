@@ -8,6 +8,7 @@ import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { LanguageService, UserService } from 'src/providers';
+import { connectionProviders } from 'src/providers/user/connection';
 
 
 import { registerLocaleData } from '@angular/common';
@@ -27,6 +28,7 @@ registerLocaleData(localeIt);
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    ...connectionProviders,
     { provide: LOCALE_ID, useValue: 'it' },
     { 
       provide: APP_INITIALIZER,

@@ -1,4 +1,4 @@
-import { Preferences } from '@capacitor/preferences';
+import { storage } from '../connection';
 
 export default class Setting<T = any> {
     protected _name: string;
@@ -24,7 +24,7 @@ export default class Setting<T = any> {
     static async get<T = any>(name: string, strict: 'never'): Promise<Setting<T> | null>
     static async get<T = any>(name: string, strict?: 'always' | 'cast' | 'never'): Promise<Setting<T | null> | null> {
         // Cerco l'impostazione nel database
-        const { value } = await Preferences.get({ key: name });
+        const { value } = await storage.get({ key: name });
 
         // Se non l'ho trovata
         if(value == undefined) {
@@ -43,7 +43,7 @@ export default class Setting<T = any> {
     }
 
     async set(value?: T): Promise<void> {
-        await Preferences.set({ key: this._name, value: JSON.stringify(value || this._value) });
+        await storage.set({ key: this._name, value: JSON.stringify(value || this._value) });
         this._value = (value || this._value);
     }
 }

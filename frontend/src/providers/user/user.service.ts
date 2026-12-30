@@ -6,12 +6,13 @@ import { RestException } from './RestException';
 import { AlertController, ToastController } from '@ionic/angular';
 import { LanguageService } from '../language/language.service';
 import { RequestOptions } from './RequestOptions';
-import { Socket, io } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
 import { Router } from '@angular/router';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics } from '@capacitor/haptics';
 import { Setting } from './models';
+import { io } from './connection';
 import { DataService } from '../data/data.service';
 
 // Definito nel progetto Android, in LocalNetworkPlugin.java

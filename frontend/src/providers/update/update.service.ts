@@ -30,7 +30,7 @@ export class UpdateService {
       return;
 
     try {
-      const response = await fetch('/index.html', { cache: 'no-cache' });
+      const response = await fetch('index.html', { cache: 'no-cache' });
       const html = await response.text();
 
       if(this.notified || !response.ok || !html.includes('<app-root') || html.includes(current))

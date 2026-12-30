@@ -5,7 +5,8 @@
   "description": "Prove dell'app completa: backend, frontend e database",
   "scripts": {
     "build": "npm --prefix ../backend run build && npm --prefix ../frontend run build",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:pages": "playwright test --config pages.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

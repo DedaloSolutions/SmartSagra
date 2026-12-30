@@ -75,6 +75,23 @@
               ],
               "outputHashing": "all"
             },
+            "pages": {
+              "outputPath": {
+                "base": "../pages/www",
+                "browser": ""
+              },
+              "baseHref": "/SmartSagra/",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.prod.ts"
+                },
+                {
+                  "replace": "src/providers/user/connection.ts",
+                  "with": "src/providers/user/connection.pages.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

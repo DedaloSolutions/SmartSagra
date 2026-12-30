@@ -1,0 +1,14 @@
+{
+  "name": "smartsagra_pages",
+  "version": "1.0.0",
+  "private": true,
+  "description": "La demo per GitHub Pages: il backend gira nel browser, con un database in memoria",
+  "scripts": {
+    "build": "npm --prefix ../backend run build && npm --prefix ../frontend run build -- --configuration production,pages && node build.mjs",
+    "start": "node serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "sql.js": "^1.17.0"
+  }
+}

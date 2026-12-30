@@ -50,6 +50,14 @@
         }
       </div>
       <p>{{ language.get('The data is made up. No email or payment is real.') }}</p>
+      @if (inBrowser) {
+        <p>
+          {{ language.get('Everything runs in your browser: when you close the page, the festival starts over.') }}
+          @if (sharedByTabs) {
+            {{ language.get('Open another tab to try two roles together.') }}
+          }
+        </p>
+      }
     </section>
   }
 

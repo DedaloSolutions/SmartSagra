@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { LanguageService, RestException, UserService } from 'src/providers';
+import { inBrowser, sharedByTabs } from 'src/providers/user/connection';
 
 @Component({
     selector: 'app-login',
@@ -19,6 +20,10 @@ export class LoginPage implements OnInit {
 
   // Accessi rapidi, forniti dal server solo in modalità demo
   accounts: Array<{ role: string, email: string, password: string }> = [];
+
+  // Demo senza server, su GitHub Pages
+  readonly inBrowser: boolean = inBrowser;
+  readonly sharedByTabs: boolean = sharedByTabs;
 
   // Scelta del server, solo nell'app installata
   choosingServer: boolean = false;

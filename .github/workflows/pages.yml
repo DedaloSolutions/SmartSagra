@@ -1,0 +1,53 @@
+name: Demo
+
+# Pubblica su GitHub Pages la demo che gira nel browser
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una pubblicazione alla volta, senza interrompere quella in corso
+concurrency:
+  group: pages
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: npm ci --prefix pages
+      - run: npm ci --prefix e2e
+      - run: npm run build
+        working-directory: pages
+      - run: npm run test:pages
+        working-directory: e2e
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages/www
+
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
