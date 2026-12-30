@@ -8,6 +8,7 @@ router.get('/list', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'A
 router.get('/list/:page', verifyToken('accessToken'), verifyRole('User', 'Cashier', 'Administrator'), CategoryController.getList);
 router.get('/:id', verifyToken('accessToken'), verifyRole('Administrator'), CategoryController.get);
 router.post('/', parseMultipart, verifyToken('accessToken'), verifyRole('Administrator'), CategoryController.insert);
+router.patch('/order', verifyToken('accessToken'), verifyRole('Administrator'), CategoryController.updateOrder);
 router.patch('/:id', parseMultipart, verifyToken('accessToken'), verifyRole('Administrator'), CategoryController.update);
 router.delete('/:id', verifyToken('accessToken'), verifyRole('Administrator'), CategoryController.delete);
 

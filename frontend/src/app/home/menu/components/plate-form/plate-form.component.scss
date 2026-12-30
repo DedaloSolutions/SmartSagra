@@ -1,6 +1,40 @@
 :host {
     text-align: left;
 
+    .picture {
+        display: flex;
+        align-items: center;
+        gap: var(--app-space-3);
+
+        margin-bottom: var(--app-space-4);
+
+        > img {
+            flex-shrink: 0;
+
+            width: 112px;
+            height: 84px;
+
+            background-color: var(--app-accent-soft);
+
+            border-radius: var(--app-radius-small);
+            object-fit: cover;
+        }
+
+        > div {
+            min-width: 0;
+        }
+    }
+
+    .columns {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: var(--app-space-3);
+
+        > .field {
+            min-width: 0;
+        }
+    }
+
     textarea {
         width: 100%;
         padding: var(--app-space-3);

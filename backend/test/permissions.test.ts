@@ -23,6 +23,7 @@ const RULES: { [route: string]: Role[] } = {
     'GET /category/list/:page': [ 'User', 'Cashier', 'Administrator' ],
     'GET /category/:id': [ 'Administrator' ],
     'POST /category/': [ 'Administrator' ],
+    'PATCH /category/order': [ 'Administrator' ],
     'PATCH /category/:id': [ 'Administrator' ],
     'DELETE /category/:id': [ 'Administrator' ],
 
@@ -55,6 +56,7 @@ const RULES: { [route: string]: Role[] } = {
     'GET /plate/:id': ROLES,
     'GET /plate/:id/picture': ROLES,
     'POST /plate/': [ 'Administrator' ],
+    'PATCH /plate/order': [ 'Administrator' ],
     'PATCH /plate/:id': [ 'Administrator' ],
     'PATCH /plate/:id/sold-out': [ 'Cook', 'Administrator' ],
     'DELETE /plate/:id': [ 'Administrator' ],

@@ -37,6 +37,7 @@ async function open(browser: Browser, user: Role | Session, url: string, viewpor
 test('un piatto esaurito va tolto prima di confermare, in cassa e nel carrello', async ({ browser }) => {
     const plateId = await createPlate('Stinco', 12);
     const otherId = await createPlate('Costine', 9);
+    const deletedId = await createPlate('Trippa', 7);
     const cashPage = await open(browser, 'Cashier', '/home/cash-register', DESKTOP);
     const customerPage = await open(browser, customer, '/home');
     const tile = cashPage.locator('.plate').filter({ hasText: 'Stinco' });
@@ -44,6 +45,7 @@ test('un piatto esaurito va tolto prima di confermare, in cassa e nel carrello',
     // La cassa vede la disponibilità, ma non la può cambiare
     await tile.locator('.add').click();
     await cashPage.locator('.plate').filter({ hasText: 'Costine' }).locator('.add').click();
+    await cashPage.locator('.plate').filter({ hasText: 'Trippa' }).locator('.add').click();
     await expect(cashPage.locator('button.availability')).toHaveCount(0);
 
     await customerPage.getByRole('button', { name: 'Aggiungi Stinco' }).click();
@@ -64,6 +66,11 @@ test('un piatto esaurito va tolto prima di confermare, in cassa e nel carrello',
         for(const button of [ 'Indietro', 'Togli dall\'ordine' ]) {
             await submit.click();
             await expect(alert).toContainText('1 × Stinco');
+
+            // Un piatto eliminato con l'avviso aperto non deve impedire di togliere quello esaurito
+            if(page === cashPage && button !== 'Indietro')
+                await api(admin, 'DELETE', `plate/${deletedId}`);
+
             await alert.getByRole('button', { name: button }).click();
             await expect(alert).toHaveCount(0);
         }

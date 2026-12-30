@@ -21,13 +21,14 @@ Quando i servizi sono pronti apri **http://localhost:8100** e scegli un ruolo ne
 | Accoglienza | `accoglienza@example.com` | Assegnare i tavoli sulla mappa, gestire le prenotazioni |
 | Cameriere | `cameriere@example.com` | Inviare i piatti in cucina, consegnarli e sostituire quelli finiti |
 | Cuoco | `cucina@example.com` | Vedere le comande e segnare i piatti pronti, finiti o esauriti |
-| Amministratore | `admin@example.com` | Tutto, più menu, utenti, impostazioni e riepilogo degli incassi |
+| Amministratore | `admin@example.com` | Tutto, più modificare il menu, gli utenti e le impostazioni, e vedere il riepilogo degli incassi |
 
 La password è `SagraDemo1!` per tutti.
 
 - **Più ruoli insieme:** usa browser o finestre in incognito diverse, per vedere gli aggiornamenti in tempo reale.
 - **Email:** arrivano nella casella di prova su http://localhost:8025, non vengono mai spedite davvero.
 - **Pagamenti online:** sono simulati, e si può scegliere se farli riuscire o fallire.
+- **Menu:** è quello della Sagra delle Tagliatelle di Cremolino (AL) del 2024. L'amministratore può cambiare piatti, prezzi, foto, allergeni e ordine dalla pagina "Menù".
 - **Ripartire da capo:** `docker compose up -d --force-recreate`. I dati restano in memoria, quindi la sagra torna allo stato iniziale con date aggiornate a oggi.
 - **Dal telefono:** avvia con l'indirizzo del computer nella rete locale, ad esempio `APP_HOST=192.168.1.20 docker compose up --build`, e apri `http://192.168.1.20:8100`. Le credenziali sono pubbliche: fallo solo in una rete fidata.
 
@@ -87,7 +88,7 @@ npm start
 
 | Cartella | Comando | Cosa prova |
 |---|---|---|
-| `backend` | `npm test` | Permessi, ordini, pagamenti, rimborsi, prenotazioni e richieste contemporanee |
+| `backend` | `npm test` | Permessi, menu, ordini, pagamenti, rimborsi, prenotazioni e richieste contemporanee |
 | `frontend` | `npm test` | Importi, stati e aggiornamenti in tempo reale |
 | `e2e` | `npm ci && npm run build && npm test` | Percorso completo, ogni formato di schermo e accessibilità WCAG AA |
 

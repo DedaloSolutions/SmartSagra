@@ -3,6 +3,7 @@ import { ToastController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { Plate } from 'src/models';
 import { DataService, LanguageService, UserService } from 'src/providers';
+import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
 interface NavigationItem {
   label: string,
@@ -33,6 +34,7 @@ const ITEMS: { [role: string]: NavigationItem[] } = {
   Administrator: [
     { label: 'Manage tables', short: 'Tables', icon: 'grid-outline', url: '/home/tables' },
     { label: 'Cash register', icon: 'cash-outline', url: '/home/cash-register' },
+    { label: 'Menu', icon: 'fast-food-outline', url: '/home/menu' },
     { label: 'Kitchen', icon: 'restaurant-outline', url: '/home/kitchen' },
     { label: 'Bookings', short: 'Booked tables', icon: 'calendar-outline', url: '/home/manage-bookings' },
     { label: 'Payments', icon: 'receipt-outline', url: '/home/payments' },
@@ -59,11 +61,15 @@ export class HomePage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subscription = this.data.soldOut.subscribe((plate) => this.onSoldOut(plate));
+    this.user.socket?.on('plate:picture', this.onPlatePicture);
   }
 
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
+    this.user.socket?.off('plate:picture', this.onPlatePicture);
   }
+
+  private onPlatePicture = (plateId: number) => GetPlateImagePipe.refresh(plateId, this.user);
 
   /**
    * Avvisa subito la cassa di ogni piatto esaurito, e il cliente solo di quelli che ha nel carrello

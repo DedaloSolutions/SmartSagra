@@ -9,7 +9,6 @@ import { CashRegisterPageRoutingModule } from './cash-register-routing.module';
 
 import { CashRegisterPage } from './cash-register.page';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
-import { PlateDetailsComponent } from './components/plate-details/plate-details.component';
 import { FillPipe } from './pipes/fill/fill.pipe';
 
 @NgModule({
@@ -23,7 +22,6 @@ import { FillPipe } from './pipes/fill/fill.pipe';
   declarations: [
     CashRegisterPage,
     OrderSuccessfulComponent,
-    PlateDetailsComponent,
     FillPipe
   ]
 })

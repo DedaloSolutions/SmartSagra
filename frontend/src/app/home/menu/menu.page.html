@@ -1,0 +1,66 @@
+<dedalo-page-header id="header" [title]="language.get('Menu')">
+  <ion-button color="primary" (click)="addCategory()">
+    <ion-icon aria-hidden="true" slot="start" name="add"></ion-icon>
+    {{ language.get('Category') }}
+  </ion-button>
+</dedalo-page-header>
+
+<div class="page-body ion-content-scroll-host">
+  <p class="hint">{{ language.get('Tap a plate to edit it. Customers and cash desks see the changes right away; orders already placed keep their prices.') }}</p>
+
+  @for (category of data.categories; track category.id; let first = $first, last = $last, index = $index) {
+    <section>
+      <div class="category">
+        <h2>{{ category.name }}</h2>
+
+        <ion-button fill="clear" color="dark" [disabled]="first" [attr.aria-label]="language.get('Move up') + ' ' + category.name" (click)="moveCategory(index, -1)">
+          <ion-icon aria-hidden="true" slot="icon-only" name="arrow-up-outline"></ion-icon>
+        </ion-button>
+        <ion-button fill="clear" color="dark" [disabled]="last" [attr.aria-label]="language.get('Move down') + ' ' + category.name" (click)="moveCategory(index, 1)">
+          <ion-icon aria-hidden="true" slot="icon-only" name="arrow-down-outline"></ion-icon>
+        </ion-button>
+        <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Rename') + ' ' + category.name" (click)="renameCategory(category)">
+          <ion-icon aria-hidden="true" slot="icon-only" name="create-outline"></ion-icon>
+        </ion-button>
+        <ion-button fill="clear" color="danger" [attr.aria-label]="language.get('Delete') + ' ' + category.name" (click)="removeCategory(category)">
+          <ion-icon aria-hidden="true" slot="icon-only" name="trash-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      @if (category.id | getPlatesByCategory: data.plates; as plates) {
+        @for (plate of plates; track plate.id; let first = $first, last = $last, index = $index) {
+          <div class="card plate">
+            <button type="button" class="open" (click)="open(category.id, plate)">
+              <img alt="" [src]="(plate.id | getPlateImage | async) ?? 'assets/images/default-plate.svg'"/>
+              <span class="info">
+                <b>{{ plate.name }}</b>
+                <span class="price">{{ plate.price | getPrice }}</span>
+                @if (plate.soldOut) {
+                  <span class="sold-out">{{ language.get('Sold out') }}</span>
+                }
+                @if (plate.allergens.length > 0) {
+                  <span class="allergens">{{ getAllergens(plate) }}</span>
+                }
+              </span>
+            </button>
+
+            <!-- Ordine nella categoria -->
+            @if (plates.length > 1) {
+              <ion-button fill="clear" color="dark" [disabled]="first" [attr.aria-label]="language.get('Move up') + ' ' + plate.name" (click)="movePlate(plates, index, -1)">
+                <ion-icon aria-hidden="true" slot="icon-only" name="arrow-up-outline"></ion-icon>
+              </ion-button>
+              <ion-button fill="clear" color="dark" [disabled]="last" [attr.aria-label]="language.get('Move down') + ' ' + plate.name" (click)="movePlate(plates, index, 1)">
+                <ion-icon aria-hidden="true" slot="icon-only" name="arrow-down-outline"></ion-icon>
+              </ion-button>
+            }
+          </div>
+        }
+      }
+
+      <button type="button" class="new" [attr.aria-label]="language.get('Add plate') + ' · ' + category.name" (click)="open(category.id)">
+        <ion-icon aria-hidden="true" name="add-outline"></ion-icon>
+        {{ language.get('Add plate') }}
+      </button>
+    </section>
+  }
+</div>

@@ -1,11 +1,9 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { AlertController, ModalController, ToastController } from '@ionic/angular';
+import { ModalController, ToastController } from '@ionic/angular';
 import { Category, Order, Plate, PlateAmount } from 'src/models';
 import { DataService, LanguageService, RestException, SoldOutService, UserService } from 'src/providers';
 import { OrderSuccessfulComponent } from './components/order-successful/order-successful.component';
 import { CollectPaymentComponent } from 'src/custom/components/collect-payment/collect-payment.component';
-import { PlateDetailsComponent } from './components/plate-details/plate-details.component';
-import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-image.pipe';
 
 @Component({
     selector: 'app-cash-register',
@@ -15,17 +13,11 @@ import { GetPlateImagePipe } from 'src/custom/pipes/get-plate-image/get-plate-im
     standalone: false
 })
 export class CashRegisterPage implements OnInit, OnDestroy {
-  categories: Category[] = [];
-
   order: Omit<Order, 'id' | 'createdAt'> = { plates: [] }
-  loaded: boolean = false;
   showOrder: boolean = false;
   selectedCategory?: number;
 
-  edit: boolean = false;
-
-  constructor(private alert: AlertController,
-              private modalCtrl: ModalController,
+  constructor(private modalCtrl: ModalController,
               private toast: ToastController,
               private soldOut: SoldOutService,
               public language: LanguageService,
@@ -33,82 +25,41 @@ export class CashRegisterPage implements OnInit, OnDestroy {
               public data: DataService) { }
 
   ngOnInit(): void {
-    this.load();
-
     // Aggiungo i listener per gli eventi websocket
-    this.user.socket?.on('category:add', this.onCategoryAdd);
-    this.user.socket?.on('category:edit', this.onCategoryEdit);
-    this.user.socket?.on('category:delete', this.onCategoryDelete);
     this.user.socket?.on('plate:delete', this.onPlateDelete);
-    this.user.socket?.on('connect', this.load);
+    this.user.socket?.on('connect', this.removeDeleted);
   }
 
   ngOnDestroy(): void {
     // Rimuovo i listener per gli eventi websocket
-    this.user.socket?.off('category:add', this.onCategoryAdd);
-    this.user.socket?.off('category:edit', this.onCategoryEdit);
-    this.user.socket?.off('category:delete', this.onCategoryDelete);
     this.user.socket?.off('plate:delete', this.onPlateDelete);
-    this.user.socket?.off('connect', this.load);
+    this.user.socket?.off('connect', this.removeDeleted);
   }
 
   /**
-   * Carica le categorie, anche dopo una riconnessione
+   * Toglie dall'ordine i piatti eliminati mentre mancava la connessione
    */
-  private load = async (): Promise<void> => {
-    try {
-      this.categories = await this.user.api('GET', 'category/list');
+  private removeDeleted = async (): Promise<void> => {
+    await this.data.reloading;
 
-      // Tolgo dall'ordine i piatti eliminati mentre mancava la connessione
-      await this.data.reloading;
-      this.order.plates = this.order.plates.filter(({ id }) => this.data.plates.some((plate) => plate.id === id));
-    } catch (exception) {
-      await this.showError(exception);
-    } finally {
-      this.loaded = true;
-    }
+    for(const { id } of [ ...this.order.plates ])
+      if(!this.data.plates.some((plate) => plate.id === id))
+        this.onPlateDelete(id);
   }
-  
 
   private onPlateDelete = (plateId: number) => {
-    // Rimuovo il piatto dall'ordine in corso, perché non è più ordinabile
-    this.order.plates = this.order.plates.filter(({ id }) => id !== plateId);
+    // Rimuovo il piatto dall'ordine in corso, perché non è più ordinabile. L'array resta lo stesso, perché può essere in uso nell'avviso dei piatti esauriti
+    const index = this.order.plates.findIndex(({ id }) => id === plateId);
+
+    if(index !== -1)
+      this.order.plates.splice(index, 1);
   }
-
-  private onCategoryAdd = (category: Category) => {
-    // Aggiungo la categoria all'array
-    this.categories.push(category);
-  }
-
-  private onCategoryEdit = (category: Category) => {
-    // Cerco la categoria nell'array
-    const index = this.categories.findIndex(({ id }) => id === category.id);
-
-    if(index === -1)
-      return;
-
-    // Aggiorno la categoria
-    this.categories[index] = category;
-  }
-
-  private onCategoryDelete = (categoryId: number) => {
-    // Cerco la categoria nell'array
-    const index = this.categories.findIndex(({ id }) => id === categoryId);
-
-    if(index === -1)
-      return;
-
-    // Rimuovo la categoria
-    this.categories.splice(index, 1);
-  }
-
-
 
   /**
    * Categorie con almeno un piatto
    */
   get filledCategories(): Category[] {
-    return this.categories.filter(({ id }) => this.data.plates.some(({ categoryId }) => categoryId === id));
+    return this.data.categories.filter(({ id }) => this.data.plates.some(({ categoryId }) => categoryId === id));
   }
 
   /**
@@ -116,10 +67,10 @@ export class CashRegisterPage implements OnInit, OnDestroy {
    */
   get visibleCategories(): Category[] {
     // La categoria scelta potrebbe essere stata eliminata
-    if(!this.categories.some(({ id }) => id === this.selectedCategory))
-      return this.categories;
+    if(!this.data.categories.some(({ id }) => id === this.selectedCategory))
+      return this.data.categories;
 
-    return this.categories.filter(({ id }) => id === this.selectedCategory);
+    return this.data.categories.filter(({ id }) => id === this.selectedCategory);
   }
 
   /**
@@ -246,296 +197,11 @@ export class CashRegisterPage implements OnInit, OnDestroy {
   }
 
 
-  async addCategory() {
-    try {
-      // Effettuo la richiesta
-      const category: Category = await this.user.api('POST', 'category', { body: { name: 'Nuova categoria', price: 1 } });
-
-      // Inserisco la categoria nell'array
-      this.categories.push(category);
-    } catch (exception) {
-      await this.showError(exception);
-    }
-  }
-
-  async updateCategory<T extends keyof Category>(category: Category, propertyKey: T, element: HTMLInputElement) {
-    try {
-      // Estrapolo il valore
-      const value = element.value;
-
-      // Se il valore non è cambiato
-      if(value === category[propertyKey])
-        return;
-
-      // Effettuo la richiesta
-      await this.user.api('PATCH', 'category/' + category.id, { body: { [propertyKey]: value } });
-
-      // Aggiorno il valore nell'oggetto
-      category[propertyKey] = value as Category[T];
-    } catch (exception) {
-      // Imposto nuovamente il valore precedente
-      element.value = String(category[propertyKey]);
-
-      await this.showError(exception);
-    }
-  }
-
-  async removeCategory(category: Category) {
-    try {
-      // Controllo se la categoria ha qualche piatto
-      if(this.data.plates.some(({ categoryId }) => categoryId === category.id)) {
-        // Mostro un'alert
-        const alert = await this.alert.create({
-          message: this.language.get('You cannot delete a category if it has plates in it'),
-          mode: 'ios',
-          buttons: [ { text: this.language.get('Ok') } ]
-        });
-
-        await alert.present();
-
-        // Esco dalla funzione
-        return;
-      }
-
-      
-      // Creo un'alert di conferma
-      const confirmed = await new Promise(
-        async (resolve) => {
-          const alert = await this.alert.create({
-            message: this.language.get('Are you sure to delete the category') + ' "' + category.name + '"?',
-            mode: 'ios',
-            buttons: [
-              {
-                text: this.language.get('Cancel'),
-                role: 'cancel'
-              },
-              {
-                text: this.language.get('Delete'),
-                role: 'destructive'
-              }
-            ]
-          });
-
-          alert.onDidDismiss().then(
-            ({ role }) => {
-              resolve(role === 'destructive');
-            }
-          );
-
-          await alert.present();
-        }
-      )
-
-      if(!confirmed)
-        return;
-
-
-      // Effettuo la richiesta
-      await this.user.api('DELETE', 'category/' + category.id);
-
-      // Cerco l'indice della categoria
-      const index = this.categories.findIndex(({ id }) => category.id === id);
-
-      if(index !== -1)
-        this.categories.splice(index, 1);
-    } catch (exception) {
-      await this.showError(exception);
-    }
-  }
-
-
-  async addPlate(category: Category) {
-    try {
-      // Effettuo la richiesta
-      const plate: Plate = await this.user.api('POST', 'plate', { body: { name: 'Nuovo piatto', price: 1, categoryId: category.id } });
-
-      // Inserisco il piatto nell'array
-      this.data.plates.push(plate);
-
-      // Riassegno l'array per aggiornare la pipe
-      this.data.plates = [ ...this.data.plates ];
-    } catch (exception) {
-      await this.showError(exception);
-    }
-  }
-
-  async updatePlate<T extends keyof Plate>(plate: Plate, propertyKey: T, element: HTMLInputElement) {
-    try {
-      // Estrapolo il valore
-      const value = (propertyKey === 'price') ? Number.parseFloat(element.value) : element.value;
-
-      // Se il valore non è cambiato
-      if(value === plate[propertyKey])
-        return;
-
-      if((typeof value === 'string' && value.trim().length === 0) || (typeof value === 'number' && Number.isNaN(value)))
-        throw new RestException(400, 'Insert a value');
-
-      // Effettuo la richiesta
-      await this.user.api('PATCH', 'plate/' + plate.id, { body: { [propertyKey]: value } });
-
-      // Aggiorno il valore nell'oggetto
-      plate[propertyKey] = value as Plate[T];
-    } catch (exception) {
-      // Imposto nuovamente il valore precedente
-      element.value = String(plate[propertyKey]);
-
-      await this.showError(exception);
-    }
-  }
-
-  async editDetails(plate: Plate) {
-    const modal = await this.modalCtrl.create({
-      component: PlateDetailsComponent,
-      componentProps: { plate },
-      cssClass: 'sheet'
-    });
-
-    await modal.present();
-  }
-
   async toggleSoldOut(plate: Plate) {
     try {
       // Effettuo la richiesta e aggiorno il piatto con la risposta
       const { soldOut }: Plate = await this.user.api('PATCH', 'plate/' + plate.id + '/sold-out', { body: { soldOut: !plate.soldOut } });
       plate.soldOut = soldOut;
-    } catch (exception) {
-      await this.showError(exception);
-    }
-  }
-
-  async updatePlatePicture(plate: Plate, url: string | null) {
-    try {
-      // Costruisco il form data
-      const body = new FormData();
-      
-      if(url == null)
-        body.set('picture', '');
-      else
-        body.set('picture', await (await fetch(url)).blob());
-
-      // Effettuo la richiesta
-      await this.user.api('PATCH', 'plate/' + plate.id, { body });
-
-      // Aggiorno l'url
-      GetPlateImagePipe.cache[plate.id]?.next(url);
-    } catch (exception) {
-      await this.showError(exception);
-    }
-  }
-
-  async removePlate(plate: Plate) {
-    try {
-      // Creo un'alert di conferma
-      const confirmed = await new Promise(
-        async (resolve) => {
-          const alert = await this.alert.create({
-            message: this.language.get('Are you sure to delete the plate') + ' "' + plate.name + '"?',
-            mode: 'ios',
-            buttons: [
-              {
-                text: this.language.get('Cancel'),
-                role: 'cancel'
-              },
-              {
-                text: this.language.get('Delete'),
-                role: 'destructive'
-              }
-            ]
-          });
-
-          alert.onDidDismiss().then(
-            ({ role }) => {
-              resolve(role === 'destructive');
-            }
-          );
-
-          await alert.present();
-        }
-      )
-
-      if(!confirmed)
-        return;
-
-      // Effettuo la richiesta
-      await this.user.api('DELETE', 'plate/' + plate.id);
-
-      // Cerco l'indice del piatto
-      const index = this.data.plates.findIndex(({ id }) => plate.id === id);
-
-      if(index !== -1)
-        this.data.plates.splice(index, 1);
-
-      // Riassegno l'array per fare aggiornare le pipe
-      this.data.plates = [ ...this.data.plates ];
-    } catch (exception) {
-      await this.showError(exception);
-    }
-  }
-
-
-  onDragStart(event: DragEvent, plate: Plate) {
-    // Imposto l'id del piatto e della categoria sull'evento del drag
-    event.dataTransfer?.setData('text/plain', JSON.stringify({ plateId: plate.id, categoryId: plate.categoryId }));
-    event.dataTransfer!.effectAllowed = 'move';
-  }
-
-  allowDrop(event: DragEvent) {
-    // Prevengo il comportamento di default
-    event.preventDefault();
-  }
-
-  async onDrop(event: DragEvent, targetCategory: Category) {
-    // Prevengo il comportamento di default
-    event.preventDefault();
-
-    // Estrapolo i dati dall'evento
-    const eventData = event.dataTransfer?.getData('text');
-
-    // Se non sono presenti
-    if(eventData == undefined)
-      // Esco dalla funzione
-      return;
-
-    // Altrimenti estrapolo l'id del piatto e della categoria di partenza
-    const { plateId, categoryId }: { plateId: number, categoryId: number } = JSON.parse(eventData);
-
-    // Se la categoria di partenza è la stessa della categoria di destinazione
-    if(categoryId === targetCategory.id)
-      // Esco dalla funzione
-      return;
-
-    // Ottengo il piatto
-    const plate = this.data.plates.find(({ id }) => id === plateId);
-
-    // Se non l'ho trovato
-    if(plate == undefined)
-      // Esco dalla funzione
-      return;
-
-    await this.setCategory(plate, targetCategory.id);
-  }
-
-  /**
-   * Sposta un piatto nella categoria scelta dall'elenco
-   */
-  async movePlate(plate: Plate, element: HTMLSelectElement) {
-    await this.setCategory(plate, Number.parseInt(element.value));
-
-    // Se il server ha rifiutato la modifica, ripristino la scelta
-    element.value = String(plate.categoryId);
-  }
-
-  private async setCategory(plate: Plate, categoryId: number) {
-    try {
-      // Effettuo la richiesta
-      await this.user.api('PATCH', 'plate/' + plate.id, { body: { categoryId } });
-
-      // Imposto la nuova categoria
-      plate.categoryId = categoryId;
-
-      // Riassegno l'array per aggiornare le pipe
-      this.data.plates = [ ...this.data.plates ];
     } catch (exception) {
       await this.showError(exception);
     }

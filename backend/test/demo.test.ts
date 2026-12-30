@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ACCOUNTS, PASSWORD } from '../src/demo/data';
+import { PLACE_ID } from '../src/common/place';
+import { ACCOUNTS, MENU, PASSWORD } from '../src/demo/data';
 import { TestServer } from './support/server';
 
 let server: TestServer;
@@ -23,13 +24,13 @@ test('ogni accesso rapido funziona e ha il proprio ruolo', async () => {
 test('la sagra di esempio è in corso, con dati coerenti', async () => {
     const [ plates, tables, tickets, bookings ] = await Promise.all([ 'plate/list', 'table/list', 'order/kitchen', 'booking/list' ].map((url) => server.ok(server.admin, 'GET', url)));
 
-    assert.equal(plates.length, 14);
+    assert.equal(plates.length, Object.values(MENU).flat().length + 1);
     assert.ok(tables.filter(({ groups }: { groups: unknown[] }) => groups.length > 0).length >= 3);
     assert.ok(tickets.length >= 3);
     assert.ok(Array.isArray(bookings));
 
     // Ogni piatto, tranne il coperto, ha la propria immagine
-    for(const { id } of plates.slice(1))
+    for(const { id } of plates.filter(({ id }: { id: number }) => id !== PLACE_ID))
         assert.equal((await server.request(server.admin, 'GET', `plate/${id}/picture`)).status, 200);
 
     // Il pagato di ogni ordine corrisponde ai suoi pagamenti

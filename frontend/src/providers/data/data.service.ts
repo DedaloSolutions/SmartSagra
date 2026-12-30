@@ -10,7 +10,7 @@ export class DataService {
   public readonly placeId: number = 1; // Id del piatto che rappresenta il coperto
   public currentOrder: Omit<Order, 'id' | 'createdAt'> = { plates: [] }; // Usato da User
   public addToOrder?: number; // Ordine già inviato a cui il cliente sta aggiungendo dei piatti
-  public categories: Category[] = []; // Usato da User
+  public categories: Category[] = []; // Usato da User, Cashier, Administrator
   public plates: Plate[] = []; // Usato da User, Cashier, Waiter, Administrator
   public fullscreen: boolean = false; // Nasconde il menu negli schermi della cucina
   public tables: Table[] = []; // Usato da Receptionist, Waiter, Administrator
@@ -50,12 +50,14 @@ export class DataService {
     user.socket?.on('plate:add', this.onPlateAdd);
     user.socket?.on('plate:edit', this.onPlateEdit);
     user.socket?.on('plate:delete', this.onPlateDelete);
+    user.socket?.on('plate:order', this.onPlateOrder);
 
-    // Se l'utente è un cliente
-    if(user.data.user.role === 'User') {
+    // Se l'utente è un cliente, un cassiere o un'amministratore
+    if(this.usesCategories(user)) {
       user.socket?.on('category:add', this.onCategoryAdd);
       user.socket?.on('category:edit', this.onCategoryEdit);
       user.socket?.on('category:delete', this.onCategoryDelete);
+      user.socket?.on('category:order', this.onCategoryOrder);
     }
 
     // Se l'utente è un receptionist, un cameriere o un'amministratore
@@ -83,6 +85,10 @@ export class DataService {
     }
   }
 
+  private usesCategories({ data }: UserService): boolean {
+    return ['User', 'Cashier', 'Administrator'].includes(data!.user.role);
+  }
+
   private usesTables({ data }: UserService): boolean {
     return ['Receptionist', 'Waiter', 'Administrator'].includes(data!.user.role);
   }
@@ -98,8 +104,7 @@ export class DataService {
     const [ settings, plates, categories, tables, bookings ]: [ Settings, Plate[], Category[] | undefined, Table[] | undefined, Booking[] | undefined ] = await Promise.all([
       user.api('GET', 'settings'),
       user.api('GET', 'plate/list'),
-      // Le categorie dividono il menu del cliente
-      (user.data?.user.role === 'User') ? user.api('GET', 'category/list') : undefined,
+      this.usesCategories(user) ? user.api('GET', 'category/list') : undefined,
       this.usesTables(user) ? user.api('GET', 'table/list') : undefined,
       // Le prenotazioni sono mostrate sulla mappa
       this.usesBookings(user) ? user.api('GET', 'booking/list', { reject: false }) : undefined
@@ -163,10 +168,12 @@ export class DataService {
     user.socket?.off('category:add', this.onCategoryAdd);
     user.socket?.off('category:edit', this.onCategoryEdit);
     user.socket?.off('category:delete', this.onCategoryDelete);
+    user.socket?.off('category:order', this.onCategoryOrder);
 
     user.socket?.off('plate:add', this.onPlateAdd);
     user.socket?.off('plate:edit', this.onPlateEdit);
     user.socket?.off('plate:delete', this.onPlateDelete);
+    user.socket?.off('plate:order', this.onPlateOrder);
     
     user.socket?.off('table:add', this.onTableAdd);
     user.socket?.off('table:edit', this.onTableEdit);
@@ -314,20 +321,33 @@ export class DataService {
   }
 
 
-  private onCategoryAdd = (category: Category) => {
+  /**
+   * Dispone gli elementi indicati nell'ordine scelto, senza spostare gli altri
+   */
+  private sort<T extends { id: number }>(items: T[], ids: number[]): T[] {
+    const sorted = items.filter(({ id }) => ids.includes(id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+
+    return items.map((item) => ids.includes(item.id) ? sorted.shift()! : item);
+  }
+
+  onCategoryAdd = (category: Category) => {
     this.categories.push(category);
   }
 
-  private onCategoryEdit = (category: Category) => {
+  onCategoryEdit = (category: Category) => {
     this.categories = this.categories.map((current) => (current.id === category.id) ? category : current);
   }
 
-  private onCategoryDelete = (categoryId: number) => {
+  onCategoryDelete = (categoryId: number) => {
     this.categories = this.categories.filter(({ id }) => id !== categoryId);
   }
 
+  onCategoryOrder = (ids: number[]) => {
+    this.categories = this.sort(this.categories, ids);
+  }
 
-  private onPlateAdd = (plate: Plate) => {
+
+  onPlateAdd = (plate: Plate) => {
     // Aggiungo il piatto all'array
     this.plates.push(plate);
 
@@ -335,7 +355,11 @@ export class DataService {
     this.plates = [ ...this.plates ];
   }
 
-  private onPlateEdit = (plate: Plate) => {
+  onPlateOrder = (ids: number[]) => {
+    this.plates = this.sort(this.plates, ids);
+  }
+
+  onPlateEdit = (plate: Plate) => {
     // Cerco il piatto nell'array
     const index = this.plates.findIndex(({ id }) => id === plate.id);
 
@@ -343,30 +367,15 @@ export class DataService {
       return;
 
     // Aggiorno il piatto
-    const wasSoldOut = this.plates[index].soldOut;
-    this.plates[index] = plate;
+    const { soldOut: wasSoldOut, categoryId } = this.plates[index];
 
-    /* Se è già stata caricata l'immagine
-    if(GetPlateImagePipe.cache[plate.id] !== undefined)
-      // Ottengo l'immagine del piatto
-      this.api('GET', 'plate/' + plate.id + '/picture', { blob: true, reject: false }).then(
-        (blob: Blob | null) => {
-          // Controllo se ho ottenuto un blob
-          if(blob === null)
-            return;
-
-          // Distruggo l'url precedente, se presente
-          if(GetPlateImagePipe.cache[plate.id].value !== null)
-            URL.revokeObjectURL(GetPlateImagePipe.cache[plate.id].value!);
-          
-          // Ottengo l'url dell'immagine
-          const url = URL.createObjectURL(blob);
-
-          // Aggiorno l'url
-          GetPlateImagePipe.cache[plate.id].next(url);  
-        }
-      )
-    */
+    // In una nuova categoria va in fondo
+    if(plate.categoryId === categoryId)
+      this.plates[index] = plate;
+    else {
+      this.plates.splice(index, 1);
+      this.plates.push(plate);
+    }
 
     // Riassegno l'array dei piatti per aggiornare eventuali pipe
     this.plates = [ ...this.plates ];
@@ -375,7 +384,7 @@ export class DataService {
       this.soldOut.next(plate);
   }
 
-  private onPlateDelete = (plateId: number) => {
+  onPlateDelete = (plateId: number) => {
     // Rimuovo il piatto dall'ordine in corso, perché non è più ordinabile
     const orderIndex = this.currentOrder.plates.findIndex(({ id }) => id === plateId);
 

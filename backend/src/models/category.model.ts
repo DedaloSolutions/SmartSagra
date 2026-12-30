@@ -8,6 +8,9 @@ export default class Category extends BaseEntity {
     @Column()
     name: string;
 
+    @Column({ default: 0 })
+    position: number;
+
     @DeleteDateColumn()
     deletedAt: Date;
 

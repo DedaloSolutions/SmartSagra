@@ -32,9 +32,12 @@ function findProblems(minTarget: number): string[] {
         if((left < -1 || right > innerWidth + 1) && !isScrollable(element))
             problems.push(`fuori dallo schermo: ${describe(element)}`);
 
+        // Una casella si tocca anche sulla sua etichetta
+        const target = element.matches('input[type="checkbox"]') ? (element.closest('label') ?? element).getBoundingClientRect().height : height;
+
         // I link dentro un testo seguono l'altezza della riga
-        if(element.matches('button, ion-button, input, select, nav a') && getComputedStyle(element).pointerEvents !== 'none' && Math.round(height) < minTarget)
-            problems.push(`alto ${Math.round(height)} px: ${describe(element)}`);
+        if(element.matches('button, ion-button, input, select, nav a') && getComputedStyle(element).pointerEvents !== 'none' && Math.round(target) < minTarget)
+            problems.push(`alto ${Math.round(target)} px: ${describe(element)}`);
     }
 
     if(document.documentElement.scrollWidth > innerWidth)

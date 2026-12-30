@@ -1,0 +1,71 @@
+<div class="sheet-header">
+  <h2>{{ plate?.name ?? language.get('New plate') }}</h2>
+
+  <ion-button fill="clear" color="dark" [attr.aria-label]="language.get('Cancel')" (click)="modalCtrl.dismiss()">
+    <ion-icon aria-hidden="true" slot="icon-only" name="close"></ion-icon>
+  </ion-button>
+</div>
+
+<!-- Immagine -->
+<div class="picture">
+  @if (preview != undefined) {
+    <img alt="" [src]="preview"/>
+  } @else if (plate != undefined && picture === undefined) {
+    <img alt="" [src]="(plate.id | getPlateImage | async) ?? 'assets/images/default-plate.svg'"/>
+  } @else {
+    <img alt="" src="assets/images/default-plate.svg"/>
+  }
+
+  <div>
+    <input type="file" accept="image/*" class="ion-hide" #fileInput (change)="selectPicture()">
+    <ion-button color="dark" fill="outline" (click)="fileInput.click()">
+      <ion-icon aria-hidden="true" slot="start" name="camera-outline"></ion-icon>
+      {{ language.get('Choose a photo') }}
+    </ion-button>
+    @if (preview != undefined || (plate != undefined && picture === undefined && (plate.id | getPlateImage | async) != undefined)) {
+      <ion-button color="danger" fill="clear" (click)="removePicture()">{{ language.get('Remove the photo') }}</ion-button>
+    }
+  </div>
+</div>
+
+<label class="field">
+  <span>{{ language.get('Name') }}</span>
+  <input type="text" autocomplete="off" maxlength="255" [(ngModel)]="name">
+</label>
+
+<div class="columns">
+  <label class="field">
+    <span>{{ language.get('Price') }} (€)</span>
+    <input type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="price">
+  </label>
+  <label class="field">
+    <span>{{ language.get('Category') }}</span>
+    <select [(ngModel)]="categoryId">
+      @for (category of categories; track category.id) {
+        <option [ngValue]="category.id">{{ category.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<label class="field">
+  <span>{{ language.get('Description') }}</span>
+  <textarea rows="2" maxlength="500" [(ngModel)]="description"></textarea>
+</label>
+
+<!-- Allergeni -->
+<fieldset>
+  <legend>{{ language.get('Allergens') }}</legend>
+  @for (allergen of possibleAllergens; track allergen) {
+    <label>
+      <input type="checkbox" [checked]="allergens.includes(allergen)" (change)="toggle(allergen)"/>
+      {{ language.get(allergen) }}
+    </label>
+  }
+</fieldset>
+
+<ion-button class="save" color="primary" expand="block" [disabled]="!valid || saving" (click)="save()">{{ language.get('Save') }}</ion-button>
+
+@if (plate != undefined && plate.id !== data.placeId) {
+  <ion-button class="delete" color="danger" fill="clear" expand="block" (click)="remove(plate)">{{ language.get('Delete plate') }}</ion-button>
+}

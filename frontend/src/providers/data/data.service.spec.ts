@@ -56,6 +56,25 @@ describe('DataService', () => {
     data.plates = [ getPlate(1, 'Coperto', 1.5), getPlate(2, 'Lasagne', 9), getPlate(3, 'Acqua', 0.1) ];
   });
 
+  describe('ordine del menu', () => {
+    const getIds = () => data.plates.map(({ id }) => id);
+
+    it('dispone i piatti di una categoria senza spostare gli altri', () => {
+      data.plates = [ getPlate(1, 'Coperto', 1), getPlate(2, 'Ragù', 6), { ...getPlate(3, 'Bunet', 2), categoryId: 2 }, getPlate(4, 'Funghi', 6) ];
+      data.onPlateOrder([ 4, 2, 1 ]);
+
+      expect(getIds()).toEqual([ 4, 2, 3, 1 ]);
+    });
+
+    it('porta in fondo un piatto solo se cambia categoria', () => {
+      data.onPlateEdit(getPlate(2, 'Lasagne al forno', 9.5));
+      expect(getIds()).toEqual([ 1, 2, 3 ]);
+
+      data.onPlateEdit({ ...getPlate(2, 'Lasagne al forno', 9.5), categoryId: 2 });
+      expect(getIds()).toEqual([ 1, 3, 2 ]);
+    });
+  });
+
   describe('importi', () => {
     it('calcola il totale senza errori di arrotondamento', () => {
       expect(data.getTotal([ getItem(3, [ 'new', 'new', 'new' ]) ])).toBe(0.3);

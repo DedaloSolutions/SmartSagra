@@ -1,6 +1,5 @@
-import { Input, Pipe, PipeTransform, SimpleChanges } from '@angular/core';
-import { BehaviorSubject, Observable, Subscriber, Subscription } from 'rxjs';
-import { UserAvatarComponent } from 'src/custom/components/user-avatar/user-avatar.component';
+import { Pipe, PipeTransform } from '@angular/core';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { UserService } from 'src/providers';
 
 @Pipe({
@@ -8,33 +7,43 @@ import { UserService } from 'src/providers';
     standalone: false
 })
 export class GetPlateImagePipe implements PipeTransform {
-  static cache: { [plateId: number]: BehaviorSubject<string | null> } = {};
+  private static cache: { [plateId: number]: BehaviorSubject<string | null> } = {};
 
   constructor(private user: UserService) { }
 
-  transform(id: number): Observable<string | null> {
-    // Se non esiste il subject
-    if(GetPlateImagePipe.cache[id] == undefined) {
-      // Ne inizializzo uno
-      GetPlateImagePipe.cache[id] = new BehaviorSubject<string | null>(null);
-    
-      // Ottengo l'immagine
-      this.user.api('GET', 'plate/' + id + '/picture', { blob: true, reject: false }).then(
-        (blob: Blob | null) => {
-          // Controllo se ho ottenuto un blob
-          if(blob === null)
-            return;
-          
-          // Ottengo l'url dell'immagine
-          const url = URL.createObjectURL(blob);
+  /**
+   * Imposta l'indirizzo di un'immagine e libera il precedente
+   */
+  static set(id: number, url: string | null): void {
+    const subject = (this.cache[id] ??= new BehaviorSubject<string | null>(null));
+    const { value: previous } = subject;
 
-          // Aggiorno l'url
-          GetPlateImagePipe.cache[id].next(url);  
-        }
-      )
+    subject.next(url);
+
+    if(previous != undefined)
+      URL.revokeObjectURL(previous);
+  }
+
+  /**
+   * Scarica di nuovo un'immagine cambiata, se è già stata mostrata
+   */
+  static async refresh(id: number, user: UserService): Promise<void> {
+    if(this.cache[id] != undefined)
+      await this.load(id, user);
+  }
+
+  private static async load(id: number, user: UserService): Promise<void> {
+    const blob: Blob | null = await user.api('GET', 'plate/' + id + '/picture', { blob: true, reject: false });
+
+    this.set(id, (blob == undefined) ? null : URL.createObjectURL(blob));
+  }
+
+  transform(id: number): Observable<string | null> {
+    if(GetPlateImagePipe.cache[id] == undefined) {
+      GetPlateImagePipe.cache[id] = new BehaviorSubject<string | null>(null);
+      GetPlateImagePipe.load(id, this.user);
     }
 
-    // Restituisco il subject
     return GetPlateImagePipe.cache[id];
   }
 

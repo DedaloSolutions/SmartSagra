@@ -35,7 +35,11 @@ export const PAGES: Array<{ name: string, url: string, role?: Role, ready: strin
         await expect(page.locator('app-add-booking .submit')).toBeVisible();
     } },
 
-    { name: 'menu in modifica', url: '/home/cash-register', role: 'Administrator', ready: 'app-cash-register .plate', open: (page) => page.locator('app-cash-register #header ion-button').click() },
+    { name: 'gestione del menu', url: '/home/menu', role: 'Administrator', ready: 'app-menu .plate' },
+    { name: 'scheda di un piatto', url: '/home/menu', role: 'Administrator', ready: 'app-menu .plate', open: async (page) => {
+        await page.locator('app-menu .plate .open').nth(1).click();
+        await expect(page.locator('app-plate-form .save')).toBeVisible();
+    } },
     { name: 'riepilogo', url: '/home/report', role: 'Administrator', ready: 'app-report .chart' },
     { name: 'utenti', url: '/home/users', role: 'Administrator', ready: 'app-users .row' },
     { name: 'scheda utente', url: '/home/users', role: 'Administrator', ready: 'app-users .row', open: (page) => page.locator('app-users .row').first().click() },

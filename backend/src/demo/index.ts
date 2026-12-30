@@ -7,7 +7,7 @@ import { PLACE_ID } from '../common/place';
 import { PlateInfo, PlateStatus } from '../common/plateStatus';
 import { getTransaction } from '../common/Transaction';
 import { Booking, Category, Group, Order, Payment, Plate, PlateAmount, Settings, Table, User } from '../models';
-import { ACCOUNTS, COVER_PRICE, CUSTOMERS, MENU, PASSWORD, PAST_ORDERS, TABLES } from './data';
+import { ACCOUNTS, COVER, CUSTOMERS, MENU, PASSWORD, PAST_ORDERS, TABLES } from './data';
 
 export const isDemo = (): boolean => process.env.DEMO === 'true';
 
@@ -46,17 +46,18 @@ export async function seedDemo(): Promise<void> {
         const [ luca, sara, davide ] = CUSTOMERS.map(({ email }) => users[email]);
 
         // Menu
-        await manager.update(Plate, { id: PLACE_ID }, { price: COVER_PRICE });
+        await manager.update(Plate, { id: PLACE_ID }, COVER);
         const plates: { [key: string]: Plate } = { cover: await manager.findOneByOrFail(Plate, { id: PLACE_ID }) };
 
-        for(const [ name, items ] of Object.entries(MENU)) {
-            const category = await manager.save(manager.create(Category, { name }));
+        for(const [ i, [ name, items ] ] of Object.entries(MENU).entries()) {
+            // La prima categoria è quella del coperto
+            const category = await manager.save(manager.create(Category, { name, position: i + 2 }));
 
-            for(const { key, ...item } of items) {
-                const plate = await manager.save(manager.create(Plate, { description: '', allergens: [], ...item, categoryId: category.id }));
+            for(const [ j, { key, picture: file, ...item } ] of items.entries()) {
+                const plate = await manager.save(manager.create(Plate, { description: '', allergens: [], ...item, categoryId: category.id, position: j + 1 }));
                 const picture = path.join(process.env.PLATE_PICTURES_FOLDER!, plate.id.toString());
 
-                fs.copyFileSync(path.join(__dirname, 'images', key + '.jpg'), picture);
+                fs.copyFileSync(path.join(__dirname, 'images', (file ?? key) + '.jpg'), picture);
                 pictures.push(picture);
                 plates[key] = plate;
             }
@@ -132,29 +133,29 @@ export async function seedDemo(): Promise<void> {
         };
 
         await addOrder(customer, minutesAgo(17), [
-            [ 'cover', 'delivered', 4 ], [ 'tagliatelle', 'sent', 2 ], [ 'tagliatelle', 'sent', 1, 'senza parmigiano' ], [ 'grigliata', 'sent', 2 ], [ 'patatine', 'new', 2 ], [ 'acqua', 'delivered', 2 ]
+            [ 'cover', 'delivered', 4 ], [ 'ragu', 'sent', 2 ], [ 'ragu', 'sent', 1, 'senza parmigiano' ], [ 'braciola', 'sent', 2 ], [ 'patatine', 'new', 2 ], [ 'acqua', 'delivered', 2 ]
         ], { groupId: await seat(tables[0], 'Famiglia Rossi', '#c0392b', 4) });
 
         await addOrder(luca, minutesAgo(26), [
-            [ 'cover', 'delivered', 2 ], [ 'lasagne', 'ready', 2 ], [ 'birra', 'delivered', 2 ], [ 'crostata', 'new', 2 ]
+            [ 'cover', 'delivered', 2 ], [ 'funghi', 'ready', 2 ], [ 'cortese', 'delivered', 1 ], [ 'crostata', 'new', 2 ]
         ], { groupId: await seat(tables[1], 'Ferri', '#2980b9', 2), method: 'cash' });
 
         const birthday = await seat(tables[6], 'Compleanno di Sara', '#8e44ad', 7);
-        await addOrder(sara, minutesAgo(9), [ [ 'cover', 'delivered', 4 ], [ 'polenta', 'sent', 2 ], [ 'salsiccia', 'sent', 2, 'ben cotta' ], [ 'vino', 'new', 3 ] ], { groupId: birthday, method: 'online' });
-        await addOrder(davide, minutesAgo(8), [ [ 'cover', 'delivered', 3 ], [ 'lasagne', 'sent', 3 ], [ 'acqua', 'new', 3 ] ], { groupId: birthday });
+        await addOrder(sara, minutesAgo(9), [ [ 'cover', 'delivered', 4 ], [ 'lepre', 'sent', 2 ], [ 'salsiccia', 'sent', 2, 'ben cotta' ], [ 'dolcetto', 'new', 1 ] ], { groupId: birthday, method: 'online' });
+        await addOrder(davide, minutesAgo(8), [ [ 'cover', 'delivered', 3 ], [ 'funghi', 'sent', 3 ], [ 'acqua', 'new', 2 ] ], { groupId: birthday });
 
         // Il galletto è finito: a un tavolo va sostituito, all'altro lo è già e il cliente ritira la differenza in cassa
         await addOrder(sara, minutesAgo(21), [
-            [ 'cover', 'delivered', 2 ], [ 'galletto', 'unavailable', 1, 'senza rosmarino' ], [ 'polenta', 'sent', 1 ], [ 'vino', 'delivered', 2 ]
+            [ 'cover', 'delivered', 2 ], [ 'galletto', 'unavailable', 1, 'senza rosmarino' ], [ 'coniglio', 'sent', 1 ], [ 'rosato', 'delivered', 1 ]
         ], { groupId: await seat(tables[4], 'Coppia Colombo', '#16a085', 2), method: 'cash' });
 
         await addOrder(davide, minutesAgo(38), [
-            [ 'cover', 'delivered', 3 ], [ 'salsiccia', 'delivered', 1 ], [ 'grigliata', 'delivered', 2 ], [ 'birra', 'delivered', 3 ]
+            [ 'cover', 'delivered', 3 ], [ 'salsiccia', 'delivered', 1 ], [ 'coniglio', 'delivered', 2 ], [ 'cavanna', 'delivered', 1 ]
         ], { groupId: await seat(tables[5], 'Marino', '#d35400', 3), method: 'cash', replaced: [ 'galletto', 'salsiccia' ] });
 
         // Ordini di chi deve ancora sedersi: uno pagato e uno da pagare in cassa
-        await addOrder(customer, minutesAgo(3), [ [ 'cover', 'new', 2 ], [ 'tiramisu', 'new', 2 ], [ 'vino', 'new', 1 ] ], { method: 'online' });
-        await addOrder(davide, minutesAgo(2), [ [ 'cover', 'new', 3 ], [ 'tagliatelle', 'new', 2 ], [ 'insalata', 'new', 1 ], [ 'birra', 'new', 2 ] ]);
+        await addOrder(customer, minutesAgo(3), [ [ 'cover', 'new', 2 ], [ 'nocciole', 'new', 2 ], [ 'cortese', 'new', 1 ] ], { method: 'online' });
+        await addOrder(davide, minutesAgo(2), [ [ 'cover', 'new', 3 ], [ 'erbe', 'new', 2 ], [ 'peperonata', 'new', 1 ], [ 'elena', 'new', 1 ] ]);
 
         // Aperta da oggi per una settimana, a pranzo e a cena
         const days = Array.from({ length: 7 }, (_, i) => {

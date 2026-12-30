@@ -8,6 +8,7 @@ import { getTransaction } from '../common/Transaction';
 import { emit } from '../socket-io';
 
 import { ALLERGENS, Allergen } from '../common/allergens';
+import { getLastPosition, saveOrder } from '../common/menuOrder';
 import { PLACE_ID } from '../common/place';
 
 import mime from 'mime';
@@ -55,6 +56,7 @@ export default class PlateController {
 
             // Ottengo i piatti
             const plates = await Plate.find({
+                order: { position: 'ASC', id: 'ASC' },
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 }),
                 relations: { category: true }
             });
@@ -186,6 +188,7 @@ export default class PlateController {
                 plate.name = name;
                 plate.price = price;
                 plate.category = category;
+                plate.position = await getLastPosition(Plate, { categoryId: category.id });
                 plate.allergens = [];
                 setDetails(plate, req.body);
 
@@ -289,6 +292,10 @@ export default class PlateController {
                 if(category == undefined)
                     throw new RestException('Category not found', undefined, 404);
     
+                // In una nuova categoria va in fondo
+                if(category.id !== plate.categoryId)
+                    plate.position = await getLastPosition(Plate, { categoryId });
+
                 plate.category = category;
             }
     
@@ -331,6 +338,10 @@ export default class PlateController {
 
                 // Sollevo l'evento per la modifica del piatto
                 emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'] } }, 'plate:edit', plate);
+
+                // Chi sta guardando il menu deve scaricare la nuova immagine
+                if(picture != undefined)
+                    emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Administrator'] } }, 'plate:picture', plate.id);
             } catch (exception) {
                 // Annullo le modifiche al database
                 await transaction.rollback();
@@ -375,6 +386,26 @@ export default class PlateController {
 
             // Restituisco il piatto
             res.json(plate);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static updateOrder = async (req: Request, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            const { categoryId, ids: value } = req.body;
+
+            if(!Number.isInteger(categoryId))
+                throw new RestException('Invalid category id', undefined, 400);
+
+            const ids = await saveOrder(Plate, value, { categoryId });
+
+            // Sollevo l'evento per il nuovo ordine
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Receptionist', 'Waiter', 'Cook', 'Administrator'] } }, 'plate:order', ids);
+
+            // Restituisco 204 No Content
+            res.status(204).end();
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);

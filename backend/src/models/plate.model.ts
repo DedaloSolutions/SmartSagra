@@ -24,6 +24,9 @@ export default class Plate extends BaseEntity {
     @Column({ default: false })
     soldOut: boolean;
 
+    @Column({ default: 0 })
+    position: number; // All'interno della categoria
+
     @DeleteDateColumn()
     deletedAt: Date;
 

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import RestException from '../common/RestException';
+import { getLastPosition, saveOrder } from '../common/menuOrder';
 
 import { emit } from '../socket-io';
 
@@ -25,6 +26,7 @@ export default class CategoryController {
 
             // Ottengo le categorie
             const categories = await Category.find({
+                order: { position: 'ASC', id: 'ASC' },
                 ...(page === undefined ? {} : { take: 50, skip: page * 50 })
             });
 
@@ -81,6 +83,7 @@ export default class CategoryController {
             // Creo la categoria
             const category = new Category();
             category.name = name;
+            category.position = await getLastPosition(Category);
             await category.save();
 
             // Sollevo l'evento per l'inserimento di una nuova categoria
@@ -138,6 +141,21 @@ export default class CategoryController {
 
             // Restituisco la categoria
             res.json(category);
+        } catch (exception) {
+            // Continuo lo stack per gestire l'eccezione
+            next(exception);
+        }
+    }
+
+    static updateOrder = async (req: Request, res: Response & { locals: { session?: Session } }, next: NextFunction) => {
+        try {
+            const ids = await saveOrder(Category, req.body.ids);
+
+            // Sollevo l'evento per il nuovo ordine
+            emit({ uuid: { exclude: [ res.locals.session!.deviceUuid ] }, roles: { include: ['User', 'Cashier', 'Administrator'] } }, 'category:order', ids);
+
+            // Restituisco 204 No Content
+            res.status(204).end();
         } catch (exception) {
             // Continuo lo stack per gestire l'eccezione
             next(exception);
