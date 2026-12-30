@@ -61,6 +61,13 @@
     </section>
   }
 
+  @if (inBrowser && accounts.length === 0) {
+    <section class="demo" role="status">
+      <h2>{{ language.get('Demo: try a role') }}</h2>
+      <p>{{ language.get('Preparing the festival...') }}</p>
+    </section>
+  }
+
   <!-- Email -->
   <label class="field">
     <span>{{ language.get('Email') }}</span>

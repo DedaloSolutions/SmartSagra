@@ -16,12 +16,15 @@ type Message = { type: 'response', id: string, status: number, headers: { [name:
              | { type: 'connect' | 'disconnect', id: string };
 
 const listeners = new Map<string, (message: Message) => void>();
-let port: Worker | MessagePort | undefined;
+
+// Il server si prepara mentre l'app si sta ancora caricando
+const url = new URL('server/server.js', document.baseURI);
+const port: Worker | MessagePort = sharedByTabs ? new SharedWorker(url).port : new Worker(url);
+let listening: boolean = false;
 
 function send(message: object): void {
-  if(port == undefined) {
-    const url = new URL('server/server.js', document.baseURI);
-    port = sharedByTabs ? new SharedWorker(url).port : new Worker(url);
+  if(!listening) {
+    listening = true;
 
     port.addEventListener('message', (event) => {
       const { data } = event as MessageEvent<Message>;

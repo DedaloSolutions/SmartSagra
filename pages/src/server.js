@@ -12,14 +12,20 @@ import { handle } from './shims/express.js';
 
 const TIMEOUT = 10000;
 
+async function download(name) {
+    const response = await fetch(new URL('images/' + name, self.location.href));
+
+    return response.arrayBuffer();
+}
+
 async function start() {
-    await Promise.all([
-        AppDataSource.initialize(),
-        ...images.map(async (name) => {
-            const response = await fetch(new URL('images/' + name, self.location.href));
-            writeFileSync('/images/' + name, await response.arrayBuffer());
-        })
-    ]);
+    // Le foto sono scaricate solo quando servono, per non ritardare l'apertura
+    for(const name of images) {
+        let content;
+        writeFileSync('/images/' + name, () => content ??= download(name));
+    }
+
+    await AppDataSource.initialize();
 
     // Le righe che sul server sono inserite dalle migrazioni
     await Settings.insert({ id: 1, days: [] });
@@ -79,7 +85,10 @@ function listen(port) {
 
         try {
             const request = (data.form == undefined) ? data : { ...data, ...await parse(data.form) };
-            send({ type: 'response', id, ...await enqueue(() => handle(app, request)) });
+            const response = await enqueue(() => handle(app, request));
+            const body = (typeof response.body === 'function') ? await response.body() : response.body;
+
+            send({ type: 'response', id, ...response, body });
         } catch (exception) {
             send({ type: 'response', id, status: 500, headers: {}, body: JSON.stringify({ message: 'Internal server error' }) });
         }
